@@ -1,0 +1,170 @@
+<div class="reports-container fade-in">
+  <div class="page-header">
+    <div class="title-area">
+      <div class="icon-box">📊</div>
+      <div>
+        <h1 class="gradient-text">รายงาน</h1>
+        <p>รายงานข้อมูลจริงจากระบบ: ผลตรวจดิน/ความเหมาะสม, เกษตรกร, และผลผลิตตามโซน</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="report-tabs">
+    <button class="tab-btn" [class.active]="activeTab() === 'soil'" (click)="setTab('soil')">ผลตรวจดิน / Suitability</button>
+    <button class="tab-btn" [class.active]="activeTab() === 'farmers'" (click)="setTab('farmers')">เกษตรกร (พื้นที่สูงสุด)</button>
+    <button class="tab-btn" [class.active]="activeTab() === 'yield'" (click)="setTab('yield')">ผลผลิตตามโซน</button>
+  </div>
+
+  <div class="loading-state" *ngIf="isLoading()">
+    <div class="spinner"></div>
+    <p>กำลังโหลดข้อมูลรายงาน...</p>
+  </div>
+
+  <div class="error-state" *ngIf="error() && !isLoading()">
+    <p>{{ error() }}</p>
+    <button class="btn-outline" (click)="fetchReportsData()">ลองอีกครั้ง</button>
+  </div>
+
+  <ng-container *ngIf="!isLoading() && !error() && activeTab() === 'soil'">
+  <div class="stats-grid">
+    <div class="stat-card glass-panel s1">
+      <div class="s-icon">🌟</div>
+      <div class="s-info">
+        <h3>ชั้นความเหมาะสม S1</h3>
+        <div class="s-val">{{ stats().s1 }} <span>แปลง</span></div>
+      </div>
+    </div>
+    <div class="stat-card glass-panel s2">
+      <div class="s-icon">👍</div>
+      <div class="s-info">
+        <h3>ชั้นความเหมาะสม S2</h3>
+        <div class="s-val">{{ stats().s2 }} <span>แปลง</span></div>
+      </div>
+    </div>
+    <div class="stat-card glass-panel s3">
+      <div class="s-icon">⚠️</div>
+      <div class="s-info">
+        <h3>ชั้นความเหมาะสม S3</h3>
+        <div class="s-val">{{ stats().s3 }} <span>แปลง</span></div>
+      </div>
+    </div>
+    <div class="stat-card glass-panel n">
+      <div class="s-icon">❌</div>
+      <div class="s-info">
+        <h3>ไม่เหมาะสม (N)</h3>
+        <div class="s-val">{{ stats().n }} <span>แปลง</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="report-card glass-panel">
+    <div class="toolbar">
+      <div class="search-box">
+        <span class="icon">🔍</span>
+        <input type="text" [(ngModel)]="searchTerm" (input)="filterData()" placeholder="ค้นหารหัสแปลง, เกษตรกร, หรือระดับ S1-N...">
+      </div>
+      <button class="btn-glow" (click)="fetchReportsData()">🔄 โหลดข้อมูลใหม่</button>
+    </div>
+
+    <div class="table-responsive">
+      <table class="modern-table">
+        <thead>
+          <tr>
+            <th>วันที่ประเมิน</th>
+            <th>รหัสเกษตรกร/แปลง</th>
+            <th>ค่า pH</th>
+            <th>OM / P / K</th>
+            <th>ผลผลิตคาดการณ์</th>
+            <th>ระดับความเหมาะสม</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let a of filteredAssessments()" class="table-row clickable" (click)="viewPlot(a.plot_id)">
+            <td class="date-col">{{ a.created_at | date:'shortDate' }}<br><span class="time">{{ a.created_at | date:'shortTime' }}</span></td>
+            <td>Farmer ID: {{ a.farmer_id }}<br>Plot ID: {{ a.plot_id }}</td>
+            <td class="ph-val">{{ a.ph_value != null ? (a.ph_value | number:'1.1-2') : '-' }}</td>
+            <td class="chem-val">{{ a.organic_matter ?? '-' }}% / {{ a.phosphorus ?? '-' }} / {{ a.potassium ?? '-' }}</td>
+            <td class="yield-val">{{ a.predicted_yield != null ? (a.predicted_yield | number:'1.0-2') + ' ตัน/ไร่' : 'ยังไม่ประเมิน' }}</td>
+            <td>
+              <span class="class-badge" [ngClass]="'c-' + a.suitability_class">{{ a.suitability_class }}</span>
+            </td>
+          </tr>
+          <tr *ngIf="filteredAssessments().length === 0">
+            <td colspan="6" class="no-data">ไม่พบข้อมูลประวัติการประเมินดิน (ข้อมูลจริงจากฐานข้อมูลยังมีน้อยมาก ไม่ใช่ข้อผิดพลาด)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination" *ngIf="filteredAssessments().length > 0">
+      <span>แสดง {{ filteredAssessments().length }} จาก {{ stats().total }} รายการล่าสุด</span>
+    </div>
+  </div>
+  </ng-container>
+
+  <!-- Farmers report: reuses the existing GET /api/reports/farmers endpoint
+       (top 100 farmers by total area) which was already built but never
+       wired into any page. -->
+  <ng-container *ngIf="!isLoading() && !error() && activeTab() === 'farmers'">
+    <div class="report-card glass-panel">
+      <div class="table-responsive">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th>เกษตรกร</th>
+              <th>โควตา</th>
+              <th>โซน</th>
+              <th>แปลง</th>
+              <th>พื้นที่รวม</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let f of farmerReport()" class="table-row">
+              <td>{{ f.full_name }}</td>
+              <td>{{ f.quota_code }}</td>
+              <td><span class="badge-zone">{{ f.zone_code || '-' }}</span></td>
+              <td>{{ f.plot_count | number }} แปลง</td>
+              <td>{{ f.total_area_rai | number:'1.0-2' }} ไร่</td>
+            </tr>
+            <tr *ngIf="farmerReport().length === 0">
+              <td colspan="5" class="no-data">ไม่พบข้อมูล</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination" *ngIf="farmerReport().length > 0">
+        <span>แสดง {{ farmerReport().length }} รายการ (เรียงตามพื้นที่มากที่สุด)</span>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Yield report: reuses the Dashboard's /api/dashboard/zone-yield
+       endpoint — no new backend route needed for this real breakdown. -->
+  <ng-container *ngIf="!isLoading() && !error() && activeTab() === 'yield'">
+    <div class="report-card glass-panel">
+      <div class="table-responsive">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th>โซน</th>
+              <th>พื้นที่รวม</th>
+              <th>ผลผลิตรวม</th>
+              <th>ผลผลิตเฉลี่ย</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let z of zoneYield()" class="table-row">
+              <td>{{ z.name }}</td>
+              <td>{{ z.area | number:'1.0-2' }} ไร่</td>
+              <td>{{ z.yield | number:'1.0-0' }} ตัน</td>
+              <td>{{ z.avgYield | number:'1.0-2' }} ตัน/ไร่</td>
+            </tr>
+            <tr *ngIf="zoneYield().length === 0">
+              <td colspan="4" class="no-data">ไม่พบข้อมูล</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </ng-container>
+</div>

@@ -1,0 +1,253 @@
+<div class="settings-container fade-in">
+  <div class="header-section glass-panel">
+    <div class="title-area">
+      <div class="icon-box">⚙️</div>
+      <div>
+        <h1 class="gradient-text">การตั้งค่าระบบ (Settings)</h1>
+        <p>จัดการข้อมูลผู้ใช้งาน การแจ้งเตือน และปรับแต่งระบบ</p>
+      </div>
+    </div>
+    <div class="action-area">
+      <button class="btn-glow" [disabled]="isSaving()" (click)="saveSettings()">
+        <span class="icon" *ngIf="!isSaving()">💾</span>
+        <div class="spinner-small" *ngIf="isSaving()"></div>
+        {{ isSaving() ? 'กำลังบันทึก...' : 'บันทึกการตั้งค่า' }}
+      </button>
+    </div>
+  </div>
+  
+  <div class="success-alert" *ngIf="saveSuccess()">
+    ✅ บันทึกการตั้งค่าเรียบร้อยแล้ว
+  </div>
+
+  <!-- Admin / User Management — ADMIN role only. The backend independently
+       enforces this with a real 403 for any other role; this *ngIf only
+       controls whether the panel renders in this browser session. -->
+  <div class="settings-card glass-panel user-mgmt-card" *ngIf="isAdmin">
+    <div class="card-header">
+      <h2>🛡️ จัดการผู้ใช้งานระบบ (User Management)</h2>
+      <p>ดูรายชื่อผู้ใช้งาน บทบาท และสถานะ พร้อมจัดการสิทธิ์ — เฉพาะผู้ดูแลระบบ (ADMIN)</p>
+    </div>
+
+    <div class="user-mgmt-message error" *ngIf="usersError()">{{ usersError() }}</div>
+
+    <div class="table-wrap" *ngIf="!usersLoading(); else loadingUsers">
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>ผู้ใช้งาน</th>
+            <th>ชื่อ-นามสกุล</th>
+            <th>บทบาท (Role)</th>
+            <th>สถานะ</th>
+            <th>อัปเดตล่าสุด</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let u of users()" [class.is-self]="u.UserID === currentUserId">
+            <td>{{ u.Username }}</td>
+            <td>{{ u.FullName }}</td>
+            <td><span class="role-badge" [attr.data-role]="u.RoleCode">{{ u.RoleName }}</span></td>
+            <td><span class="status-badge" [class.active]="u.IsActive">{{ u.IsActive ? 'ใช้งานได้' : 'ปิดใช้งาน' }}</span></td>
+            <td>{{ u.UpdatedAt ? (u.UpdatedAt | date:'d MMM y, HH:mm') : '-' }}</td>
+            <td>
+              <button class="edit-button" [disabled]="u.UserID === currentUserId" (click)="openEdit(u)" [title]="u.UserID === currentUserId ? 'ไม่สามารถแก้ไขบัญชีของตนเองได้' : 'แก้ไข'">
+                ✏️ แก้ไข
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="users().length === 0">
+            <td colspan="6" class="empty-note">ไม่มีผู้ใช้งานในระบบ</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #loadingUsers>
+      <p class="empty-note">กำลังโหลดรายชื่อผู้ใช้งาน...</p>
+    </ng-template>
+    <p class="user-mgmt-note">หมายเหตุ: บัญชีของตนเอง (แถวที่ไฮไลต์) ไม่สามารถเปลี่ยนบทบาทหรือสถานะได้ — กรุณาให้ผู้ดูแลระบบท่านอื่นเป็นผู้ดำเนินการ</p>
+  </div>
+
+  <!-- Edit-user modal: pick role/status, then an explicit confirm step
+       before the PATCH /api/users/:id call actually fires. -->
+  <div class="modal-backdrop" *ngIf="editingUser() as u" (click)="closeEdit()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <ng-container *ngIf="!confirmStep()">
+        <div class="modal-header">
+          <h3>แก้ไขผู้ใช้งาน</h3>
+          <button class="modal-close" (click)="closeEdit()">✕</button>
+        </div>
+        <p class="modal-subject">{{ u.Username }} · {{ u.FullName }}</p>
+
+        <div class="form-group">
+          <label>บทบาท (Role)</label>
+          <select class="form-control" [ngModel]="draftRoleId()" (ngModelChange)="draftRoleId.set($event)">
+            <option *ngFor="let r of roleOptions()" [value]="r.RoleID">{{ r.RoleName }} ({{ r.RoleCode }})</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>สถานะบัญชี</label>
+          <div class="modal-toggle-row">
+            <label class="switch">
+              <input type="checkbox" [checked]="draftIsActive()" (change)="draftIsActive.set(!draftIsActive())">
+              <span class="slider"></span>
+            </label>
+            <span [class.active]="draftIsActive()" class="status-text">{{ draftIsActive() ? 'ใช้งานได้' : 'ปิดใช้งาน' }}</span>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-outline" (click)="closeEdit()">ยกเลิก</button>
+          <button class="btn-primary-solid" (click)="requestSave()">บันทึก</button>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="confirmStep()">
+        <div class="modal-header">
+          <h3>ยืนยันการเปลี่ยนแปลง</h3>
+        </div>
+        <p class="modal-subject">คุณกำลังจะเปลี่ยนแปลงบัญชี <strong>{{ u.Username }}</strong> ดังนี้:</p>
+        <ul class="confirm-list">
+          <li *ngIf="draftRoleId() !== u.RoleID">บทบาท: <strong>{{ u.RoleName }}</strong> → <strong>{{ draftRoleName }}</strong></li>
+          <li *ngIf="draftIsActive() !== u.IsActive">สถานะ: <strong>{{ u.IsActive ? 'ใช้งานได้' : 'ปิดใช้งาน' }}</strong> → <strong>{{ draftIsActive() ? 'ใช้งานได้' : 'ปิดใช้งาน' }}</strong></li>
+        </ul>
+        <div class="modal-actions">
+          <button class="btn-outline" [disabled]="savingUserId() === u.UserID" (click)="confirmStep.set(false)">ย้อนกลับ</button>
+          <button class="btn-primary-solid" [disabled]="savingUserId() === u.UserID" (click)="confirmSave()">
+            {{ savingUserId() === u.UserID ? 'กำลังบันทึก...' : 'ยืนยัน' }}
+          </button>
+        </div>
+      </ng-container>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div class="toast-stack">
+    <div class="toast" *ngFor="let t of toasts()" [class.success]="t.type === 'success'" [class.error]="t.type === 'error'">
+      <span class="toast-icon">{{ t.type === 'success' ? '✅' : '⚠️' }}</span>
+      <span class="toast-text">{{ t.text }}</span>
+      <button class="toast-close" (click)="dismissToast(t.id)">✕</button>
+    </div>
+  </div>
+
+  <div class="settings-grid">
+    <!-- Profile Settings -->
+    <div class="settings-card glass-panel">
+      <div class="card-header">
+        <h2>👤 ข้อมูลส่วนตัว</h2>
+        <p>รายละเอียดบัญชีผู้ใช้งานระบบ</p>
+      </div>
+      <div class="form-group">
+        <label>ชื่อ-นามสกุล</label>
+        <input type="text" [(ngModel)]="settings.profile.name" class="form-control">
+      </div>
+      <div class="form-group">
+        <label>อีเมล</label>
+        <input type="email" [(ngModel)]="settings.profile.email" class="form-control">
+      </div>
+      <div class="form-group">
+        <label>เบอร์โทรศัพท์</label>
+        <input type="tel" [(ngModel)]="settings.profile.phone" class="form-control">
+      </div>
+      <div class="form-group">
+        <label>บทบาท (Role)</label>
+        <input type="text" [(ngModel)]="settings.profile.role" class="form-control" disabled>
+      </div>
+    </div>
+
+    <!-- Notification Settings -->
+    <div class="settings-card glass-panel">
+      <div class="card-header">
+        <h2>🔔 การแจ้งเตือน</h2>
+        <p>เลือกช่องทางการรับข้อมูลข่าวสาร</p>
+      </div>
+      <div class="toggle-list">
+        <div class="toggle-item">
+          <div class="toggle-info">
+            <strong>แจ้งเตือนผ่าน Email</strong>
+            <span>รับรายงานและสรุปข้อมูลรายสัปดาห์</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" [(ngModel)]="settings.notifications.email">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="toggle-item">
+          <div class="toggle-info">
+            <strong>แจ้งเตือนผ่าน SMS</strong>
+            <span>รับแจ้งเตือนด่วนทางโทรศัพท์</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" [(ngModel)]="settings.notifications.sms">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="toggle-item">
+          <div class="toggle-info">
+            <strong>แจ้งเตือนในระบบ (System)</strong>
+            <span>แสดงกระดิ่งแจ้งเตือนบนหน้าจอระบบ</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" [(ngModel)]="settings.notifications.system">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <hr class="divider">
+        <div class="toggle-item">
+          <div class="toggle-info">
+            <strong>เตือนคิวเก็บเกี่ยว (Harvesting)</strong>
+            <span>เมื่อใกล้ถึงวันนัดหมายตัดอ้อยเข้าโรงงาน</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" [(ngModel)]="settings.notifications.harvesting_alerts">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="toggle-item">
+          <div class="toggle-info">
+            <strong>เตือนสภาพอากาศ (Weather)</strong>
+            <span>แจ้งเตือนฝนตกหนักหรือพายุในพื้นที่เพาะปลูก</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" [(ngModel)]="settings.notifications.weather_alerts">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- System Preferences -->
+    <div class="settings-card glass-panel">
+      <div class="card-header">
+        <h2>🎨 การแสดงผล (Preferences)</h2>
+        <p>ปรับแต่งหน้าตาและการใช้งาน</p>
+      </div>
+      <div class="form-group">
+        <label>ธีมของระบบ (Theme)</label>
+        <select [(ngModel)]="settings.preferences.theme" class="form-control">
+          <option value="light">สว่าง (Light Mode)</option>
+          <option value="dark">มืด (Dark Mode)</option>
+          <option value="system">ตามระบบ (System Default)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>ภาษา (Language)</label>
+        <select [(ngModel)]="settings.preferences.language" class="form-control">
+          <option value="th">ภาษาไทย (Thai)</option>
+          <option value="en">English (US)</option>
+        </select>
+      </div>
+      <div class="toggle-item" style="margin-top: 1.5rem;">
+        <div class="toggle-info">
+          <strong>Compact Mode</strong>
+          <span>ลดขนาดช่องว่างของตารางให้เล็กลง</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" [(ngModel)]="settings.preferences.compactMode">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+</div>

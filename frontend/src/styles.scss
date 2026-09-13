@@ -1,0 +1,241 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap');
+
+:root {
+  /* Core Colors — sugarcane-field green, kept deep and natural rather than
+     a neon SaaS emerald, per the "อ้อย + เกษตร + ธรรมชาติ" brief. */
+  --primary-color: #1f6d45;      /* Deep cane-field green */
+  --primary-light: #4c9b72;
+  --primary-dark: #144e31;
+  --secondary-color: #c9922b;    /* Muted gold — reserved for yield/highlight accents */
+  --secondary-light: #e0ae53;
+  --secondary-dark: #96690e;
+
+  /* Backgrounds & Surfaces — warm cream/off-white instead of cool gray */
+  --bg-color: #f7f5ee;
+  --surface-color: rgba(255, 255, 255, 0.78);
+  --glass-border: 1px solid rgba(31, 109, 69, 0.12);
+
+  /* Typography */
+  --text-primary: #1e293b;
+  --text-secondary: #64748b;
+
+  /* Utility Colors */
+  --success: #2e8b57;
+  --warning: #c9922b;
+  --danger: #dc4444;
+  --info: #3b82f6;
+
+  /* Gradients — used sparingly (headers, primary buttons) per the brief */
+  --gradient-primary: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-light) 100%);
+  --gradient-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.55) 100%);
+
+  /* Shadows — soft and thin, not heavy */
+  --shadow-sm: 0 1px 2px 0 rgba(20, 40, 28, 0.05);
+  --shadow-md: 0 4px 10px -2px rgba(20, 40, 28, 0.08), 0 2px 4px -2px rgba(20, 40, 28, 0.05);
+  --shadow-lg: 0 12px 24px -6px rgba(20, 40, 28, 0.1), 0 4px 8px -4px rgba(20, 40, 28, 0.06);
+  --shadow-glass: 0 8px 28px 0 rgba(20, 40, 28, 0.06);
+}
+
+:root.dark-theme {
+  --bg-color: #101a14;
+  --surface-color: rgba(24, 36, 28, 0.9);
+  --glass-border: 1px solid rgba(148, 179, 163, 0.14);
+  --text-primary: #f4f8f5;
+  --text-secondary: #a3b8ab;
+  --primary-light: #5fb684;
+  --gradient-glass: linear-gradient(135deg, rgba(24, 38, 30, 0.96) 0%, rgba(14, 22, 17, 0.92) 100%);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 10px rgba(0, 0, 0, 0.28);
+  --shadow-lg: 0 12px 24px rgba(0, 0, 0, 0.34);
+  --shadow-glass: 0 12px 32px rgba(0, 0, 0, 0.32);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Sarabun', 'Inter', sans-serif;
+  font-feature-settings: 'tnum' 1; /* tabular figures so numbers in tables/KPIs align cleanly */
+  background-color: var(--bg-color);
+  color: var(--text-primary);
+  line-height: 1.5;
+  min-height: 100vh;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* Glassmorphism Utilities */
+.glass-panel {
+  background: var(--gradient-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: var(--glass-border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-glass);
+}
+
+/* Uiverse sun / moon theme control */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.themeToggle {
+  color: #64748b;
+  width: 2.5rem;
+  display: inline-block;
+  flex: 0 0 auto;
+}
+
+.st-sunMoonThemeToggleBtn {
+  position: relative;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.st-sunMoonThemeToggleBtn .themeToggleInput {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.st-sunMoonThemeToggleBtn svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform 0.4s ease;
+  transform: rotate(40deg);
+}
+
+.st-sunMoonThemeToggleBtn svg .sunMoon {
+  transform-origin: center;
+  transition: inherit;
+  transform: scale(1);
+}
+
+.st-sunMoonThemeToggleBtn svg .sunRay {
+  transform-origin: center;
+  transform: scale(0);
+}
+
+.st-sunMoonThemeToggleBtn svg mask > circle {
+  transition: transform 0.64s cubic-bezier(0.41, 0.64, 0.32, 1.575);
+  transform: translate(0, 0);
+}
+
+.st-sunMoonThemeToggleBtn .themeToggleInput:focus-visible + svg {
+  outline: 3px solid rgba(16, 185, 129, 0.45);
+  outline-offset: 4px;
+  border-radius: 50%;
+}
+
+.st-sunMoonThemeToggleBtn .themeToggleInput:checked + svg { transform: rotate(90deg); }
+.st-sunMoonThemeToggleBtn .themeToggleInput:checked + svg mask > circle { transform: translate(16px, -3px); }
+.st-sunMoonThemeToggleBtn .themeToggleInput:checked + svg .sunMoon { transform: scale(0.55); }
+.st-sunMoonThemeToggleBtn .themeToggleInput:checked + svg .sunRay { animation: showThemeRay 0.4s ease 0s forwards; }
+.st-sunMoonThemeToggleBtn svg .sunRay2 { animation-delay: 0.05s !important; }
+.st-sunMoonThemeToggleBtn svg .sunRay3 { animation-delay: 0.1s !important; }
+.st-sunMoonThemeToggleBtn svg .sunRay4 { animation-delay: 0.17s !important; }
+.st-sunMoonThemeToggleBtn svg .sunRay5 { animation-delay: 0.25s !important; }
+.st-sunMoonThemeToggleBtn svg .sunRay6 { animation-delay: 0.29s !important; }
+
+@keyframes showThemeRay {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+
+/* Use dark surfaces for common dashboard and feature-page components. */
+:root.dark-theme .sidebar,
+:root.dark-theme .top-header,
+:root.dark-theme .glass-panel,
+:root.dark-theme .metric-card,
+:root.dark-theme .section-card,
+:root.dark-theme .header-section,
+:root.dark-theme .settings-card,
+:root.dark-theme .map-wrapper {
+  background: var(--gradient-glass) !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+:root.dark-theme .fade-in,
+:root.dark-theme .settings-container {
+  background-color: transparent !important;
+}
+
+:root.dark-theme .page-header h1,
+:root.dark-theme .page-header p,
+:root.dark-theme .card-info .value,
+:root.dark-theme .section-header h3,
+:root.dark-theme .activity-item strong,
+:root.dark-theme .header-section h1,
+:root.dark-theme .header-section h2,
+:root.dark-theme .header-section h3,
+:root.dark-theme .card-header h2,
+:root.dark-theme .form-group label,
+:root.dark-theme .profile-info .name {
+  color: var(--text-primary) !important;
+}
+
+:root.dark-theme .card-info h3,
+:root.dark-theme .page-header p,
+:root.dark-theme .activity-item span,
+:root.dark-theme .card-header p,
+:root.dark-theme .form-group label,
+:root.dark-theme .bar span {
+  color: var(--text-secondary) !important;
+}
+
+:root.dark-theme .activity-item,
+:root.dark-theme .stats-box,
+:root.dark-theme .table-row,
+:root.dark-theme .loading-overlay {
+  background: rgba(15, 23, 42, 0.72) !important;
+  color: var(--text-primary);
+}
+
+:root.dark-theme input:not([type='checkbox']),
+:root.dark-theme select,
+:root.dark-theme textarea {
+  background: rgba(15, 23, 42, 0.75) !important;
+  color: var(--text-primary) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+
+:root.dark-theme .section-header,
+:root.dark-theme .bar-chart {
+  border-color: rgba(148, 163, 184, 0.2) !important;
+}
+
+/* Global Button Styles */
+.btn-primary {
+  background: var(--gradient-primary);
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: var(--shadow-md);
+  
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+  }
+  
+  &:active {
+    transform: translateY(0);
+  }
+}

@@ -1,0 +1,208 @@
+<div class="wizard-page fade-in">
+  <div class="page-header">
+    <div class="icon-box">🧙‍♂️</div>
+    <div>
+      <h1>SCMS-BRS Farmer Wizard</h1>
+      <p>ค้นหาเกษตรกร เลือกแปลง บันทึกข้อมูลดิน และดูผลวิเคราะห์ครบในขั้นตอนเดียว</p>
+    </div>
+  </div>
+
+  <div class="wizard-container">
+  <!-- Progress Header -->
+  <div class="wizard-header">
+    <div class="stepper">
+      <div class="step" [class.active]="currentStep() >= 1" [class.completed]="currentStep() > 1">
+        <div class="step-circle"><span *ngIf="currentStep() <= 1">1</span><span class="check" *ngIf="currentStep() > 1">✓</span></div>
+        <span class="step-label">ข้อมูลเกษตรกร</span>
+      </div>
+      <div class="step-line" [class.active]="currentStep() >= 2"></div>
+      <div class="step" [class.active]="currentStep() >= 2" [class.completed]="currentStep() > 2">
+        <div class="step-circle"><span *ngIf="currentStep() <= 2">2</span><span class="check" *ngIf="currentStep() > 2">✓</span></div>
+        <span class="step-label">เลือกแปลงอ้อย</span>
+      </div>
+      <div class="step-line" [class.active]="currentStep() >= 3"></div>
+      <div class="step" [class.active]="currentStep() >= 3" [class.completed]="currentStep() > 3">
+        <div class="step-circle"><span *ngIf="currentStep() <= 3">3</span><span class="check" *ngIf="currentStep() > 3">✓</span></div>
+        <span class="step-label">ข้อมูลดิน</span>
+      </div>
+      <div class="step-line" [class.active]="currentStep() >= 4"></div>
+      <div class="step" [class.active]="currentStep() >= 4">
+        <div class="step-circle">4</div>
+        <span class="step-label">ผลประเมิน</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="wizard-content">
+    
+    <!-- Step 1: Farmer Info -->
+    <div class="step-panel" *ngIf="currentStep() === 1">
+      <h3>ค้นหาข้อมูลเกษตรกร</h3>
+      <p class="subtitle">กรอกรหัสโควตาเพื่อดึงข้อมูลจากระบบ</p>
+      
+      <div class="search-box">
+        <div class="input-icon-wrap">
+          <span class="input-icon">🔎</span>
+          <input type="text" [(ngModel)]="quotaCode" placeholder="ระบุเลขโควตา เช่น 230169" (keyup.enter)="searchFarmer()">
+        </div>
+        <button (click)="searchFarmer()" [disabled]="isLoadingFarmer()">
+          <span *ngIf="!isLoadingFarmer()">ค้นหา</span>
+          <span class="btn-spinner" *ngIf="isLoadingFarmer()"></span>
+          <span *ngIf="isLoadingFarmer()">กำลังค้นหา...</span>
+        </button>
+      </div>
+
+      <div class="error-msg" *ngIf="farmerError()">
+        ⚠️ {{ farmerError() }}
+      </div>
+
+      <div class="farmer-card slide-up" *ngIf="farmer()">
+        <div class="card-header"><span class="header-icon">👤</span> ข้อมูลส่วนตัว</div>
+        <div class="card-body">
+          <div class="info-row"><span class="lbl">รหัสโควตา:</span> <span class="val">{{ farmer()?.QuotaCode }}</span></div>
+          <div class="info-row"><span class="lbl">ชื่อ-นามสกุล:</span> <span class="val">{{ farmer()?.FullName }}</span></div>
+          <div class="info-row"><span class="lbl">โซน / ส่วน:</span> <span class="val">{{ farmer()?.ZoneCode }} / {{ farmer()?.SectionCode }}</span></div>
+          <div class="info-row"><span class="lbl">นอส.ชาวไร่:</span> <span class="val">{{ farmer()?.NosCode || '-' }}</span></div>
+          <div class="info-row"><span class="lbl">พื้นที่ปลูกรวม:</span> <span class="val highlight">{{ farmer()?.TotalAreaRai }} ไร่</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Plot Selection -->
+    <div class="step-panel" *ngIf="currentStep() === 2">
+      <h3>เลือกแปลงอ้อย</h3>
+      <p class="subtitle">เลือกแปลงที่ต้องการบันทึกข้อมูลดินและวิเคราะห์ผลผลิต</p>
+      
+      <div class="loading" *ngIf="isLoadingPlots()">กำลังโหลดแปลงอ้อย...</div>
+      
+      <div class="plots-grid" *ngIf="!isLoadingPlots()">
+        <div class="plot-card" *ngFor="let p of plots()" [class.selected]="p.selected" (click)="selectPlot(p)">
+          <div class="plot-code">รหัสแปลง: {{ p.PlotCode }}</div>
+          <div class="plot-details">
+            <div><i class="icon">🌾</i> {{ p.CaneTypeName || 'ไม่ระบุ' }}</div>
+            <div><i class="icon">📏</i> {{ p.AreaRai }} ไร่</div>
+            <div><i class="icon">⚖️</i> {{ p.ActualTons || 0 }} ตัน/ไร่</div>
+            <div><i class="icon">🧪</i> CCS: {{ p.CcsValue || '-' }}</div>
+          </div>
+          <div class="check-circle"></div>
+        </div>
+        <div class="no-data" *ngIf="plots().length === 0">ไม่พบแปลงอ้อยสำหรับเกษตรกรรายนี้</div>
+      </div>
+    </div>
+
+    <!-- Step 3: Soil Data Input -->
+    <div class="step-panel" *ngIf="currentStep() === 3">
+      <h3>ข้อมูลค่าการวิเคราะห์ดิน</h3>
+      <p class="subtitle">แปลงที่เลือก: {{ selectedPlot()?.PlotCode }} ({{ selectedPlot()?.AreaRai }} ไร่)</p>
+      
+      <div class="form-grid">
+        <div class="form-group">
+          <label>ค่าความเป็นกรด-ด่าง (pH)</label>
+          <input type="number" [(ngModel)]="soilData().ph_value" step="0.1">
+        </div>
+        <div class="form-group">
+          <label>อินทรียวัตถุ (OM %)</label>
+          <input type="number" [(ngModel)]="soilData().organic_matter" step="0.1">
+        </div>
+        <div class="form-group">
+          <label>ไนโตรเจน (N ppm)</label>
+          <input type="number" [(ngModel)]="soilData().nitrogen">
+        </div>
+        <div class="form-group">
+          <label>ฟอสฟอรัส (P ppm)</label>
+          <input type="number" [(ngModel)]="soilData().phosphorus">
+        </div>
+        <div class="form-group">
+          <label>โพแทสเซียม (K ppm)</label>
+          <input type="number" [(ngModel)]="soilData().potassium">
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4: Analysis Result -->
+    <div class="step-panel" *ngIf="currentStep() === 4">
+      <h3>ผลการวิเคราะห์และคำแนะนำการเพาะปลูก</h3>
+      <p class="subtitle">แปลง: {{ selectedPlot()?.PlotCode }}</p>
+      
+      <div class="loading" *ngIf="isLoadingAnalysis()">กำลังวิเคราะห์ข้อมูล...</div>
+
+      <div class="results-dashboard slide-up" *ngIf="recommendation()">
+        
+        <div class="score-card main-score" [attr.data-class]="recommendation()?.suitability_class">
+          <div class="score-title">คะแนนความเหมาะสมของพื้นที่ (Suitability Score)</div>
+          <div class="score-value">{{ recommendation()?.suitability_score }} <span class="unit">/ 100</span></div>
+          <div class="score-class">ระดับ: {{ recommendation()?.suitability_class }}</div>
+        </div>
+
+        <div class="metric-card" style="margin-bottom: 1rem;" *ngIf="recommendation()?.insufficientData">
+          <div class="m-title">ผลผลิต/เศรษฐศาสตร์คาดการณ์</div>
+          <p style="color: #666; margin-top: 0.5rem;">ℹ️ {{ recommendation()?.reason || 'ยังไม่มีข้อมูลผลผลิตย้อนหลังของแปลงนี้เพียงพอสำหรับการคาดการณ์' }}</p>
+          <p style="color: #666;">ต้นทุนปรับปรุงดินประเมินได้: {{ recommendation()?.total_cost | number }} บาท</p>
+        </div>
+
+        <div class="metrics-grid" *ngIf="!recommendation()?.insufficientData">
+          <div class="metric-card">
+            <div class="m-title">ผลผลิตคาดการณ์</div>
+            <div class="m-value">{{ recommendation()?.predicted_yield }}</div>
+            <div class="m-unit">ตัน / ไร่</div>
+          </div>
+          <div class="metric-card">
+            <div class="m-title">รายได้คาดการณ์</div>
+            <div class="m-value highlight-green">{{ recommendation()?.predicted_revenue | number }}</div>
+            <div class="m-unit">บาท / ไร่</div>
+          </div>
+          <div class="metric-card">
+            <div class="m-title">ต้นทุนประเมิน</div>
+            <div class="m-value highlight-red">{{ recommendation()?.total_cost | number }}</div>
+            <div class="m-unit">บาท / ไร่</div>
+          </div>
+          <div class="metric-card">
+            <div class="m-title">กำไรสุทธิคาดการณ์</div>
+            <div class="m-value highlight-green">{{ recommendation()?.net_profit | number }}</div>
+            <div class="m-unit">บาท / ไร่</div>
+          </div>
+          <div class="metric-card">
+            <div class="m-title">ROI (ผลตอบแทนการลงทุน)</div>
+            <div class="m-value">{{ recommendation()?.roi_pct }}%</div>
+          </div>
+          <div class="metric-card">
+            <div class="m-title">จุดคุ้มทุน (Break-even Yield)</div>
+            <div class="m-value">{{ recommendation()?.break_even_yield }}</div>
+            <div class="m-unit">ตัน / ไร่</div>
+          </div>
+        </div>
+
+        <div class="recommendation-box" *ngIf="recommendation()?.verdict">
+          <h4 style="margin-bottom: 5px;">💡 {{ recommendation()?.verdict.headline }}</h4>
+          <p style="margin-bottom: 15px; color: #555;">{{ recommendation()?.verdict.detail }}</p>
+          
+          <h5 style="margin-bottom: 10px;">📋 แผนปรับปรุงดินที่แนะนำ (ตามหลักวิชาการลำดับที่ถูกต้อง):</h5>
+          <ul style="padding-left: 20px; line-height: 1.6;" *ngIf="recommendation()?.improvement_steps?.length; else noSteps">
+            <li *ngFor="let step of recommendation()?.improvement_steps" style="margin-bottom: 10px;">
+              <strong>{{ step.title }}</strong><br/>
+              <span style="font-size: 0.9em; color: #666;">เหตุผล: {{ step.why }}</span><br/>
+              <span style="font-size: 0.9em; color: #666;">วิธีทำ: {{ step.how }}</span><br/>
+              <span style="font-size: 0.9em; color: #d32f2f;" *ngIf="step.cost > 0">
+                ประเมินค่าใช้จ่ายรวม: {{ step.cost | number }} บาท (สำหรับพื้นที่รวม)
+              </span>
+            </li>
+          </ul>
+          <ng-template #noSteps>
+            <p>✅ ดินอยู่ในเกณฑ์ดี ไม่ต้องปรับปรุงเพิ่ม</p>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="wizard-footer">
+    <button class="btn btn-secondary" *ngIf="currentStep() > 1 && currentStep() < 4" (click)="prevStep()">ย้อนกลับ</button>
+    
+    <button class="btn btn-primary" *ngIf="currentStep() === 1" [disabled]="!farmer()" (click)="nextStep()">ถัดไป</button>
+    <button class="btn btn-primary" *ngIf="currentStep() === 2" [disabled]="!selectedPlot()" (click)="nextStep()">ถัดไป</button>
+    <button class="btn btn-primary" *ngIf="currentStep() === 3" (click)="nextStep()">เริ่มการวิเคราะห์</button>
+    <button class="btn btn-primary" *ngIf="currentStep() === 4" (click)="resetWizard()">🔁 วิเคราะห์แปลงอื่น</button>
+  </div>
+  </div>
+</div>

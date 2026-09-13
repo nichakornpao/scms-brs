@@ -1,0 +1,97 @@
+{
+  "codeOccurrences": [
+    {
+      "code": "1",
+      "Occurrences": 3786
+    },
+    {
+      "code": "2",
+      "Occurrences": 396
+    },
+    {
+      "code": "3",
+      "Occurrences": 337
+    },
+    {
+      "code": "4",
+      "Occurrences": 6220
+    },
+    {
+      "code": "5",
+      "Occurrences": 453
+    },
+    {
+      "code": "6",
+      "Occurrences": 4079
+    },
+    {
+      "code": "7",
+      "Occurrences": 1224
+    }
+  ],
+  "damagePercentageStats": {
+    "N": 10746,
+    "MinVal": 0,
+    "MaxVal": 40,
+    "AvgVal": 1.111673,
+    "OverHundredCount": 0
+  },
+  "damagePercentageDistinctSample": [
+    0,
+    0.01,
+    0.03,
+    0.1,
+    0.11,
+    0.12,
+    0.13,
+    0.14,
+    0.15,
+    0.16,
+    0.18,
+    0.2,
+    0.21,
+    0.22,
+    0.23,
+    0.24,
+    0.25,
+    0.26,
+    0.27,
+    0.28,
+    0.29,
+    0.3,
+    0.31,
+    0.32,
+    0.33,
+    0.34,
+    0.35,
+    0.37,
+    0.38,
+    0.39
+  ],
+  "damagedAreaRaiStats": {
+    "N": 0,
+    "MinVal": null,
+    "MaxVal": null,
+    "AvgVal": null
+  },
+  "lookupSearchResult": "NOT FOUND as a separate lookup table in: live SCMS_BRS tables, any SQL script in database/sql/, source Excel (all 3 sheets: สำเนา, Sheet4, Sheet5), or any application source file (backend/, cane-soil-main/, frontend/src/). HOWEVER — see codeToLabelMapping below: the mapping is encoded implicitly within the source data itself.",
+  "codeToLabelMapping": {
+    "method": "The พื้นที่เสียหาย1/2/3 (DamagedArea1/2/3Raw) columns were assumed to be numeric areas but are 100% text (11,670/11,670 non-null values in slot 1 alone; 0 parse as a number). There are exactly 7 distinct text values, matching the 7 possible crop_loss_id codes. Grouping (CropLossIdNRaw, DamagedAreaNRaw) across all three slots shows a perfect 1:1 correlation: every occurrence of a given code pairs with exactly one label, with zero exceptions, across 3,786+247+115+4343+245+2545+389 = 11,670 slot-1 rows plus matching patterns in slots 2 and 3.",
+    "mapping": {
+      "1": "ต้นไม้ (tree)",
+      "2": "สระน้ำ (pond)",
+      "3": "จอมปลวก (termite mound)",
+      "4": "เว้นระยะขอบแปลง (field-edge buffer/setback left unplanted)",
+      "5": "อ้อยกระทบแล้ง (cane affected by drought)",
+      "6": "อ้อยกระทบน้ำท่วมขัง (cane affected by waterlogging/flooding)",
+      "7": "อ้อยไม่งอก (cane failed to germinate)"
+    },
+    "confidence": "HIGH — derived from perfect, exception-free correlation in the actual source data across all 30,364 rows and all 3 code slots, not invented or guessed.",
+    "schemaImplication": "CROP_LOSSES.DamagedAreaRai (DECIMAL) is the wrong column for this data — the source never provides a numeric area per individual loss code, only this text label. The design should be corrected in a future phase to populate DamageName from this mapping instead of leaving it NULL; DamagedAreaRai should likely be dropped or repurposed. NOT changed in this phase (review-only)."
+  },
+  "damagePercentageUnitAssessment": {
+    "observation": "DamageQuantityRaw (ปริมาณความเสียหายของพืช) ranges 0-40, average 1.11, with fine 2-decimal-place granularity (0.01, 0.03, 0.11, ...) — magnitude and precision pattern closely matches confirmed AREA fields in the same workbook (AreaRaiRaw/RemainingAreaRaiRaw/DamagedAreaRaiRaw, e.g. plots of 2.05-4.41 rai).",
+    "namingConventionEvidence": "Every genuine percentage field in this workbook is explicitly prefixed with '%' in its header (%การงอก, %ระบาดโรคพืช, %ระบาดแมลง, %เบียน). 'ปริมาณความเสียหายของพืช' uses 'ปริมาณ' (quantity/amount) instead, the same word used in confirmed non-percentage numeric fields like 'ปริมาณตัน' (quantity in tons).",
+    "conclusion": "UNKNOWN (per instruction, not renamed or reinterpreted without confirmation) — but the evidence leans toward this being an area/quantity figure (likely rai), NOT a percentage. Requires explicit business-owner confirmation before the column is relied upon or renamed."
+  }
+}

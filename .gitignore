@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+
+# Environment files — never commit real secrets (see backend/.env.example
+# for the template of what a real .env needs).
+.env
+.env.local
+.env.*.local
+
+# Build output
+frontend/dist/
+frontend/.angular/
+
+# Logs and ad-hoc test artifacts generated while exercising the running
+# backend during development (server_*.log, saved tokens/login responses).
+backend/*.log
+backend/token_*.txt
+backend/t_*.json
+
+# Editor/OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Unrelated standalone project left in the working directory — not part of
+# SCMS-BRS, never intended to be committed to this repo.
+cane-soil-main/
+
+# Raw source spreadsheet (tens of MB) already extracted into
+# frontend/src/assets/*.json by extract.js — no need to carry the original
+# in git history.
+New Microsoft Excel Worksheet*.xlsx
+
+# ng serve output logs
+frontend/ng_serve_*.log
+
+# Unused raw-data dumps left over from the original spreadsheet import
+# (two of these are 212MB each) — not referenced anywhere in the app, which
+# is entirely API-driven; nothing in the codebase reads from src/assets.
+frontend/src/assets/sheet_*.json
+frontend/src/assets/data.json

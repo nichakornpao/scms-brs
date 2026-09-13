@@ -1,0 +1,70 @@
+const express = require('express');
+const cors = require('cors');
+const { errorHandler } = require('./middleware/errorHandler');
+const { requireJwtSecret } = require('./middleware/authRequired');
+
+// Phase 7, STEP 5: fail fast in production/staging if JWT_SECRET is not a
+// real secret, instead of silently signing tokens with a known default.
+requireJwtSecret();
+
+const app = express();
+
+// Phase 7, STEP 4: CORS whitelist, not open cors(). The origins below are
+// the real ones this project actually runs on — confirmed by testing, not
+// guessed: Angular's `ng serve` dev server (http://localhost:4200) and the
+// production build served from the same origin as the API (relative
+// /api calls per frontend/src/environments/environment.ts, so same-origin
+// requests need no CORS entry at all). CORS_ORIGINS lets a staging deploy
+// add its real origin via env var without another code change.
+const defaultOrigins = ['http://localhost:4200'];
+const configuredOrigins = (process.env.CORS_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean);
+const allowedOrigins = configuredOrigins.length ? configuredOrigins : defaultOrigins;
+
+app.use(cors({
+  origin(origin, callback) {
+    // No Origin header (curl, same-origin requests, server-to-server) is allowed through;
+    // a browser cross-origin request must match the whitelist. A disallowed
+    // origin resolves as callback(null, false) rather than an Error (Phase
+    // 10 hardening fix): the `cors` package previously turned a thrown
+    // Error into an unhandled 500, logging every blocked cross-origin
+    // attempt as if it were a genuine server fault. `false` just omits the
+    // Access-Control-Allow-Origin header — the browser still refuses to let
+    // that origin's JS read the response, which is CORS's actual
+    // enforcement point; it was never a substitute for the authRequired/
+    // RBAC checks that already gate every route regardless of Origin.
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    callback(null, false);
+  },
+}));
+app.use(express.json());
+
+// Route registration — one router per domain (Phase 4 refactor). Every URL
+// below is either an existing endpoint kept exactly as-is (SQL rewritten
+// against SCMS_BRS_DEV's normalized schema) or a new endpoint added for the
+// new tables. See routes/*.js for the SQL and PHASE4_REPORT.md for the
+// full before/after endpoint list.
+app.use('/api', require('./routes/farmers'));
+app.use('/api', require('./routes/plots'));
+app.use('/api', require('./routes/cultivations'));
+app.use('/api', require('./routes/soil'));
+app.use('/api', require('./routes/fertilizers'));
+app.use('/api', require('./routes/diseases'));
+app.use('/api', require('./routes/pests'));
+app.use('/api', require('./routes/harvest'));
+app.use('/api', require('./routes/suitability'));
+app.use('/api', require('./routes/yield'));
+app.use('/api', require('./routes/dashboard'));
+app.use('/api', require('./routes/reports'));
+app.use('/api', require('./routes/auth'));
+app.use('/api', require('./routes/users'));
+
+app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
+
+// Global error handler — must be registered last (STEP 18). Never leaks a
+// stack trace or DB connection details to the client.
+app.use(errorHandler);
+
+const PORT = process.env.SCMS_PORT || process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`🚀 SCMS Backend API running on port ${PORT}`);
+});

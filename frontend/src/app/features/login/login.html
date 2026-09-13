@@ -1,0 +1,27 @@
+<div class="login-page">
+  <div class="container">
+    <div id="stars"></div>
+    <div id="stars2"></div>
+    <div id="stars3"></div>
+    
+    <div class="content-wrapper">
+      <div id="title">
+        SCMS-BRS
+        <div class="subtitle"><span>Sugarcane Cultivation Management System – Buriram Sugar</span></div>
+      </div>
+      
+      <div class="login-form">
+        <div class="input-group">
+          <input type="text" placeholder="Username" [(ngModel)]="username" (keyup.enter)="login()">
+        </div>
+        <div class="input-group">
+          <input type="password" placeholder="Password" [(ngModel)]="password" (keyup.enter)="login()">
+        </div>
+        <div class="error-message" *ngIf="errorMessage()">{{ errorMessage() }}</div>
+        <button class="btn-login" (click)="login()" [disabled]="isLoading()">
+          <span class="icon">🔓</span> {{ isLoading() ? 'กำลังเข้าสู่ระบบ...' : 'Login' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,391 @@
+{
+  "totalConflictingQuotaCodes": 709,
+  "nameConflictCount": 0,
+  "zoneConflictCount": 709,
+  "bothConflictCount": 0,
+  "distributionByRowCount": {
+    "2": 83,
+    "3": 120,
+    "4": 94,
+    "5": 77,
+    "6": 59,
+    "7": 44,
+    "8": 21,
+    "9": 18,
+    "10": 19,
+    "11": 13,
+    "12": 23,
+    "13": 13,
+    "14": 12,
+    "15": 7,
+    "16": 6,
+    "17": 14,
+    "18": 4,
+    "19": 4,
+    "20": 1,
+    "21": 7,
+    "22": 2,
+    "24": 2,
+    "25": 7,
+    "26": 7,
+    "27": 2,
+    "28": 3,
+    "29": 2,
+    "30": 9,
+    "31": 3,
+    "32": 2,
+    "33": 2,
+    "34": 2,
+    "35": 1,
+    "36": 5,
+    "38": 3,
+    "39": 1,
+    "40": 1,
+    "41": 4,
+    "42": 1,
+    "44": 1,
+    "46": 1,
+    "49": 1,
+    "50": 1,
+    "52": 1,
+    "54": 1,
+    "55": 2,
+    "71": 1,
+    "77": 1,
+    "126": 1
+  },
+  "sampleTop10ByRowCount": [
+    {
+      "QuotaCode": "0000029174",
+      "RowCount": 126,
+      "Names": [
+        {
+          "value": "นายดร  สีโสภา",
+          "count": 126
+        }
+      ],
+      "Zones": [
+        {
+          "value": "10.1",
+          "count": 32
+        },
+        {
+          "value": "10.2",
+          "count": 48
+        },
+        {
+          "value": "02",
+          "count": 20
+        },
+        {
+          "value": "04",
+          "count": 3
+        },
+        {
+          "value": "09",
+          "count": 11
+        },
+        {
+          "value": "03",
+          "count": 12
+        }
+      ],
+      "FirstOccurrence": {
+        "SourceRowNumber": 310,
+        "FullName": "นายดร  สีโสภา",
+        "Zone": "10.1"
+      },
+      "LatestOccurrence": {
+        "SourceRowNumber": 30308,
+        "FullName": "นายดร  สีโสภา",
+        "Zone": "10.1"
+      }
+    },
+    {
+      "QuotaCode": "0000127364",
+      "RowCount": 77,
+      "Names": [
+        {
+          "value": "นายสุดใจ  สะเทินรัมย์",
+          "count": 77
+        }
+      ],
+      "Zones": [
+        {
+          "value": "06.2",
+          "count": 75
+        },
+        {
+          "value": "06.1",
+          "count": 2
+        }
+      ],
+      "FirstOccurrence": {
+        "SourceRowNumber": 3123,
+        "FullName": "นายสุดใจ  สะเทินรัมย์",
+        "Zone": "06.2"
+      },
+      "LatestOccurrence": {
+        "SourceRowNumber": 30027,
+        "FullName": "นายสุดใจ  สะเทินรัมย์",
+        "Zone": "06.2"
+      }
+    },
+    {
+      "QuotaCode": "0000209657",
+      "RowCount": 71,
+      "Names": [
+        {
+          "value": "นายสมบัติ  แก้วกล้า",
+          "count": 71
+        }
+      ],
+      "Zones": [
+        {
+          "value": "06.1",
+          "count": 54
+        },
+        {
+          "value": "09",
+          "count": 2
+        },
+        {
+          "value": "06.2",
+          "count": 1
+        },
+        {
+          "value": "02",
+          "count": 14
+        }
+      ],
+      "FirstOccurrence": {
+        "SourceRowNumber": 3151,
+        "FullName": "นายสมบัติ  แก้วกล้า",
+        "Zone": "06.1"
+      },
+      "LatestOccurrence": {
+        "SourceRowNumber": 29855,
+        "FullName": "นายสมบัติ  แก้วกล้า",
+        "Zone": "06.1"
+      }
+    },
+    {
+      "QuotaCode": "0000088306",
+      "RowCount": 55,
+      "Names": [
+        {
+          "value": "นายนคร  งามสะพรั่ง",
+          "count": 55
+        }
+      ],
+      "Zones": [
+        {
+          "value": "07.1",
+          "count": 53
+        },
+        {
+          "value": "10.2",
+          "count": 2
+        }
+      ],
+      "FirstOccurrence": {
+        "SourceRowNumber": 183,
+        "FullName": "นายนคร  งามสะพรั่ง",
+        "Zone": "07.1"
+      },
+      "LatestOccurrence": {
+        "SourceRowNumber": 30162,
+        "FullName": "นายนคร  งามสะพรั่ง",
+        "Zone": "07.1"
+      }
+    },
+    {
+      "QuotaCode": "0000169226",
+      "RowCount": 55,
+      "Names": [
+        {
+          "value": "นางสาวกันยา  เพ็ชรกล้า",
+          "count": 55
+        }
+      ],
+      "Zones": [
+        {
+          "value": "07.1",
+          "count": 45
+        },
+        {
+          "value": "07.2",
+          "count": 9
+        },
+        {
+          "value": "08.1",
+          "count": 1
+        }
+      ],
+      "FirstOccurrence": {
+        "SourceRowNumber": 233,
+        "FullName": "นางสาวกันยา  เพ็ชรกล้า",
+        "Zone": "07.1"
+      },
+      "LatestOccurrence": {
+        "SourceRowNumber": 30133,
+        "FullName": "นางสาวกันยา  เพ็ชรกล้า",
+        "Zone": "07.1"
+      }
+    },
+    {
+      "QuotaCode": "0000066960",
+      "RowCount": 54,
+      "Names": [
+        {
+          "value": "นายสุชาติ  เส็งนา",
+          "count": 54
+        }
+      ],
+      "Zones": [
+        {
+          "value": "06.1",
+          "count": 53
+        },
+        {
+          "value": "06.2",
+          "count": 1
+        }
+      ],
+      "FirstOccurrence": {
+        "SourceRowNumber": 258,
+        "FullName": "นายสุชาติ  เส็งนา",
+        "Zone": "06.1"
+      },
+      "LatestOccurrence": {
+        "SourceRowNumber": 30160,
+        "FullName": "นายสุชาติ  เส็งนา",
+        "Zone": "06.1"
+      }
+    },
+    {
+      "QuotaCode": "0000010846",
+      "RowCount": 52,
+      "Names": [
+        {
+          "value": "นายทวี  สุวรรณแสง",
+          "count": 52
+        }
+      ],
+      "Zones": [
+        {
+          "value": "03",
+          "count": 51
+        },
+        {
+          "value": "10.1",
+          "count": 1
+        }
+      ],
+      "FirstOccurrence": {
+        "SourceRowNumber": 2315,
+        "FullName": "นายทวี  สุวรรณแสง",
+        "Zone": "03"
+      },
+      "LatestOccurrence": {
+        "SourceRowNumber": 30189,
+        "FullName": "นายทวี  สุวรรณแสง",
+        "Zone": "03"
+      }
+    },
+    {
+      "QuotaCode": "0000176664",
+      "RowCount": 50,
+      "Names": [
+        {
+          "value": "นายจาม  ดัดตนรัมย์",
+          "count": 50
+        }
+      ],
+      "Zones": [
+        {
+          "value": "10.2",
+          "count": 42
+        },
+        {
+          "value": "01",
+          "count": 7
+        },
+        {
+          "value": "10.1",
+          "count": 1
+        }
+      ],
+      "FirstOccurrence": {
+        "SourceRowNumber": 846,
+        "FullName": "นายจาม  ดัดตนรัมย์",
+        "Zone": "10.2"
+      },
+      "LatestOccurrence": {
+        "SourceRowNumber": 30243,
+        "FullName": "นายจาม  ดัดตนรัมย์",
+        "Zone": "10.2"
+      }
+    },
+    {
+      "QuotaCode": "0000116526",
+      "RowCount": 49,
+      "Names": [
+        {
+          "value": "นายชนะชัย  บุญเชิด",
+          "count": 49
+        }
+      ],
+      "Zones": [
+        {
+          "value": "02",
+          "count": 47
+        },
+        {
+          "value": "10.2",
+          "count": 2
+        }
+      ],
+      "FirstOccurrence": {
+        "SourceRowNumber": 1550,
+        "FullName": "นายชนะชัย  บุญเชิด",
+        "Zone": "02"
+      },
+      "LatestOccurrence": {
+        "SourceRowNumber": 30361,
+        "FullName": "นายชนะชัย  บุญเชิด",
+        "Zone": "02"
+      }
+    },
+    {
+      "QuotaCode": "0000085176",
+      "RowCount": 46,
+      "Names": [
+        {
+          "value": "นายเฉลิมพล  พลแสน",
+          "count": 46
+        }
+      ],
+      "Zones": [
+        {
+          "value": "06.2",
+          "count": 12
+        },
+        {
+          "value": "06.1",
+          "count": 34
+        }
+      ],
+      "FirstOccurrence": {
+        "SourceRowNumber": 879,
+        "FullName": "นายเฉลิมพล  พลแสน",
+        "Zone": "06.2"
+      },
+      "LatestOccurrence": {
+        "SourceRowNumber": 30195,
+        "FullName": "นายเฉลิมพล  พลแสน",
+        "Zone": "06.2"
+      }
+    }
+  ]
+}

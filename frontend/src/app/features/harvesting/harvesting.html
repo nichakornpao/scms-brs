@@ -1,0 +1,88 @@
+<div class="module-container fade-in">
+  <div class="header-section glass-panel">
+    <div class="title-area">
+      <div class="icon-box">🚜</div>
+      <div>
+        <h1 class="gradient-text">แผนการเก็บเกี่ยว (Harvesting)</h1>
+        <p>ตารางคิวและสถานะการตัดอ้อยเข้าโรงงานประจำฤดูกาล</p>
+      </div>
+    </div>
+    <div class="action-area">
+      <button class="btn-glow" (click)="fetchSchedule()">
+        <span class="icon">🔄</span> โหลดคิวล่าสุด
+      </button>
+    </div>
+  </div>
+
+  <div class="content-section glass-panel">
+    <div *ngIf="isLoading()" class="loading-state">
+      <div class="spinner"></div>
+      <p>กำลังดึงข้อมูลคิวเก็บเกี่ยว...</p>
+    </div>
+
+    <div *ngIf="error()" class="error-state">
+      <div class="icon">⚠️</div>
+      <p>{{ error() }}</p>
+      <button class="btn-outline" (click)="fetchSchedule()">ลองใหม่อีกครั้ง</button>
+    </div>
+
+    <div class="table-responsive" *ngIf="!isLoading() && !error() && plots().length > 0">
+      <table class="modern-table">
+        <thead>
+          <tr>
+            <th>กลุ่มตัด</th>
+            <th>ชื่อแปลง (รหัสเกษตรกร)</th>
+            <th>โซน</th>
+            <th>วันเริ่มตัด / วันตัดเสร็จ</th>
+            <th>ผลผลิตคาดการณ์ / จริง</th>
+            <th>สถานะ</th>
+            <th>จัดการ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let plot of plots()" class="table-row">
+            <td class="fw-bold">{{ plot.cut_group || '-' }}</td>
+            <td>
+              <div class="plot-info">
+                <span class="plot-name">{{ plot.plot_name }}</span>
+                <span class="farmer-name">{{ plot.full_name }} ({{ plot.quota_code }})</span>
+              </div>
+            </td>
+            <td><span class="badge badge-zone">{{ plot.zone_code }}</span></td>
+            <td>
+              <span *ngIf="plot.start_cutting_date || plot.finish_cutting_date; else noCutDates">
+                {{ plot.start_cutting_date | date:'shortDate' }} – {{ plot.finish_cutting_date | date:'shortDate' }}
+              </span>
+              <ng-template #noCutDates>
+                <span class="sub-text">นัดหมาย {{ plot.scheduled_date | date:'shortDate' }}</span>
+              </ng-template>
+            </td>
+            <td>
+              <div class="yield-bar-container">
+                <span class="highlight-area">{{ plot.estimated_yield | number:'1.0-0' }} ตัน</span>
+                <span class="sub-text" *ngIf="plot.actual_tons">จริง {{ plot.actual_tons | number:'1.0-0' }} ตัน</span>
+                <div class="yield-bar">
+                  <div class="yield-fill" [style.width]="(plot.estimated_yield > 1000 ? 100 : plot.estimated_yield / 10) + '%'"></div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="status-badge" [ngClass]="{
+                'status-pending': plot.status === 'Pending',
+                'status-progress': plot.status === 'In Progress',
+                'status-completed': plot.status === 'Completed'
+              }">{{ plot.status }}</span>
+            </td>
+            <td>
+              <button class="btn-action" (click)="viewPlot(plot.plot_id)">รายละเอียด</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pagination"><span>แสดง {{ ((page() - 1) * pageSize) + 1 }}–{{ ((page() - 1) * pageSize) + plots().length }} จาก {{ total() | number }} รายการ</span><div><button (click)="changePage(page() - 1)" [disabled]="page() === 1">ก่อนหน้า</button><strong>หน้า {{ page() }} / {{ totalPages }}</strong><button (click)="changePage(page() + 1)" [disabled]="page() === totalPages">ถัดไป</button></div></div>
+    </div>
+    <div *ngIf="!isLoading() && !error() && plots().length === 0" class="empty-state">
+      <p>ไม่พบข้อมูลคิวเก็บเกี่ยว</p>
+    </div>
+  </div>
+</div>

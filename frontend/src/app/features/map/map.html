@@ -1,0 +1,74 @@
+<div class="map-container fade-in">
+  <div class="header-section glass-panel">
+    <div class="title-area">
+      <div class="icon-box">🗺️</div>
+      <div>
+        <h1 class="gradient-text">แผนที่แปลงอ้อย</h1>
+        <p>แสดงพิกัดจริง พร้อมชนิดอ้อย พันธุ์ พื้นที่ และข้อมูลผู้ปลูก</p>
+      </div>
+    </div>
+    <div class="stats-box" *ngIf="!isLoading()">
+      <div class="stat">
+        <span class="label">แปลงที่แสดง</span>
+        <span class="value">{{ visibleCount() | number }}</span>
+      </div>
+      <div class="stat" *ngIf="skippedCount() > 0">
+        <span class="label">ไม่มีพิกัด</span>
+        <span class="value warn">{{ skippedCount() | number }}</span>
+      </div>
+    </div>
+  </div>
+
+  <section class="map-filters glass-panel">
+    <label>จังหวัด
+      <select [(ngModel)]="selectedProvince">
+        <option value="บุรีรัมย์">บุรีรัมย์</option>
+      </select>
+    </label>
+    <label>โซน (กรองข้อมูลจริง)
+      <select [(ngModel)]="selectedZone" (change)="onZoneChange()">
+        <option value="">ทุกโซน</option>
+        <option *ngFor="let zone of zones()" [value]="zone">{{ zone }}</option>
+      </select>
+    </label>
+    <label>อำเภอ (กรองข้อมูลจริง)
+      <select [(ngModel)]="selectedDistrict" (change)="onDistrictChange()">
+        <option value="">ทุกอำเภอ</option>
+        <option *ngFor="let district of districts()" [value]="district">{{ district }}</option>
+      </select>
+    </label>
+    <label>ตำบล (กรองข้อมูลจริง)
+      <select [(ngModel)]="selectedSubdistrict" (change)="fetchPlots()">
+        <option value="">ทุกตำบล</option>
+        <option *ngFor="let sub of subdistricts()" [value]="sub">{{ sub }}</option>
+      </select>
+    </label>
+    <label>ชนิดอ้อย (กรองข้อมูลจริง)
+      <select [(ngModel)]="selectedCaneType" (change)="fetchPlots()">
+        <option value="">ทุกชนิดอ้อย</option>
+        <option *ngFor="let caneType of caneTypes()" [value]="caneType">{{ caneType }}</option>
+      </select>
+    </label>
+    <button type="button" class="btn-outline" (click)="clearFilters()">ล้างตัวกรอง</button>
+  </section>
+
+  <div class="error-alert" *ngIf="error()">⚠️ {{ error() }}</div>
+  <div class="info-alert" *ngIf="!isLoading() && !error() && visibleCount() === 0">
+    ℹ️ ไม่พบแปลงที่มีพิกัดตามเงื่อนไขที่เลือก ลองล้างตัวกรองหรือตรวจสอบข้อมูลพิกัดในฐานข้อมูล
+  </div>
+
+  <div class="map-wrapper glass-panel">
+    <div #mapEl class="leaflet-map"></div>
+    <div class="loading-overlay" *ngIf="isLoading()">
+      <div class="spinner"></div>
+      <p>กำลังโหลดพิกัดแปลงอ้อย...</p>
+    </div>
+  </div>
+
+  <div class="map-legend glass-panel">
+    <span class="legend-title">คำอธิบายสัญลักษณ์</span>
+    <span class="legend-entry"><span class="legend-dot normal"></span> แปลงปกติ</span>
+    <span class="legend-entry"><span class="legend-dot abnormal"></span> แปลงผิดปกติ / ได้รับผลกระทบ</span>
+    <span class="legend-size-hint">ขนาดจุด ∝ พื้นที่แปลง (ไร่)</span>
+  </div>
+</div>

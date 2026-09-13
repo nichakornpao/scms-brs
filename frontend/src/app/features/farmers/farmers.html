@@ -1,0 +1,73 @@
+<div class="farmers-container fade-in">
+  <div class="header-section glass-panel">
+    <div class="title-area">
+      <div class="icon-box">👥</div>
+      <div>
+        <h1 class="gradient-text">ข้อมูลเกษตรกรผู้ปลูกอ้อย</h1>
+        <p>ข้อมูลจริงจากทะเบียนเกษตรกรและแปลงปลูกอ้อย พร้อมชนิดอ้อย พันธุ์ และผลผลิต</p>
+      </div>
+    </div>
+    <button class="btn-glow" (click)="fetchFarmers()"><span>↻</span> รีเฟรชข้อมูล</button>
+  </div>
+
+  <section class="summary-grid" *ngIf="!isLoading()">
+    <article class="summary-card glass-panel"><span>เกษตรกรที่พบ</span><strong>{{ total() | number }}</strong><small>รายตามตัวกรอง</small></article>
+    <article class="summary-card glass-panel"><span>แปลงในหน้านี้</span><strong>{{ listedPlots | number }}</strong><small>จาก {{ farmers().length }} เกษตรกร</small></article>
+    <article class="summary-card glass-panel"><span>พื้นที่ในหน้านี้</span><strong>{{ listedArea | number:'1.0-2' }}</strong><small>ไร่</small></article>
+  </section>
+
+  <section class="filters glass-panel">
+    <label>ค้นหาชื่อ / รหัสโควตา / รหัสแปลง
+      <input [(ngModel)]="search" (keyup.enter)="fetchFarmers(true)" placeholder="เช่น 0000029174 หรือ ชื่อเกษตรกร">
+    </label>
+    <label>โซน
+      <select [(ngModel)]="selectedZone" (change)="fetchFarmers(true)"><option value="">ทุกโซน</option><option *ngFor="let zone of zones()" [value]="zone">{{ zone }}</option></select>
+    </label>
+    <label>ชนิดอ้อย
+      <select [(ngModel)]="selectedCaneType" (change)="fetchFarmers(true)"><option value="">ทุกชนิดอ้อย</option><option *ngFor="let caneType of caneTypes()" [value]="caneType">{{ caneType }}</option></select>
+    </label>
+    <div class="filter-actions"><button class="btn-glow" (click)="fetchFarmers(true)">ค้นหา</button><button class="btn-outline" (click)="resetFilters()">ล้าง</button></div>
+  </section>
+
+  <section class="content-section glass-panel">
+    <div *ngIf="isLoading()" class="loading-state"><div class="spinner"></div><p>กำลังดึงข้อมูลเกษตรกรและแปลงอ้อย...</p></div>
+    <div *ngIf="error() && !isLoading()" class="error-state"><div class="icon">⚠️</div><p>{{ error() }}</p><button class="btn-outline" (click)="fetchFarmers()">ลองอีกครั้ง</button></div>
+
+    <div class="table-responsive" *ngIf="!isLoading() && !error() && farmers().length">
+      <table class="modern-table">
+        <thead><tr><th>เกษตรกร</th><th>โซน / ส่วน</th><th>ปลูกอ้อยอะไร</th><th>พันธุ์อ้อย</th><th>แปลง</th><th>พื้นที่</th><th>เป้าหมาย</th><th>ผลผลิตจริง</th><th></th></tr></thead>
+        <tbody>
+          <tr *ngFor="let farmer of farmers()" class="table-row">
+            <td><strong class="fw-bold">{{ farmer.FullName }}</strong><span class="sub-text">โควตา {{ farmer.QuotaCode }} · Route {{ farmer.RouteNo || '-' }}</span></td>
+            <td><span class="badge badge-zone">{{ farmer.ZoneCode || '-' }}</span><span class="sub-text">ส่วน {{ farmer.SectionCode || '-' }}</span></td>
+            <td><span class="cane-tag">{{ farmer.CaneTypes || 'ไม่ระบุ' }}</span></td>
+            <td>{{ farmer.Varieties || 'ไม่ระบุ' }}</td>
+            <td><strong>{{ farmer.PlotCount | number }}</strong> แปลง</td>
+            <td><strong class="highlight-area">{{ farmer.TotalAreaRai | number:'1.0-2' }}</strong><span class="sub-text">ไร่</span></td>
+            <td>{{ farmer.TargetTons | number:'1.0-1' }} ตัน</td>
+            <td>{{ farmer.ActualTons ? (farmer.ActualTons | number:'1.0-1') + ' ตัน' : 'ยังไม่เก็บเกี่ยว' }}</td>
+            <td><button class="detail-button" (click)="openFarmer(farmer)">รายละเอียด</button></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pagination"><span>แสดง {{ ((page() - 1) * pageSize) + 1 }}–{{ ((page() - 1) * pageSize) + farmers().length }} จาก {{ total() | number }} ราย</span><div><button (click)="changePage(page() - 1)" [disabled]="page() === 1">ก่อนหน้า</button><strong>หน้า {{ page() }} / {{ totalPages }}</strong><button (click)="changePage(page() + 1)" [disabled]="page() === totalPages">ถัดไป</button></div></div>
+    </div>
+    <div *ngIf="!isLoading() && !error() && !farmers().length" class="empty-state"><div class="icon">📭</div><p>ไม่พบข้อมูลตามตัวกรองที่เลือก</p></div>
+  </section>
+
+  <section class="detail-panel glass-panel" *ngIf="isDetailLoading() || selectedFarmer()">
+    <div class="detail-heading"><div><h2>รายละเอียดผู้ปลูกอ้อย</h2><p *ngIf="selectedFarmer()">{{ selectedFarmer()!.farmer.FullName }} · โควตา {{ selectedFarmer()!.farmer.QuotaCode }}</p></div><button class="btn-outline" (click)="closeDetail()">ปิด</button></div>
+    <div *ngIf="isDetailLoading()" class="loading-state compact"><div class="spinner"></div><p>กำลังโหลดรายละเอียดแปลง...</p></div>
+    <div *ngIf="selectedFarmer() as detail" class="plot-details">
+      <div class="detail-stats"><span>โซน {{ detail.farmer.ZoneCode || '-' }}</span><span>ส่วน {{ detail.farmer.SectionCode || '-' }}</span><span>พื้นที่รวม {{ detail.farmer.TotalAreaRai | number:'1.0-2' }} ไร่</span><span>{{ detail.plots.length }} แปลง</span></div>
+      <div class="plot-card" *ngFor="let plot of detail.plots" [routerLink]="['/plots', plot.PlotID]" style="cursor: pointer;" title="ดูรายละเอียดแปลง">
+        <strong>{{ plot.PlotCode }}</strong>
+        <span class="badge" [ngClass]="{'badge-danger': plot.PlotStatus === 'แปลงเสียหาย' || plot.PlotStatus === 'ได้รับผลกระทบ', 'badge-ok': plot.PlotStatus === 'แปลงปกติ'}">{{ plot.PlotStatus || 'ไม่ระบุสถานะ' }}</span>
+        <span>{{ plot.CaneTypeName || 'ไม่ระบุชนิดอ้อย' }} · พันธุ์ {{ plot.VarietyName || '-' }}</span>
+        <span>พื้นที่ {{ plot.AreaRai | number:'1.0-2' }} ไร่ · เป้าหมาย {{ plot.TargetTons | number:'1.0-1' }} ตัน</span>
+        <span>{{ plot.Subdistrict || '-' }}, {{ plot.District || '-' }}, {{ plot.Province || '-' }}</span>
+        <span>ปลูก {{ plot.PlantingDate | date:'mediumDate' }} · อ้อยอายุ {{ plot.CaneAgeDays || '-' }} วัน</span>
+      </div>
+    </div>
+  </section>
+</div>
