@@ -22,17 +22,17 @@
            purely visual (labels/paths are unchanged). -->
       <div class="nav-group" *ngIf="currentUser?.role !== 'FARMER'">
         <span class="nav-group-label">ภาพรวม</span>
-        <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">
+        <a routerLink="/dashboard" routerLinkActive="active" class="nav-item" title="Dashboard">
           <span class="icon">📊</span>
           <span>Dashboard</span>
         </a>
-        <a routerLink="/map" routerLinkActive="active" class="nav-item">
+        <a routerLink="/map" routerLinkActive="active" class="nav-item" title="Map View">
           <span class="icon">🗺️</span>
           <span>Map View</span>
         </a>
       </div>
       <div class="nav-group" *ngIf="currentUser?.role === 'FARMER'">
-        <a routerLink="/map" routerLinkActive="active" class="nav-item">
+        <a routerLink="/map" routerLinkActive="active" class="nav-item" title="Map View">
           <span class="icon">🗺️</span>
           <span>Map View</span>
         </a>
@@ -40,11 +40,11 @@
 
       <div class="nav-group">
         <span class="nav-group-label">ข้อมูลเกษตรกร</span>
-        <a *ngIf="currentUser?.role !== 'FARMER'" routerLink="/farmers" routerLinkActive="active" class="nav-item">
+        <a *ngIf="currentUser?.role !== 'FARMER'" routerLink="/farmers" routerLinkActive="active" class="nav-item" title="Farmers">
           <span class="icon">👥</span>
           <span>Farmers</span>
         </a>
-        <a routerLink="/farmer-wizard" routerLinkActive="active" class="nav-item">
+        <a routerLink="/farmer-wizard" routerLinkActive="active" class="nav-item" title="Farmer Wizard">
           <span class="icon">🧙‍♂️</span>
           <span>Farmer Wizard</span>
         </a>
@@ -52,22 +52,22 @@
 
       <div class="nav-group">
         <span class="nav-group-label">การผลิต</span>
-        <a routerLink="/harvesting" routerLinkActive="active" class="nav-item">
+        <a routerLink="/harvesting" routerLinkActive="active" class="nav-item" title="Harvesting">
           <span class="icon">🚜</span>
           <span>Harvesting</span>
         </a>
-        <a *ngIf="currentUser?.role !== 'FARMER'" routerLink="/reports" routerLinkActive="active" class="nav-item">
+        <a *ngIf="currentUser?.role !== 'FARMER'" routerLink="/reports" routerLinkActive="active" class="nav-item" title="Reports">
           <span class="icon">📈</span>
           <span>Reports</span>
         </a>
       </div>
     </nav>
     <div class="sidebar-bottom">
-      <a routerLink="/settings" routerLinkActive="active" class="nav-item">
+      <a routerLink="/settings" routerLinkActive="active" class="nav-item" title="Settings / Users">
         <span class="icon">⚙️</span>
         <span>Settings / Users</span>
       </a>
-      <a routerLink="/login" class="nav-item logout-btn" (click)="logout()">
+      <a routerLink="/login" class="nav-item logout-btn" (click)="logout()" title="Logout">
         <span class="icon">🚪</span>
         <span>Logout</span>
       </a>

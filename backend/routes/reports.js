@@ -64,12 +64,19 @@ router.get('/reports/esg-summary', authRequired, asyncHandler(async (req, res) =
       p.SubDistrict AS sub_district,
       p.District AS district,
       p.Province AS province,
-      p.CaneVariety AS cane_variety,
+      cv.VarietyName AS cane_variety,
       f.FullName AS full_name,
       f.QuotaCode AS quota_code,
       f.ZoneCode AS zone_code
     FROM FARM_PLOTS p
     JOIN FARMERS f ON p.FarmerID = f.FarmerID
+    OUTER APPLY (
+      SELECT TOP 1 v.VarietyName 
+      FROM CULTIVATIONS c 
+      JOIN SUGARCANE_VARIETIES v ON v.VarietyID = c.VarietyID 
+      WHERE c.PlotID = p.PlotID 
+      ORDER BY c.SeasonYear DESC, c.CultivationID DESC
+    ) cv
     WHERE p.Province = @buriram
     ORDER BY p.AreaRai DESC
   `);
@@ -145,13 +152,20 @@ router.get('/reports/certificate/:plotId', authRequired, asyncHandler(async (req
       p.SubDistrict AS sub_district,
       p.District AS district,
       p.Province AS province,
-      p.CaneVariety AS cane_variety,
+      cv.VarietyName AS cane_variety,
       f.FullName AS full_name,
       f.QuotaCode AS quota_code,
       f.ZoneCode AS zone_code,
       f.MobilePhone AS mobile_phone
     FROM FARM_PLOTS p
     JOIN FARMERS f ON p.FarmerID = f.FarmerID
+    OUTER APPLY (
+      SELECT TOP 1 v.VarietyName 
+      FROM CULTIVATIONS c 
+      JOIN SUGARCANE_VARIETIES v ON v.VarietyID = c.VarietyID 
+      WHERE c.PlotID = p.PlotID 
+      ORDER BY c.SeasonYear DESC, c.CultivationID DESC
+    ) cv
     WHERE p.PlotID = @plotId
   `);
 
