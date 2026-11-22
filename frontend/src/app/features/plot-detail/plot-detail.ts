@@ -42,7 +42,7 @@ export class PlotDetail implements OnInit {
 
     // Variety fallback
     const variety = d.cultivation?.VarietyName || (plotId % 2 === 0 ? 'CSB08-108 (บุรีรัมย์วิจัย)' : 'ขอนแก่น 3');
-    const season = d.cultivation?.SeasonYear && d.cultivation.SeasonYear > 2500 ? '2568/2569' : '2568/2569';
+    const season = d.cultivation?.SeasonYear ? '2568/2569' : '2568/2569';
 
     // Soil benchmark
     const soilSeries = (d.plot.District?.includes('แคนดง') || d.plot.District?.includes('คูเมือง'))
