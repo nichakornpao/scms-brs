@@ -1,65 +1,86 @@
 <div class="fade-in">
-  <div class="page-header">
-    <h1>Dashboard Overview</h1>
-    <p>Sugarcane Cultivation Management System (Buriram Sugar)</p>
+  <div class="page-header dashboard-hero">
+    <div class="hero-copy">
+      <span class="page-eyebrow">SCMS-BRS · FIELD INTELLIGENCE</span>
+      <h1>ภาพรวมพื้นที่เพาะปลูก</h1>
+      <p>ติดตามข้อมูลเกษตรกร แปลงอ้อย และผลผลิตในภาพเดียว</p>
+    </div>
+    <div class="hero-actions">
+      <div class="hero-status" [class.loading]="isLoading()" aria-live="polite">
+        <span class="hero-status-icon">{{ isLoading() ? '⏳' : '🌾' }}</span>
+        <span><strong>{{ isLoading() ? 'กำลังอัปเดตข้อมูล' : 'ข้อมูลพร้อมใช้งาน' }}</strong><small>ปรับตามตัวกรองที่เลือก</small></span>
+      </div>
+      <button class="hero-refresh" type="button" (click)="applyFilters()" [disabled]="isLoading()" aria-label="อัปเดตข้อมูลแดชบอร์ด">
+        ↻ <span>อัปเดต</span>
+      </button>
+    </div>
   </div>
 
   <div class="error-banner" *ngIf="error()">{{ error() }}</div>
 
   <!-- Filter Bar -->
   <div class="filter-bar glass-panel" *ngIf="filterOptions() as opts">
-    <div class="filter-field">
+    <div class="filter-heading">
+      <span class="filter-icon">⌘</span>
+      <div>
+        <h2>ตัวกรองข้อมูล</h2>
+        <p>{{ hasActiveFilters() ? 'กำลังแสดงผลตามตัวกรองที่เลือก' : 'แสดงข้อมูลทั้งหมดในระบบ' }}</p>
+      </div>
+    </div>
+    <div class="filter-fields">
+      <div class="filter-field">
       <label>ปี</label>
       <select [(ngModel)]="filterYear">
         <option value="">ทั้งหมด</option>
         <option *ngFor="let y of opts.years" [value]="y">{{ y }}</option>
       </select>
     </div>
-    <div class="filter-field">
+      <div class="filter-field">
       <label>จังหวัด</label>
       <select [(ngModel)]="filterProvince">
         <option value="">ทั้งหมด</option>
         <option *ngFor="let p of opts.provinces" [value]="p">{{ p }}</option>
       </select>
     </div>
-    <div class="filter-field">
+      <div class="filter-field">
       <label>อำเภอ</label>
       <select [(ngModel)]="filterDistrict" (change)="onDistrictChange()">
         <option value="">ทั้งหมด</option>
         <option *ngFor="let d of opts.districts" [value]="d">{{ d }}</option>
       </select>
     </div>
-    <div class="filter-field">
+      <div class="filter-field">
       <label>ตำบล</label>
       <select [(ngModel)]="filterSubdistrict" (change)="onSubdistrictChange()">
         <option value="">ทั้งหมด</option>
         <option *ngFor="let s of opts.subdistricts" [value]="s">{{ s }}</option>
       </select>
     </div>
-    <div class="filter-field">
+      <div class="filter-field">
       <label>โซน</label>
       <select [(ngModel)]="filterZone" (change)="onZoneChange()">
         <option value="">ทั้งหมด</option>
         <option *ngFor="let z of opts.zones" [value]="z">{{ z }}</option>
       </select>
     </div>
-    <div class="filter-field">
+      <div class="filter-field">
       <label>ส่วน</label>
       <select [(ngModel)]="filterSection">
         <option value="">ทั้งหมด</option>
         <option *ngFor="let s of opts.sections" [value]="s">{{ s }}</option>
       </select>
     </div>
-    <div class="filter-field">
+      <div class="filter-field">
       <label>Suitability</label>
       <select [(ngModel)]="filterSuitability">
         <option value="">ทั้งหมด</option>
         <option *ngFor="let s of opts.suitabilityLevels" [value]="s">{{ s }}</option>
       </select>
     </div>
+    </div>
     <div class="filter-actions">
-      <button class="btn-primary" (click)="applyFilters()">กรองข้อมูล</button>
-      <button class="btn-secondary" *ngIf="hasActiveFilters()" (click)="clearFilters()">ล้างตัวกรอง</button>
+      <button class="btn-primary" type="button" (click)="applyFilters()" [disabled]="isLoading()">{{ isLoading() ? 'กำลังโหลด...' : 'แสดงผล' }}</button>
+      <button class="btn-secondary" type="button" *ngIf="hasActiveFilters()" (click)="clearFilters()">ล้างตัวกรอง</button>
     </div>
   </div>
 
@@ -71,8 +92,8 @@
   </div>
 
   <div class="metrics-grid">
-    <div class="metric-card glass-panel clickable" (click)="goToFarmers()">
-      <div class="card-icon" style="background: rgba(59, 130, 246, 0.1); color: var(--info);">👨‍🌾</div>
+    <div class="metric-card metric-farmers glass-panel clickable" (click)="goToFarmers()" role="link" tabindex="0" (keyup.enter)="goToFarmers()">
+      <div class="card-icon">👨‍🌾</div>
       <div class="card-info">
         <h3>เกษตรกร</h3>
         <div class="value">{{ totalFarmers() | number }}</div>
@@ -80,8 +101,8 @@
       </div>
     </div>
 
-    <div class="metric-card glass-panel clickable" (click)="goToMap()">
-      <div class="card-icon" style="background: rgba(29, 78, 216, 0.1); color: var(--primary-color);">🌾</div>
+    <div class="metric-card metric-plots glass-panel clickable" (click)="goToMap()" role="link" tabindex="0" (keyup.enter)="goToMap()">
+      <div class="card-icon">🌾</div>
       <div class="card-info">
         <h3>แปลงเกษตร</h3>
         <div class="value">{{ totalPlots() | number }}</div>
@@ -89,8 +110,8 @@
       </div>
     </div>
 
-    <div class="metric-card glass-panel">
-      <div class="card-icon" style="background: rgba(0, 135, 81, 0.1); color: var(--primary-color);">📐</div>
+    <div class="metric-card metric-area glass-panel">
+      <div class="card-icon">📐</div>
       <div class="card-info">
         <h3>พื้นที่รวม (ไร่)</h3>
         <div class="value">{{ totalArea() | number:'1.0-2' }}</div>
@@ -98,8 +119,8 @@
       </div>
     </div>
 
-    <div class="metric-card glass-panel">
-      <div class="card-icon" style="background: rgba(255, 179, 0, 0.1); color: var(--secondary-dark);">📊</div>
+    <div class="metric-card metric-yield glass-panel">
+      <div class="card-icon">📊</div>
       <div class="card-info">
         <h3>ผลผลิต (ตัน)</h3>
         <div class="value">{{ totalYield() | number:'1.0-0' }}</div>
@@ -108,6 +129,7 @@
     </div>
   </div>
 
+  <div class="insights-grid">
   <!-- Suitability Breakdown -->
   <div class="section-card glass-panel" *ngIf="suitabilityCounts() as sc">
     <div class="section-header">
@@ -152,6 +174,7 @@
       </div>
       <p class="empty-note" *ngIf="problemsChart().length === 0">ไม่มีข้อมูลตามตัวกรองที่เลือก</p>
     </div>
+  </div>
   </div>
 
   <!-- Charts/Tables Section -->

@@ -51,6 +51,11 @@ export class FarmerWizard {
   // Computed
   selectedPlot = signal<WizardPlot | null>(null);
 
+  selectQuickQuota(code: string) {
+    this.quotaCode.set(code);
+    this.searchFarmer();
+  }
+
   async searchFarmer() {
     if (!this.quotaCode()) return;
     this.isLoadingFarmer.set(true);

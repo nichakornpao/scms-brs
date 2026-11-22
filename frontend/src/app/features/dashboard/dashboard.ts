@@ -47,7 +47,7 @@ export class Dashboard implements OnInit {
 
   hasActiveFilters = computed(() =>
     !!(this.filterYear() || this.filterProvince() || this.filterDistrict() ||
-       this.filterSubdistrict() || this.filterZone() || this.filterSection() || this.filterSuitability())
+      this.filterSubdistrict() || this.filterZone() || this.filterSection() || this.filterSuitability())
   );
 
   suitabilityTotal = computed(() => {

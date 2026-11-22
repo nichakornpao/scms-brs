@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { HarvestService } from '../../services/api/harvest.service';
-import { HarvestScheduleItem } from '../../models/api.models';
+import { HarvestScheduleItem, HarvestSummary } from '../../models/api.models';
 
 @Component({
   imports: [CommonModule],
@@ -18,6 +18,7 @@ export class Harvesting implements OnInit {
 
   readonly pageSize = 25;
   plots = signal<HarvestScheduleItem[]>([]);
+  summary = signal<HarvestSummary | null>(null);
   page = signal(1);
   total = signal(0);
   isLoading = signal<boolean>(true);
@@ -29,7 +30,15 @@ export class Harvesting implements OnInit {
   }
 
   async ngOnInit() {
-    await this.fetchSchedule();
+    await Promise.all([this.fetchSchedule(), this.fetchSummary()]);
+  }
+
+  async fetchSummary() {
+    try {
+      this.summary.set(await this.harvestService.summary());
+    } catch {
+      // Summary error does not break the schedule list
+    }
   }
 
   async fetchSchedule() {

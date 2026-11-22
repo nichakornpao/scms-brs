@@ -101,7 +101,7 @@ router.get('/farmers', authRequired, requireRole('ADMIN', 'MANAGER', 'STAFF'), a
 // identical Zone -> District -> Subdistrict definition as the Dashboard.
 router.get('/farmers/filters', authRequired, asyncHandler(async (req, res) => {
   const pool = await poolPromise;
-  const { zone, district } = req.query;
+  const { zone, district, subdistrict } = req.query;
 
   const districtRequest = pool.request().input('buriram', BURIRAM_PROVINCE);
   const districtClauses = ['p.District IS NOT NULL', 'p.Province = @buriram'];
@@ -111,6 +111,24 @@ router.get('/farmers/filters', authRequired, asyncHandler(async (req, res) => {
   const subdistrictClauses = ['p.Subdistrict IS NOT NULL', 'p.Province = @buriram'];
   if (zone) { subdistrictRequest.input('zone', String(zone)); subdistrictClauses.push('f.ZoneCode = @zone'); }
   if (district) { subdistrictRequest.input('district', String(district)); subdistrictClauses.push('p.District = @district'); }
+
+  // Cane type is botanical master data, not inherently geographic, so with
+  // no location filter selected the full active list is returned exactly
+  // as before (this is also what the Farmers page still relies on — it
+  // never sends zone/district/subdistrict here). But once a caller *has*
+  // narrowed by zone/district/subdistrict (the Map page's cascade), the
+  // cane-type list must narrow too — otherwise a combination that looks
+  // selectable (e.g. Zone 02 + a subdistrict + a cane type that only grows
+  // elsewhere) silently returns zero plots, which is exactly the kind of
+  // "impossible but selectable" combination every other cascade in this
+  // app already prevents. Scoped by each plot's most recent cultivation,
+  // same definition GET /plots/map uses for its own caneType filter.
+  const caneTypeRequest = pool.request().input('buriram', BURIRAM_PROVINCE);
+  const caneTypeGeoScoped = !!(zone || district || subdistrict);
+  const caneTypeClauses = ['p.Province = @buriram'];
+  if (zone) { caneTypeRequest.input('zone', String(zone)); caneTypeClauses.push('f.ZoneCode = @zone'); }
+  if (district) { caneTypeRequest.input('district', String(district)); caneTypeClauses.push('p.District = @district'); }
+  if (subdistrict) { caneTypeRequest.input('subdistrict', String(subdistrict)); caneTypeClauses.push('p.Subdistrict = @subdistrict'); }
 
   const [zones, districts, subdistricts, caneTypes] = await Promise.all([
     // Phase 15: zones scoped to farmers who actually have a Buriram plot —
@@ -133,9 +151,16 @@ router.get('/farmers/filters', authRequired, asyncHandler(async (req, res) => {
       FROM FARM_PLOTS p JOIN FARMERS f ON f.FarmerID = p.FarmerID
       WHERE ${subdistrictClauses.join(' AND ')} ORDER BY value
     `),
-    // Cane type is a botanical/master-data classification, not a
-    // geographic attribute, so it is not scoped by province.
-    pool.request().query(`SELECT DISTINCT TypeName AS value FROM SUGARCANE_TYPES WHERE Active = 1 ORDER BY value`),
+    caneTypeGeoScoped
+      ? caneTypeRequest.query(`
+          SELECT DISTINCT st.TypeName AS value
+          FROM FARM_PLOTS p
+          JOIN FARMERS f ON f.FarmerID = p.FarmerID
+          OUTER APPLY (SELECT TOP 1 * FROM CULTIVATIONS c WHERE c.PlotID = p.PlotID ORDER BY c.SeasonYear DESC, c.CultivationID DESC) lc
+          JOIN SUGARCANE_TYPES st ON st.SugarcaneTypeID = lc.SugarcaneTypeID AND st.Active = 1
+          WHERE ${caneTypeClauses.join(' AND ')} ORDER BY value
+        `)
+      : pool.request().query(`SELECT DISTINCT TypeName AS value FROM SUGARCANE_TYPES WHERE Active = 1 ORDER BY value`),
   ]);
   res.json({
     zones: zones.recordset.map((r) => r.value),
@@ -185,11 +210,20 @@ router.get('/farmers/:farmer_id/overview', authRequired, asyncHandler(async (req
 // GET /api/farmers/quota/:code -> farmer lookup by quota code (Farmer Wizard step 1)
 router.get('/farmers/quota/:code', authRequired, asyncHandler(async (req, res) => {
   const pool = await poolPromise;
-  const result = await pool.request().input('quota_code', req.params.code).input('buriram', BURIRAM_PROVINCE).query(`
-    SELECT FarmerID, QuotaCode, FullName, ZoneCode, SectionCode, NosCode, TotalAreaRai
-    FROM FARMERS f WHERE QuotaCode = @quota_code
-      AND EXISTS (SELECT 1 FROM FARM_PLOTS p WHERE p.FarmerID = f.FarmerID AND p.Province = @buriram)
-  `);
+  const rawCode = String(req.params.code || '').trim();
+  const paddedCode = /^\d+$/.test(rawCode) ? rawCode.padStart(10, '0') : rawCode;
+
+  const result = await pool.request()
+    .input('quota_code', rawCode)
+    .input('padded_code', paddedCode)
+    .input('buriram', BURIRAM_PROVINCE)
+    .query(`
+      SELECT FarmerID, QuotaCode, FullName, ZoneCode, SectionCode, NosCode, TotalAreaRai
+      FROM FARMERS f
+      WHERE (QuotaCode = @quota_code OR QuotaCode = @padded_code OR QuotaCode LIKE '%' + @quota_code)
+        AND EXISTS (SELECT 1 FROM FARM_PLOTS p WHERE p.FarmerID = f.FarmerID AND p.Province = @buriram)
+      ORDER BY TotalAreaRai DESC
+    `);
   if (!result.recordset.length) throw new AppError('Farmer not found', 404);
   assertOwnFarmerOrStaff(req.user, result.recordset[0].FarmerID);
   res.json(result.recordset[0]);

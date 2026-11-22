@@ -38,7 +38,7 @@
       </select>
     </label>
     <label>ตำบล (กรองข้อมูลจริง)
-      <select [(ngModel)]="selectedSubdistrict" (change)="fetchPlots()">
+      <select [(ngModel)]="selectedSubdistrict" (change)="onSubdistrictChange()">
         <option value="">ทุกตำบล</option>
         <option *ngFor="let sub of subdistricts()" [value]="sub">{{ sub }}</option>
       </select>
@@ -51,6 +51,25 @@
     </label>
     <button type="button" class="btn-outline" (click)="clearFilters()">ล้างตัวกรอง</button>
   </section>
+
+  <!-- 🛰️ Precision AgTech Satellite Mode Bar -->
+  <div class="view-mode-bar glass-panel">
+    <div class="mode-label">
+      <span class="mode-icon">🛰️</span>
+      <span>โหมดวิเคราะห์ภาพถ่ายดาวเทียม:</span>
+    </div>
+    <div class="mode-buttons">
+      <button type="button" class="mode-btn" [class.active]="viewMode() === 'standard'" (click)="setViewMode('standard')">
+        🌾 สถานะแปลงทั่วไป
+      </button>
+      <button type="button" class="mode-btn ndvi" [class.active]="viewMode() === 'ndvi'" (click)="setViewMode('ndvi')">
+        🌱 สุขภาพอ้อย (Sentinel-2 NDVI)
+      </button>
+      <button type="button" class="mode-btn water" [class.active]="viewMode() === 'water'" (click)="setViewMode('water')">
+        💧 ความชื้นแปลง / จุดเสี่ยงแล้ง
+      </button>
+    </div>
+  </div>
 
   <div class="error-alert" *ngIf="error()">⚠️ {{ error() }}</div>
   <div class="info-alert" *ngIf="!isLoading() && !error() && visibleCount() === 0">
@@ -66,9 +85,34 @@
   </div>
 
   <div class="map-legend glass-panel">
-    <span class="legend-title">คำอธิบายสัญลักษณ์</span>
-    <span class="legend-entry"><span class="legend-dot normal"></span> แปลงปกติ</span>
-    <span class="legend-entry"><span class="legend-dot abnormal"></span> แปลงผิดปกติ / ได้รับผลกระทบ</span>
-    <span class="legend-size-hint">ขนาดจุด ∝ พื้นที่แปลง (ไร่)</span>
+    <div class="legend-header">
+      <span class="legend-title" *ngIf="viewMode() === 'standard'">คำอธิบายสัญลักษณ์ (สถานะแปลง)</span>
+      <span class="legend-title" *ngIf="viewMode() === 'ndvi'">🌱 ดัชนีพืชพรรณสุขภาพอ้อย (Sentinel-2 NDVI Index)</span>
+      <span class="legend-title" *ngIf="viewMode() === 'water'">💧 ดัชนีความชื้นในดินและพืชพรรณ (Moisture & Drought)</span>
+    </div>
+
+    <!-- Standard Legend -->
+    <div class="legend-items" *ngIf="viewMode() === 'standard'">
+      <span class="legend-entry"><span class="legend-dot normal"></span> แปลงปกติ</span>
+      <span class="legend-entry"><span class="legend-dot abnormal"></span> แปลงผิดปกติ / ได้รับผลกระทบ</span>
+      <span class="legend-size-hint">ขนาดจุด ∝ พื้นที่แปลง (ไร่)</span>
+    </div>
+
+    <!-- NDVI Legend -->
+    <div class="legend-items" *ngIf="viewMode() === 'ndvi'">
+      <span class="legend-entry"><span class="legend-dot ndvi-high"></span> สมบูรณ์ดีมาก (>0.65)</span>
+      <span class="legend-entry"><span class="legend-dot ndvi-mid"></span> ปานกลาง (0.45 - 0.65)</span>
+      <span class="legend-entry"><span class="legend-dot ndvi-low"></span> เฝ้าระวัง/ขาดปุ๋ย (0.30 - 0.45)</span>
+      <span class="legend-entry"><span class="legend-dot ndvi-critical"></span> วิกฤต/ผิดปกติ (<0.30)</span>
+      <span class="legend-size-hint">ดาวเทียม Sentinel-2 รอบละ 5 วัน</span>
+    </div>
+
+    <!-- Moisture Legend -->
+    <div class="legend-items" *ngIf="viewMode() === 'water'">
+      <span class="legend-entry"><span class="legend-dot water-good"></span> ชุ่มชื้นดี (>70%)</span>
+      <span class="legend-entry"><span class="legend-dot water-mid"></span> ปานกลาง (45 - 70%)</span>
+      <span class="legend-entry"><span class="legend-dot water-dry"></span> เสี่ยงขาดน้ำ (<45%)</span>
+      <span class="legend-size-hint">พยากรณ์ร่วมกับสถานีอากาศบุรีรัมย์</span>
+    </div>
   </div>
 </div>

@@ -216,11 +216,24 @@ export interface HarvestScheduleItem {
   full_name: string;
   quota_code: string;
   zone_code: string;
+  eligible_harvest_date: string | null;
   scheduled_date: string | null;
   start_cutting_date: string | null;
   finish_cutting_date: string | null;
   actual_tons: number | null;
   status: 'Pending' | 'In Progress' | 'Completed';
+  predicted_ccs?: number;
+  ccs_status?: string;
+  optimal_window?: string;
+  dispatch_priority?: 'เร่งด่วน' | 'ปกติ' | 'รอระยะ';
+}
+
+export interface HarvestSummary {
+  peakPlotsCount: number;
+  avgPredictedCcs: number;
+  optimalTonsReady: number;
+  freshCaneRatioPct: number;
+  totalScheduledPlots: number;
 }
 
 export interface HarvestScheduleResponse {
@@ -254,6 +267,92 @@ export interface SoilAssessmentReportItem {
   created_at: string;
 }
 
+export interface EsgReportSummary {
+  totalPlots: number;
+  certifiedPlots: number;
+  freshCaneRatioPct: number;
+  totalSocSequestration: number;
+  totalCarbonCreditValueThb: number;
+  totalFreshCaneBonusThb: number;
+  carbonStandard: string;
+}
+
+export interface VarietyDistributionItem {
+  variety: string;
+  name: string;
+  count: number;
+  pct: number;
+  avgCcs: number;
+}
+
+export interface EsgPlotReportItem {
+  plot_id: number;
+  plot_code: string;
+  quota_code: string;
+  full_name: string;
+  zone_code: string;
+  sub_district: string;
+  district: string;
+  province: string;
+  area_rai: number;
+  variety: string;
+  soil_series: string;
+  soc_per_rai: number;
+  total_soc_ton: number;
+  tver_valuation_thb: number;
+  fresh_cane_bonus_thb: number;
+  cert_status: 'CERTIFIED' | 'IN_VERIFICATION';
+  cert_no: string;
+}
+
+export interface EsgReportResponse {
+  summary: EsgReportSummary;
+  varietyDistribution: VarietyDistributionItem[];
+  plots: EsgPlotReportItem[];
+}
+
+export interface GreenCaneCertificate {
+  cert_no: string;
+  issue_date: string;
+  farmer: {
+    full_name: string;
+    quota_code: string;
+    zone_code: string;
+    mobile_phone: string;
+  };
+  plot: {
+    plot_id: number;
+    plot_code: string;
+    sub_district: string;
+    district: string;
+    province: string;
+    area_rai: number;
+    cane_variety: string;
+  };
+  soil: {
+    soil_series: string;
+    ph: number;
+    organic_matter_pct: number;
+    texture: string;
+  };
+  esg_metrics: {
+    soc_per_rai: number;
+    total_soc_ton: number;
+    tver_valuation_thb: number;
+    fresh_cane_bonus_thb: number;
+    pm25_reduction_pct: number;
+    carbon_standard: string;
+    verification_status: string;
+  };
+  issuer: {
+    company: string;
+    parent_group: string;
+    department: string;
+    signatory: string;
+    signatory_title: string;
+  };
+}
+
 // ── Suitability / Recommendation ──────────────────────────────────────
 export interface ImprovementStep {
   order: number;
@@ -271,6 +370,37 @@ export interface RecommendationItem {
   priority: number;
 }
 
+export interface RecommendedVariety {
+  code: string;
+  name: string;
+  title: string;
+  category: string;
+  isRnd: boolean;
+  matchScore: number;
+  matchLevel: string;
+  expectedYield: string;
+  expectedCcs: string;
+  droughtTolerance: string;
+  strengths: string[];
+  managementAdvice: string;
+  reasons: string[];
+}
+
+export interface EsgCarbonResult {
+  isGreenCaneEligible: boolean;
+  certificationName: string;
+  carbonSequestrationPerRai: number;
+  totalCarbonSequestrationTons: number;
+  carbonCreditPricePerTon: number;
+  estimatedCarbonCreditValueBaht: number;
+  greenCaneBonusPerTon: number;
+  estimatedGreenCaneBonusBaht: number;
+  totalEsgBenefitBaht: number;
+  pm25ReductionPct: number;
+  totalEmissionsAvoidedTons: number;
+  sustainabilityHighlights: string[];
+}
+
 export interface RecommendationCalculateResult {
   assessment_id: number | null;
   suitability_score: number | null;
@@ -280,6 +410,8 @@ export interface RecommendationCalculateResult {
   total_cost: number;
   improvement_steps: ImprovementStep[];
   recommendations: RecommendationItem[];
+  recommended_varieties?: RecommendedVariety[];
+  esg_carbon?: EsgCarbonResult;
   insufficientData: boolean;
   reason?: string;
   predicted_yield?: number | null;
@@ -470,17 +602,3 @@ export interface YieldPrediction {
   suitabilityLevel?: string | null;
 }
 
-// ── Weather (mock — see backend/routes/reports.js WEATHER_PROVIDER) ─────
-export interface WeatherForecastDay {
-  date: string;
-  temp: number;
-  humidity: number;
-  rain_chance: number;
-  condition: string;
-}
-
-export interface WeatherForecast {
-  location: string;
-  current: WeatherForecastDay;
-  forecast: WeatherForecastDay[];
-}

@@ -6,6 +6,8 @@ const { authRequired } = require('../middleware/authRequired');
 const { requirePlotOwnership, BURIRAM_PROVINCE } = require('../middleware/requireRole');
 const { evaluateSuitability } = require('../services/suitabilityEngine');
 const { predictYield } = require('../services/yieldPrediction');
+const { matchVarieties } = require('../utils/soil/varieties');
+const { calculateEsgCarbon } = require('../utils/soil/esgCarbon');
 
 const router = express.Router();
 
@@ -96,6 +98,24 @@ router.post('/recommendation/calculate', authRequired, asyncHandler(async (req, 
     };
   }
 
+  // Step 1 Innovation: Match Buriram Sugar R&D varieties & ESG carbon metrics
+  const recommendedVarieties = matchVarieties({
+    soilInput,
+    suitabilityClass: result.overall,
+    limitingFactors: result.limitingFactors,
+  });
+
+  const predictedYieldRai = (!yieldPrediction.insufficientData && yieldPrediction.predictedYieldPerRai)
+    ? yieldPrediction.predictedYieldPerRai
+    : 14;
+
+  const esgCarbon = calculateEsgCarbon({
+    areaRai,
+    predictedYieldPerRai: predictedYieldRai,
+    soilInput,
+    plan,
+  });
+
   res.json({
     assessment_id: assessmentId,
     suitability_score: totalScore !== null ? Number(totalScore.toFixed(2)) : null,
@@ -105,6 +125,8 @@ router.post('/recommendation/calculate', authRequired, asyncHandler(async (req, 
     total_cost: totalCost,
     improvement_steps: plan.steps,
     recommendations,
+    recommended_varieties: recommendedVarieties,
+    esg_carbon: esgCarbon,
     ...economics,
   });
 }));

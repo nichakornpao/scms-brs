@@ -21,10 +21,9 @@ $transition: all 0.3s ease;
 
 .fade-in {
   animation: fadeIn 0.6s ease-out;
-  padding: 2rem;
+  padding: clamp(1rem, 2.4vw, 2rem);
   font-family: 'Sarabun', 'Inter', sans-serif;
-  background-color: $bg-color;
-  min-height: 100vh;
+  min-height: 100%;
 }
 
 .page-header {
@@ -44,12 +43,93 @@ $transition: all 0.3s ease;
   }
 }
 
+.dashboard-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: clamp(1.45rem, 3vw, 2.25rem);
+  border: 1px solid rgba($primary-color, 0.14);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 92% 20%, rgba($secondary-color, 0.2), transparent 22%),
+    linear-gradient(110deg, rgba($primary-color, 0.13), rgba(255, 255, 255, 0.8));
+  box-shadow: 0 18px 38px -26px rgba(20, 78, 49, 0.52);
+
+  h1 { margin-bottom: 0.35rem; font-size: clamp(1.7rem, 3vw, 2.35rem); letter-spacing: -0.035em; }
+}
+
+.hero-copy { max-width: 680px; }
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.page-eyebrow {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  color: $primary-color;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.hero-status {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid rgba($primary-color, 0.13);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.64);
+  color: $text-dark;
+
+  .hero-status-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba($primary-color, 0.1);
+  }
+
+  &.loading .hero-status-icon { animation: statusPulse 1.1s ease-in-out infinite; }
+
+  span:last-child { display: flex; flex-direction: column; }
+  strong { font-size: 0.88rem; }
+  small { color: $text-light; font-size: 0.75rem; }
+}
+
+.hero-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid rgba($primary-color, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.64);
+  color: $primary-color;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: $transition;
+
+  &:hover:not(:disabled) { background: rgba($primary-color, 0.1); transform: translateY(-1px); }
+  &:disabled { cursor: wait; opacity: 0.62; }
+}
+
 /* Glassmorphism Panel Base */
 .glass-panel {
   background: $white;
   border-radius: $border-radius;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba($primary-color, 0.1);
   backdrop-filter: blur(10px);
   padding: 1.5rem;
   transition: $transition;
@@ -63,15 +143,29 @@ $transition: all 0.3s ease;
 /* Metrics Grid */
 .metrics-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 1.5rem;
-  margin-bottom: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
 }
 
 .metric-card {
   display: flex;
   align-items: center;
   gap: 1.5rem;
+  position: relative;
+  overflow: hidden;
+  min-height: 132px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto -26px -38px auto;
+    width: 104px;
+    height: 104px;
+    border-radius: 50%;
+    background: var(--metric-glow, rgba($primary-color, 0.09));
+    pointer-events: none;
+  }
   
   .card-icon {
     width: 60px;
@@ -81,6 +175,8 @@ $transition: all 0.3s ease;
     align-items: center;
     justify-content: center;
     font-size: 1.8rem;
+    position: relative;
+    z-index: 1;
   }
 
   .card-info {
@@ -99,6 +195,7 @@ $transition: all 0.3s ease;
       color: $text-dark;
       line-height: 1.2;
       margin-bottom: 0.25rem;
+      letter-spacing: -0.035em;
     }
     
     .trend {
@@ -112,6 +209,11 @@ $transition: all 0.3s ease;
   }
 }
 
+.metric-farmers { --metric-glow: rgba($info-color, 0.13); .card-icon { background: rgba($info-color, 0.11); color: $info-color; } }
+.metric-plots { --metric-glow: rgba($primary-color, 0.13); .card-icon { background: rgba($primary-color, 0.11); color: $primary-color; } }
+.metric-area { --metric-glow: rgba(#23915d, 0.12); .card-icon { background: rgba(#23915d, 0.11); color: #18864e; } }
+.metric-yield { --metric-glow: rgba($secondary-color, 0.16); .card-icon { background: rgba($secondary-color, 0.13); color: #96690e; } }
+
 /* Dashboard Sections */
 .dashboard-sections {
   display: flex;
@@ -122,16 +224,26 @@ $transition: all 0.3s ease;
   .flex-1 { flex: 1; min-width: 300px; }
 }
 
+.insights-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 1rem;
+  margin-bottom: 1rem;
+
+  .section-card { margin: 0; }
+}
+
 .section-card {
   display: flex;
   flex-direction: column;
+  margin-bottom: 1.25rem;
 
   .section-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 1.5rem;
-    padding-bottom: 1rem;
+    margin-bottom: 1.15rem;
+    padding-bottom: 0.85rem;
     border-bottom: 1px solid #f1f5f9;
 
     h3 {
@@ -158,6 +270,8 @@ $transition: all 0.3s ease;
   &:hover {
     background: #006b3f;
   }
+
+  &:disabled { cursor: wait; opacity: 0.7; }
 }
 
 /* Bar Chart Custom Implementation */
@@ -285,11 +399,40 @@ $transition: all 0.3s ease;
 
 /* Filter Bar */
 .filter-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1.25rem;
+  align-items: end;
+  margin-bottom: 1.25rem;
+  padding: 1.2rem 1.35rem;
+}
+
+.filter-heading {
   display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  align-items: flex-end;
-  margin-bottom: 2rem;
+  align-items: center;
+  gap: 0.65rem;
+  align-self: center;
+  min-width: 180px;
+
+  h2 { margin: 0; color: $text-dark; font-size: 1rem; }
+  p { margin: 0.15rem 0 0; color: $text-light; font-size: 0.76rem; }
+}
+
+.filter-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba($primary-color, 0.1);
+  color: $primary-color;
+  font-weight: 700;
+}
+
+.filter-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(115px, 1fr));
+  gap: 0.7rem;
 }
 
 .filter-field {
@@ -305,19 +448,26 @@ $transition: all 0.3s ease;
   }
 
   select {
-    padding: 0.5rem 0.75rem;
+    width: 100%;
+    min-height: 39px;
+    padding: 0.5rem 0.7rem;
     border-radius: 8px;
     border: 1px solid #e2e8f0;
     font-family: inherit;
     font-size: 0.9rem;
     color: $text-dark;
     background: $white;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+    &:focus { border-color: rgba($primary-color, 0.65); box-shadow: 0 0 0 3px rgba($primary-color, 0.1); }
   }
 }
 
 .filter-actions {
   display: flex;
   gap: 0.5rem;
+  white-space: nowrap;
 }
 
 .btn-secondary {
@@ -337,6 +487,8 @@ $transition: all 0.3s ease;
 /* Clickable metric cards (KPI drill-down) */
 .metric-card.clickable {
   cursor: pointer;
+
+  &:focus-visible { outline: 3px solid rgba($primary-color, 0.42); outline-offset: 3px; }
 }
 
 /* Suitability breakdown */
@@ -572,10 +724,34 @@ $transition: all 0.3s ease;
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes statusPulse {
+  50% { transform: scale(0.9); opacity: 0.65; }
+}
+
 @media (max-width: 1024px) {
+  .filter-bar { grid-template-columns: 1fr auto; }
+  .filter-heading { grid-column: 1 / -1; }
+  .filter-fields { grid-template-columns: repeat(4, minmax(115px, 1fr)); }
+  .insights-grid { grid-template-columns: 1fr; }
+
   .dashboard-sections {
     .flex-2, .flex-1 {
       min-width: 100%;
     }
   }
+}
+
+@media (max-width: 640px) {
+  .fade-in { padding: 1rem; }
+  .dashboard-hero { padding: 1.35rem; align-items: flex-start; flex-direction: column; }
+  .hero-actions { width: 100%; }
+  .hero-status { flex: 1; }
+  .filter-bar { display: flex; align-items: stretch; gap: 1rem; }
+  .filter-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filter-actions { width: 100%; }
+  .filter-actions button { flex: 1; }
+  .hbar-row { grid-template-columns: 1fr; gap: 0.35rem; }
+  .hbar-value { white-space: normal; }
+  .dashboard-sections .flex-2, .dashboard-sections .flex-1 { min-width: 0; }
+  .yield-trend-table { display: block; overflow-x: auto; white-space: nowrap; }
 }

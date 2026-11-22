@@ -130,6 +130,7 @@
 
 .input-group {
   width: 100%;
+  position: relative;
   
   input {
     width: 100%;
@@ -154,6 +155,44 @@
       box-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
       background: rgba(0, 0, 0, 0.4);
     }
+  }
+
+  .password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.7);
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.12);
+      outline: none;
+    }
+
+    svg {
+      width: 21px;
+      height: 21px;
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 1.8;
+    }
+  }
+
+  input:has(+ .password-toggle) {
+    padding-right: 56px;
   }
 }
 

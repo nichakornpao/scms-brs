@@ -21,13 +21,17 @@ export class FarmerService {
     return firstValueFrom(this.http.get<FarmersResponse>(`${this.base}/farmers`, { params: httpParams }));
   }
 
-  // Phase 16: zone/district are optional cascade params (same definition
-  // as DashboardService.filters()) — used by the Map page to scope its own
-  // District/Subdistrict dropdowns.
-  filters(cascade?: { zone?: string; district?: string }): Promise<FarmerFilters> {
+  // Phase 16/19: zone/district/subdistrict are optional cascade params
+  // (same definition as DashboardService.filters()) — used by the Map page
+  // to scope its own District/Subdistrict/CaneType dropdowns. subdistrict
+  // additionally narrows caneTypes so a cane type that doesn't actually
+  // grow in the selected subdistrict never appears as a selectable-but-
+  // impossible option.
+  filters(cascade?: { zone?: string; district?: string; subdistrict?: string }): Promise<FarmerFilters> {
     let httpParams = new HttpParams();
     if (cascade?.zone) httpParams = httpParams.set('zone', cascade.zone);
     if (cascade?.district) httpParams = httpParams.set('district', cascade.district);
+    if (cascade?.subdistrict) httpParams = httpParams.set('subdistrict', cascade.subdistrict);
     return firstValueFrom(this.http.get<FarmerFilters>(`${this.base}/farmers/filters`, { params: httpParams }));
   }
 

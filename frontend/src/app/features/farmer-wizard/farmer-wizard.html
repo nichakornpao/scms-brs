@@ -43,12 +43,29 @@
       <div class="search-box">
         <div class="input-icon-wrap">
           <span class="input-icon">🔎</span>
-          <input type="text" [(ngModel)]="quotaCode" placeholder="ระบุเลขโควตา เช่น 230169" (keyup.enter)="searchFarmer()">
+          <input type="text" [(ngModel)]="quotaCode" placeholder="ระบุเลขโควตา เช่น 29174 หรือ 127364" (keyup.enter)="searchFarmer()">
         </div>
         <button (click)="searchFarmer()" [disabled]="isLoadingFarmer()">
           <span *ngIf="!isLoadingFarmer()">ค้นหา</span>
           <span class="btn-spinner" *ngIf="isLoadingFarmer()"></span>
           <span *ngIf="isLoadingFarmer()">กำลังค้นหา...</span>
+        </button>
+      </div>
+
+      <!-- Quick sample quotas from database -->
+      <div class="quick-quotas" style="margin: -0.75rem 0 1.25rem 0; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+        <span style="font-size: 0.8rem; color: #64748b;">ตัวอย่างโควตาในระบบ:</span>
+        <button type="button" class="btn-sample-quota" (click)="selectQuickQuota('29174')" style="background: rgba(16, 185, 129, 0.12); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3); padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; cursor: pointer;">
+          👤 นายดร (29174)
+        </button>
+        <button type="button" class="btn-sample-quota" (click)="selectQuickQuota('127364')" style="background: rgba(14, 165, 233, 0.12); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.3); padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; cursor: pointer;">
+          👤 นายสุดใจ (127364)
+        </button>
+        <button type="button" class="btn-sample-quota" (click)="selectQuickQuota('255226')" style="background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.3); padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; cursor: pointer;">
+          👤 นายกิมหงวน (255226)
+        </button>
+        <button type="button" class="btn-sample-quota" (click)="selectQuickQuota('209657')" style="background: rgba(168, 85, 247, 0.12); color: #7e22ce; border: 1px solid rgba(168, 85, 247, 0.3); padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; cursor: pointer;">
+          👤 นายสมบัติ (209657)
         </button>
       </div>
 
@@ -190,6 +207,110 @@
           <ng-template #noSteps>
             <p>✅ ดินอยู่ในเกณฑ์ดี ไม่ต้องปรับปรุงเพิ่ม</p>
           </ng-template>
+        </div>
+
+        <!-- 🧬 Buriram R&D Variety Recommendations Section -->
+        <div class="rnd-section slide-up" *ngIf="recommendation()?.recommended_varieties?.length">
+          <div class="section-header-rnd">
+            <div class="icon-circle">🧬</div>
+            <div>
+              <h4>สายพันธุ์อ้อยแนะนำเฉพาะแปลง (ศูนย์วิจัยและพัฒนาอ้อย บุรีรัมย์)</h4>
+              <p class="subtitle-rnd">ประมวลผลจับคู่คุณสมบัติดิน (pH, OM, K, Texture) กับฐานข้อมูลสายพันธุ์เพื่อผลผลิตตันและค่า CCS สูงสุด</p>
+            </div>
+          </div>
+
+          <div class="variety-grid">
+            <div class="variety-card" *ngFor="let v of recommendation()?.recommended_varieties; let i = index" [class.best-match]="i === 0" [class.is-rnd]="v.isRnd">
+              <div class="variety-badge-row">
+                <span class="rank-tag" *ngIf="i === 0">🏆 แนะนำอันดับ 1 (Best Match)</span>
+                <span class="rank-tag secondary" *ngIf="i > 0">ทางเลือกอันดับ {{ i + 1 }}</span>
+                <span class="rnd-tag" *ngIf="v.isRnd">🔬 พันธุ์วิจัย BRS</span>
+                <span class="match-score-badge">{{ v.matchScore }}% แมตช์</span>
+              </div>
+
+              <div class="variety-title">{{ v.title }}</div>
+              <div class="variety-cat">{{ v.category }}</div>
+
+              <div class="variety-stats-grid">
+                <div class="v-stat">
+                  <span class="v-lbl">ผลผลิตคาดการณ์</span>
+                  <span class="v-val">{{ v.expectedYield }}</span>
+                </div>
+                <div class="v-stat">
+                  <span class="v-lbl">ค่าความหวาน (CCS)</span>
+                  <span class="v-val highlight-ccs">{{ v.expectedCcs }}</span>
+                </div>
+                <div class="v-stat">
+                  <span class="v-lbl">ความทนแล้ง</span>
+                  <span class="v-val">{{ v.droughtTolerance }}</span>
+                </div>
+              </div>
+
+              <div class="variety-content">
+                <div class="v-subtitle">✨ จุดเด่นประจำสายพันธุ์:</div>
+                <ul class="v-list">
+                  <li *ngFor="let s of v.strengths">{{ s }}</li>
+                </ul>
+
+                <div class="v-subtitle" style="margin-top: 8px;">💡 คำแนะนำการจัดการเฉพาะแปลงนี้:</div>
+                <p class="v-advice">{{ v.managementAdvice }}</p>
+              </div>
+
+              <div class="variety-footer">
+                <span class="v-status-pill">🌱 พร้อมสนับสนุนท่อนพันธุ์ผ่านศูนย์วิจัยฯ</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 🍃 ESG & Carbon Sequestration Section -->
+        <div class="esg-section slide-up" *ngIf="recommendation()?.esg_carbon as esg">
+          <div class="section-header-esg">
+            <div class="icon-circle esg-icon">🍃</div>
+            <div>
+              <div class="esg-title-row">
+                <h4>การประเมินคาร์บอนเครดิต & อ้อยสดรักษ์โลก (ESG & BCG Model)</h4>
+                <span class="cert-badge">{{ esg.certificationName }}</span>
+              </div>
+              <p class="subtitle-esg">ส่งเสริมการตัดอ้อยสด ไม่เผาใบ ลดฝุ่นละออง PM 2.5 และสร้างมูลค่าเพิ่มจากการกักเก็บคาร์บอนในดิน</p>
+            </div>
+          </div>
+
+          <div class="esg-metrics-grid">
+            <div class="esg-card">
+              <div class="esg-card-icon">🌍</div>
+              <div class="esg-card-title">กักเก็บคาร์บอนในดิน (SOC)</div>
+              <div class="esg-card-value">{{ esg.carbonSequestrationPerRai }} <span class="unit">tCO2e / ไร่</span></div>
+              <div class="esg-card-sub">รวมทั้งแปลง: ~{{ esg.totalCarbonSequestrationTons }} ตัน CO2e</div>
+            </div>
+
+            <div class="esg-card">
+              <div class="esg-card-icon">💰</div>
+              <div class="esg-card-title">เงินโบนัสส่งเสริมอ้อยสด (+120 บ./ตัน)</div>
+              <div class="esg-card-value highlight-green">{{ esg.estimatedGreenCaneBonusBaht | number }} <span class="unit">บาท</span></div>
+              <div class="esg-card-sub">รับตรงจากโรงงานน้ำตาลบุรีรัมย์</div>
+            </div>
+
+            <div class="esg-card">
+              <div class="esg-card-icon">📈</div>
+              <div class="esg-card-title">มูลค่าคาร์บอนเครดิต T-VER (ประเมิน)</div>
+              <div class="esg-card-value highlight-blue">{{ esg.estimatedCarbonCreditValueBaht | number }} <span class="unit">บาท</span></div>
+              <div class="esg-card-sub">อัตรา 120 บาท/ตัน CO2e</div>
+            </div>
+
+            <div class="esg-card">
+              <div class="esg-card-icon">🌟</div>
+              <div class="esg-card-title">ผลประโยชน์สุทธิด้าน ESG</div>
+              <div class="esg-card-value highlight-gold">{{ esg.totalEsgBenefitBaht | number }} <span class="unit">บาท</span></div>
+              <div class="esg-card-sub">ลด PM 2.5 ได้ 100% ต่อแปลง</div>
+            </div>
+          </div>
+
+          <div class="esg-highlights">
+            <div class="highlight-item" *ngFor="let h of esg.sustainabilityHighlights">
+              <span class="check-bullet">✔</span> {{ h }}
+            </div>
+          </div>
         </div>
       </div>
     </div>

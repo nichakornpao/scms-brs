@@ -2,7 +2,6 @@ import { Routes } from '@angular/router';
 import { Dashboard } from './features/dashboard/dashboard';
 import { Farmers } from './features/farmers/farmers';
 import { Harvesting } from './features/harvesting/harvesting';
-import { Weather } from './features/weather/weather';
 import { Reports } from './features/reports/reports';
 import { Settings } from './features/settings/settings';
 import { FarmerWizard } from './features/farmer-wizard/farmer-wizard';
@@ -19,7 +18,6 @@ export const routes: Routes = [
   { path: 'farmer-wizard', component: FarmerWizard, canActivate: [authGuard] },
   { path: 'plots/:plotId', component: PlotDetail, canActivate: [authGuard] },
   { path: 'harvesting', component: Harvesting, canActivate: [authGuard] },
-  { path: 'weather', component: Weather, canActivate: [authGuard] },
   { path: 'reports', component: Reports, canActivate: [authGuard] },
   { path: 'settings', component: Settings, canActivate: [authGuard] },
   { path: '', redirectTo: '/login', pathMatch: 'full' },

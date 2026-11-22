@@ -196,7 +196,8 @@ SELECT
     p.AreaRai,
     lc.TargetTons      AS EstimatedYield,
     f.FullName, f.QuotaCode, f.ZoneCode,
-    COALESCE(h.ConfirmedDate, lc.PlantingDate) AS ScheduledDate,
+    DATEADD(YEAR, 1, lc.PlantingDate) AS EligibleHarvestDate,
+    COALESCE(h.ConfirmedDate, DATEADD(YEAR, 1, lc.PlantingDate)) AS ScheduledDate,
     CASE
         WHEN COALESCE(h.ActualInputTons, 0) > 0 THEN N'Completed'
         WHEN h.ConfirmedDate IS NOT NULL THEN N'In Progress'

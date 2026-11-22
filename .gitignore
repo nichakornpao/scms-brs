@@ -12,7 +12,8 @@ frontend/dist/
 frontend/.angular/
 
 # Logs and ad-hoc test artifacts generated while exercising the running
-# backend during development (server_*.log, saved tokens/login responses).
+# backend during development. Keep runtime output in the terminal; never
+# redirect it into the project working tree.
 backend/*.log
 backend/token_*.txt
 backend/t_*.json

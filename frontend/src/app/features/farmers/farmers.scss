@@ -42,6 +42,21 @@ $transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   justify-content: space-between;
   align-items: center;
   padding: 1.5rem 2rem;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(110deg, rgba($primary-color, 0.12), rgba(255, 255, 255, 0.78));
+
+  &::after {
+    content: '';
+    position: absolute;
+    width: 190px;
+    height: 190px;
+    right: -68px;
+    top: -116px;
+    border: 30px solid rgba($secondary-color, 0.15);
+    border-radius: 50%;
+    pointer-events: none;
+  }
   
   .title-area {
     display: flex;
@@ -80,6 +95,13 @@ $transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       font-size: 0.95rem;
     }
   }
+}
+
+.header-section .title-area,
+.header-section .btn-glow { position: relative; z-index: 1; }
+
+.summary-card {
+  border-top: 3px solid rgba($primary-color, 0.55);
 }
 
 .btn-glow {

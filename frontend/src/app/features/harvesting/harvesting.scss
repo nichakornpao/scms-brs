@@ -39,16 +39,161 @@ $transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
 .glass-panel { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.5); border-radius: $border-radius; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05); padding: 2rem; }
 
-.header-section { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 2rem; .title-area { display: flex; align-items: center; gap: 1.5rem; .icon-box { width: 56px; height: 56px; border-radius: 14px; background: linear-gradient(135deg, rgba($primary-light, 0.2), rgba($primary-color, 0.1)); display: flex; align-items: center; justify-content: center; font-size: 2rem; border: 1px solid rgba($primary-color, 0.2); } h1 { margin: 0 0 0.25rem 0; font-size: 1.8rem; font-weight: 700; letter-spacing: -0.5px; } .gradient-text { background: linear-gradient(135deg, $primary-dark, $primary-color); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; } p { margin: 0; color: $text-light; font-size: 0.95rem; } } }
+.header-section { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 2rem; position: relative; overflow: hidden; background: linear-gradient(110deg, rgba($primary-color, 0.12), rgba(255, 255, 255, 0.78)); &::after { content: ''; position: absolute; width: 190px; height: 190px; right: -68px; top: -116px; border: 30px solid rgba($secondary-color, 0.15); border-radius: 50%; pointer-events: none; } .title-area { position: relative; z-index: 1; display: flex; align-items: center; gap: 1.5rem; .icon-box { width: 56px; height: 56px; border-radius: 14px; background: linear-gradient(135deg, rgba($primary-light, 0.2), rgba($primary-color, 0.1)); display: flex; align-items: center; justify-content: center; font-size: 2rem; border: 1px solid rgba($primary-color, 0.2); } h1 { margin: 0 0 0.25rem 0; font-size: 1.8rem; font-weight: 700; letter-spacing: -0.5px; } .gradient-text { background: linear-gradient(135deg, $primary-dark, $primary-color); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; } p { margin: 0; color: $text-light; font-size: 0.95rem; } } .action-area { position: relative; z-index: 1; } }
 
 .btn-glow { background: linear-gradient(135deg, $primary-color, $primary-light); color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 50px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: $transition; box-shadow: 0 8px 20px rgba($primary-color, 0.3); &:hover { transform: translateY(-2px); box-shadow: 0 12px 25px rgba($primary-color, 0.4); } }
+
+/* 📈 Smart CCS & Dispatch KPI Grid */
+.kpi-grid-harvesting {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+
+  .kpi-card {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1.25rem 1.5rem;
+    transition: all 0.3s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    .kpi-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.04);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      flex-shrink: 0;
+    }
+
+    .kpi-info {
+      display: flex;
+      flex-direction: column;
+
+      .kpi-label {
+        font-size: 0.82rem;
+        color: $text-light;
+        font-weight: 500;
+        margin-bottom: 0.2rem;
+      }
+
+      .kpi-value {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: $text-dark;
+        line-height: 1.2;
+
+        small {
+          font-size: 0.85rem;
+          font-weight: 500;
+          color: $text-light;
+        }
+
+        &.highlight-green { color: #059669; }
+        &.highlight-gold { color: #d97706; }
+        &.highlight-blue { color: #0284c7; }
+      }
+
+      .kpi-hint {
+        font-size: 0.75rem;
+        color: #94a3b8;
+        margin-top: 0.2rem;
+      }
+    }
+  }
+}
 
 .table-responsive { width: 100%; overflow-x: auto; }
 .modern-table { width: 100%; border-collapse: separate; border-spacing: 0 12px; th { text-align: left; padding: 0 1.5rem 0.5rem; color: $text-light; font-weight: 600; font-size: 0.85rem; text-transform: uppercase; border-bottom: 2px solid $border-color; } .table-row { transition: $transition; background: $white; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02); border-radius: 12px; td { padding: 1rem 1.5rem; vertical-align: middle; border-top: 1px solid transparent; border-bottom: 1px solid transparent; &:first-child { border-top-left-radius: 12px; border-bottom-left-radius: 12px; } &:last-child { border-top-right-radius: 12px; border-bottom-right-radius: 12px; } } &:hover { transform: translateY(-3px) scale(1.005); box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08); z-index: 10; position: relative; td { background: #fdfdfd; border-color: rgba($primary-color, 0.1); } } } }
 
 .fw-bold { font-weight: 600; color: $text-dark; }
+.harvest-due-date { display: flex; flex-direction: column; gap: 2px; strong { color: $primary-dark; } }
 .plot-info { display: flex; flex-direction: column; .plot-name { font-weight: 600; color: $text-dark; } .farmer-name { font-size: 0.8rem; color: $text-light; } }
-.badge-zone { background: rgba($secondary-color, 0.15); color: darken($secondary-color, 15%); padding: 0.3rem 0.8rem; border-radius: 50px; font-weight: 700; font-size: 0.85rem; }
+.badge-zone { background: rgba($secondary-color, 0.15); color: #8f6115; padding: 0.3rem 0.8rem; border-radius: 50px; font-weight: 700; font-size: 0.85rem; }
+
+/* 🍬 Smart CCS Cell Styles */
+.ccs-metric-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  .ccs-val {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #1e293b;
+
+    &.peak {
+      color: #059669;
+    }
+  }
+
+  .ccs-status-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.1rem 0.5rem;
+    border-radius: 9999px;
+    width: fit-content;
+
+    &.tag-peak {
+      background: rgba(16, 185, 129, 0.15);
+      color: #059669;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    &.tag-opt {
+      background: rgba(14, 165, 233, 0.15);
+      color: #0284c7;
+    }
+    &.tag-maturing {
+      background: rgba(245, 158, 11, 0.15);
+      color: #d97706;
+    }
+  }
+}
+
+.harvest-window-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  .window-date {
+    font-weight: 600;
+    color: #1e293b;
+    font-size: 0.88rem;
+  }
+}
+
+.dispatch-priority-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+
+  &.priority-urgent {
+    background: rgba(239, 68, 68, 0.15);
+    color: #dc2626;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+  }
+  &.priority-normal {
+    background: rgba(59, 130, 246, 0.12);
+    color: #2563eb;
+  }
+  &.priority-wait {
+    background: rgba(148, 163, 184, 0.15);
+    color: #64748b;
+  }
+}
 .highlight-area { font-weight: 700; color: $primary-dark; font-size: 1.05rem; }
 .yield-bar-container { display: flex; flex-direction: column; gap: 4px; .yield-bar { height: 6px; background: rgba(0,0,0,0.05); border-radius: 3px; overflow: hidden; .yield-fill { height: 100%; background: linear-gradient(90deg, $primary-light, $primary-color); border-radius: 3px; } } }
 

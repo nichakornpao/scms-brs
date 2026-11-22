@@ -19,6 +19,11 @@ $transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
   align-items: center;
   gap: 1.25rem;
   margin-bottom: 1.75rem;
+  padding: 1.5rem 2rem;
+  border: var(--glass-border);
+  border-radius: $border-radius;
+  background: linear-gradient(110deg, rgba(31, 109, 69, 0.12), var(--surface-color));
+  box-shadow: var(--shadow-glass);
 
   .icon-box {
     width: 56px;
@@ -606,6 +611,356 @@ $transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
 
 .slide-up {
   animation: fadeIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* 🧬 R&D Variety Recommendations Styles */
+.rnd-section {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(12px);
+
+  .section-header-rnd {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+
+    .icon-circle {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(99, 102, 241, 0.25));
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+
+    h4 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #38bdf8;
+      margin: 0 0 0.25rem 0;
+    }
+
+    .subtitle-rnd {
+      font-size: 0.9rem;
+      color: #94a3b8;
+      margin: 0;
+    }
+  }
+
+  .variety-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.25rem;
+  }
+
+  .variety-card {
+    background: rgba(30, 41, 59, 0.6);
+    border: 1px solid rgba(148, 163, 184, 0.15);
+    border-radius: 14px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.3s ease;
+
+    &:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+    }
+
+    &.best-match {
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, rgba(30, 41, 59, 0.7) 100%);
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.15);
+    }
+
+    &.is-rnd {
+      border-left: 4px solid #38bdf8;
+    }
+
+    .variety-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+
+      .rank-tag {
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 0.2rem 0.6rem;
+        border-radius: 9999px;
+        background: rgba(16, 185, 129, 0.2);
+        color: #34d399;
+        border: 1px solid rgba(16, 185, 129, 0.4);
+
+        &.secondary {
+          background: rgba(148, 163, 184, 0.15);
+          color: #cbd5e1;
+          border-color: rgba(148, 163, 184, 0.3);
+        }
+      }
+
+      .rnd-tag {
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 0.2rem 0.5rem;
+        border-radius: 9999px;
+        background: rgba(56, 189, 248, 0.2);
+        color: #38bdf8;
+        border: 1px solid rgba(56, 189, 248, 0.4);
+      }
+
+      .match-score-badge {
+        font-size: 0.78rem;
+        font-weight: 800;
+        margin-left: auto;
+        color: #fbbf24;
+        background: rgba(251, 191, 36, 0.12);
+        padding: 0.2rem 0.55rem;
+        border-radius: 6px;
+      }
+    }
+
+    .variety-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 0.2rem;
+    }
+
+    .variety-cat {
+      font-size: 0.82rem;
+      color: #94a3b8;
+      margin-bottom: 1rem;
+    }
+
+    .variety-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 10px;
+      padding: 0.75rem;
+      margin-bottom: 1rem;
+
+      .v-stat {
+        display: flex;
+        flex-direction: column;
+
+        &:last-child {
+          grid-column: span 2;
+        }
+
+        .v-lbl {
+          font-size: 0.72rem;
+          color: #64748b;
+        }
+
+        .v-val {
+          font-size: 0.88rem;
+          font-weight: 600;
+          color: #e2e8f0;
+
+          &.highlight-ccs {
+            color: #10b981;
+          }
+        }
+      }
+    }
+
+    .variety-content {
+      font-size: 0.85rem;
+      line-height: 1.5;
+
+      .v-subtitle {
+        font-weight: 600;
+        color: #cbd5e1;
+        font-size: 0.82rem;
+      }
+
+      .v-list {
+        margin: 0.25rem 0 0.5rem 0;
+        padding-left: 1.25rem;
+        color: #94a3b8;
+
+        li {
+          margin-bottom: 0.2rem;
+        }
+      }
+
+      .v-advice {
+        font-size: 0.82rem;
+        color: #38bdf8;
+        background: rgba(56, 189, 248, 0.08);
+        border-left: 3px solid #38bdf8;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0 6px 6px 0;
+        margin: 0.25rem 0 0 0;
+      }
+    }
+
+    .variety-footer {
+      margin-top: 1rem;
+      padding-top: 0.75rem;
+      border-top: 1px dashed rgba(148, 163, 184, 0.15);
+
+      .v-status-pill {
+        display: inline-block;
+        font-size: 0.76rem;
+        color: #34d399;
+        font-weight: 500;
+      }
+    }
+  }
+}
+
+/* 🍃 ESG & Carbon Sequestration Styles */
+.esg-section {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  border-radius: 16px;
+  background: rgba(6, 78, 59, 0.25);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(12px);
+
+  .section-header-esg {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+
+    .icon-circle.esg-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.3), rgba(5, 150, 105, 0.3));
+      border: 1px solid rgba(52, 211, 153, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+
+    .esg-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.25rem;
+
+      h4 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #34d399;
+        margin: 0;
+      }
+
+      .cert-badge {
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 0.2rem 0.65rem;
+        border-radius: 9999px;
+        background: rgba(16, 185, 129, 0.25);
+        color: #a7f3d0;
+        border: 1px solid rgba(52, 211, 153, 0.6);
+      }
+    }
+
+    .subtitle-esg {
+      font-size: 0.9rem;
+      color: #94a3b8;
+      margin: 0;
+    }
+  }
+
+  .esg-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .esg-card {
+    background: rgba(15, 23, 42, 0.5);
+    border: 1px solid rgba(52, 211, 153, 0.2);
+    border-radius: 12px;
+    padding: 1.1rem;
+    position: relative;
+    overflow: hidden;
+
+    .esg-card-icon {
+      font-size: 1.3rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .esg-card-title {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      font-weight: 500;
+      margin-bottom: 0.3rem;
+    }
+
+    .esg-card-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-bottom: 0.25rem;
+
+      .unit {
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: #64748b;
+      }
+
+      &.highlight-green {
+        color: #10b981;
+      }
+      &.highlight-blue {
+        color: #38bdf8;
+      }
+      &.highlight-gold {
+        color: #fbbf24;
+      }
+    }
+
+    .esg-card-sub {
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+  }
+
+  .esg-highlights {
+    background: rgba(15, 23, 42, 0.4);
+    border-radius: 10px;
+    padding: 1rem;
+    border-left: 4px solid #10b981;
+
+    .highlight-item {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-bottom: 0.35rem;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+
+      .check-bullet {
+        color: #34d399;
+        font-weight: bold;
+        margin-right: 0.4rem;
+      }
+    }
+  }
 }
 
 .error-msg {

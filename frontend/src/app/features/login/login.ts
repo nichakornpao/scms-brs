@@ -18,8 +18,13 @@ export class Login {
 
   username = '';
   password = '';
+  passwordVisible = signal(false);
   errorMessage = signal('');
   isLoading = signal(false);
+
+  togglePasswordVisibility() {
+    this.passwordVisible.update((visible) => !visible);
+  }
 
   async login() {
     if (!this.username || !this.password) {

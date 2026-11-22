@@ -53,11 +53,9 @@ export class Settings implements OnInit {
       email: true,
       sms: false,
       system: true,
-      harvesting_alerts: true,
-      weather_alerts: false
+      harvesting_alerts: true
     },
     preferences: {
-      theme: 'light',
       language: 'th',
       compactMode: false
     }
