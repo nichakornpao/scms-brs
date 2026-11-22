@@ -3,6 +3,13 @@ const cors = require('cors');
 const { errorHandler } = require('./middleware/errorHandler');
 const { requireJwtSecret } = require('./middleware/authRequired');
 
+process.on('uncaughtException', (err) => {
+  console.error('⚠️ UNCAUGHT EXCEPTION:', err);
+});
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('⚠️ UNHANDLED REJECTION at:', promise, 'reason:', reason);
+});
+
 // Phase 7, STEP 5: fail fast in production/staging if JWT_SECRET is not a
 // real secret, instead of silently signing tokens with a known default.
 requireJwtSecret();
