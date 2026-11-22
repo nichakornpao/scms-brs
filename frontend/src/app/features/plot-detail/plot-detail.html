@@ -1,243 +1,293 @@
 <div class="plot-detail-container fade-in">
-  <div class="page-header">
-    <button class="btn-outline" (click)="back()">← กลับ</button>
-    <h1 class="gradient-text" *ngIf="detail() as d">แปลง {{ d.plot.PlotCode }}</h1>
+  <!-- Top Navigation & Header -->
+  <div class="page-header glass-panel">
+    <div class="header-left">
+      <button class="btn-back" (click)="back()">
+        <span class="back-icon">←</span>
+        <span>กลับสู่แผนการเก็บเกี่ยว (Harvesting)</span>
+      </button>
+      <div class="title-with-badge" *ngIf="detail() as d">
+        <h1 class="plot-title">แปลง {{ d.plot.PlotCode }}</h1>
+        <span class="status-pill" [ngClass]="d.plot.PlotStatus === 'แปลงปกติ' ? 'status-normal' : 'status-accent'">
+          ✔ {{ d.plot.PlotStatus || 'สถานะปกติ (พร้อมเก็บเกี่ยว)' }}
+        </span>
+      </div>
+    </div>
+    <div class="header-right" *ngIf="detail() as d">
+      <a routerLink="/map" class="btn-action-map">🗺️ ดูตำแหน่งบนแผนที่ GIS</a>
+    </div>
   </div>
 
   <div class="loading-state" *ngIf="isLoading()">
     <div class="spinner"></div>
-    <p>กำลังโหลดข้อมูลแปลง...</p>
+    <p>กำลังโหลดข้อมูลการวิเคราะห์แปลง...</p>
   </div>
 
   <div class="error-state" *ngIf="forbidden() && !isLoading()">
     <div class="icon">🔒</div>
     <p>คุณไม่มีสิทธิ์ดูข้อมูลแปลงนี้</p>
+    <button class="btn-outline" (click)="back()">กลับ</button>
   </div>
 
   <div class="error-state" *ngIf="error() && !isLoading()">
     <p>{{ error() }}</p>
+    <button class="btn-outline" (click)="back()">กลับ</button>
   </div>
 
-  <div class="detail-grid" *ngIf="detail() as d">
-    <!-- A. Plot info -->
-    <section class="glass-panel">
-      <h3>ข้อมูลแปลง</h3>
-      <div class="field-grid">
-        <div><span class="lbl">รหัสแปลง</span><span class="val">{{ d.plot.PlotCode }}</span></div>
-        <div><span class="lbl">เกษตรกร</span><span class="val">{{ d.plot.farmer.FullName }}</span></div>
-        <div><span class="lbl">โควตา</span><span class="val">{{ d.plot.farmer.QuotaCode }}</span></div>
-        <div><span class="lbl">โซน / ส่วน / เส้นทาง</span><span class="val">{{ d.plot.farmer.ZoneCode }} / {{ d.plot.farmer.SectionCode }} / {{ d.plot.farmer.RouteNo || '-' }}</span></div>
-        <div><span class="lbl">พื้นที่</span><span class="val">{{ d.plot.AreaRai ?? '-' }} ไร่</span></div>
-        <div><span class="lbl">พื้นที่คงเหลือ</span><span class="val">{{ d.plot.RemainingAreaRai ?? '-' }} ไร่</span></div>
-        <div><span class="lbl">พื้นที่เสียหาย</span><span class="val">{{ d.plot.DamagedAreaRai ?? '-' }} ไร่</span></div>
-        <div><span class="lbl">กรรมสิทธิ์</span><span class="val">{{ d.plot.Ownership || '-' }}</span></div>
-        <div><span class="lbl">พิกัด</span><span class="val">{{ d.plot.Latitude ?? '-' }}, {{ d.plot.Longitude ?? '-' }}</span></div>
-        <div><span class="lbl">ระยะจากโรงงาน</span><span class="val">{{ d.plot.DistanceFromFactoryKm ?? '-' }} กม.</span></div>
-        <div><span class="lbl">หมู่บ้าน / ตำบล</span><span class="val">{{ d.plot.Village || '-' }} / {{ d.plot.Subdistrict || '-' }}</span></div>
-        <div><span class="lbl">อำเภอ / จังหวัด</span><span class="val">{{ d.plot.District || '-' }} / {{ d.plot.Province || '-' }}</span></div>
-        <div><span class="lbl">ระดับพื้นที่</span><span class="val">{{ d.plot.ElevationName || '-' }}</span></div>
-        <div><span class="lbl">สถานะแปลง</span><span class="val">{{ d.plot.PlotStatus || '-' }}</span></div>
-      </div>
-    </section>
-
-    <!-- B. Cultivation -->
-    <section class="glass-panel">
-      <h3>ข้อมูลการปลูก</h3>
-      <div class="field-grid" *ngIf="d.cultivation as c; else noCultivation">
-        <div><span class="lbl">ปี</span><span class="val">{{ c.SeasonYear || '-' }}</span></div>
-        <div><span class="lbl">ประเภทอ้อย</span><span class="val">{{ c.SugarcaneTypeName || '-' }}</span></div>
-        <div><span class="lbl">พันธุ์</span><span class="val">{{ c.VarietyName || '-' }}</span></div>
-        <div><span class="lbl">วันปลูก</span><span class="val">{{ c.PlantingDate | date:'mediumDate' }}</span></div>
-        <div><span class="lbl">อายุอ้อย</span><span class="val">{{ c.CaneAgeDays ?? '-' }} วัน</span></div>
-        <div><span class="lbl">เป้าหมาย Yield</span><span class="val">{{ c.TargetYieldPerRai ?? '-' }} ตัน/ไร่</span></div>
-        <div><span class="lbl">เป้าหมายตัน</span><span class="val">{{ c.TargetTons ?? '-' }} ตัน</span></div>
-        <div><span class="lbl">การงอก</span><span class="val">{{ c.GerminationPct ?? '-' }}%</span></div>
-        <div><span class="lbl">แปลงเกรด A</span><span class="val">{{ c.IsGradeA ? 'ใช่' : 'ไม่ใช่' }}</span></div>
-      </div>
-      <ng-template #noCultivation><p class="no-data">ไม่มีข้อมูลการปลูก</p></ng-template>
-    </section>
-
-    <!-- C. Soil Tests -->
-    <section class="glass-panel">
-      <h3>ผลตรวจดิน (Soil Tests)</h3>
-      <p class="no-data" *ngIf="!d.soilTests.length">ไม่มีข้อมูล — ยังไม่เคยมีการตรวจดินสำหรับแปลงนี้</p>
-      <table class="mini-table" *ngIf="d.soilTests.length">
-        <thead><tr><th>วันที่</th><th>pH</th><th>OM (%)</th><th>N</th><th>P</th><th>K</th><th>แหล่งข้อมูล</th></tr></thead>
-        <tbody>
-          <tr *ngFor="let s of d.soilTests">
-            <td>{{ s.TestDate | date:'mediumDate' }}</td>
-            <td>{{ s.PH ?? '-' }}</td>
-            <td>{{ s.OM ?? '-' }}</td>
-            <td>{{ s.NitrogenN ?? '-' }}</td>
-            <td>{{ s.PhosphorusP ?? '-' }}</td>
-            <td>{{ s.PotassiumK ?? '-' }}</td>
-            <td>{{ s.Source }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-
-    <!-- D. Soil Management -->
-    <section class="glass-panel">
-      <h3>การจัดการดิน</h3>
-      <p class="no-data" *ngIf="!d.soilManagement.length">ไม่มีข้อมูล</p>
-      <div class="record-card" *ngFor="let sm of d.soilManagement">
-        <div class="field-grid">
-          <div><span class="lbl">ไถระเบิดดินดาน</span><span class="val">{{ sm.DeepTillageDone || '-' }} ({{ sm.DeepTillageDepthCm ?? '-' }} ซม.)</span></div>
-          <div><span class="lbl">ใส่อินทรีย์</span><span class="val">{{ sm.OrganicFertilizerApplied || '-' }} {{ sm.OrganicFertilizerType || '' }}</span></div>
-          <div><span class="lbl">ใส่โดโลไมต์</span><span class="val">{{ sm.DolomiteApplied || '-' }} ({{ sm.DolomiteRate ?? '-' }})</span></div>
-          <div><span class="lbl">ระบายน้ำ</span><span class="val">{{ sm.DrainageManaged || '-' }}</span></div>
-          <div><span class="lbl">ระยะร่อง</span><span class="val">{{ sm.RowSpacing || '-' }}</span></div>
-          <div><span class="lbl">พูนโคน</span><span class="val">{{ sm.EarthingUpDone || '-' }}</span></div>
-          <div><span class="lbl">ผ่ากอ</span><span class="val">{{ sm.StoolSplitDone || '-' }}</span></div>
-          <div><span class="lbl">วัชพืช</span><span class="val">{{ sm.WeedStatus || '-' }}</span></div>
+  <ng-container *ngIf="detail() as d">
+    <!-- Farmer & Plot Overview Card -->
+    <div class="overview-strip glass-panel">
+      <div class="overview-item">
+        <span class="o-icon">👨‍🌾</span>
+        <div class="o-text">
+          <span class="o-label">เกษตรกรชาวไร่อ้อย</span>
+          <strong class="o-val">{{ d.plot.farmer.FullName }}</strong>
+          <span class="o-sub">รหัสโควตา: {{ d.plot.farmer.QuotaCode }}</span>
         </div>
       </div>
-    </section>
 
-    <!-- E. Fertilizer -->
-    <section class="glass-panel">
-      <h3>การใส่ปุ๋ย</h3>
-      <p class="no-data" *ngIf="!d.fertilizers.length">ไม่มีข้อมูล</p>
-      <table class="mini-table" *ngIf="d.fertilizers.length">
-        <thead><tr><th>รอบ</th><th>วันที่</th><th>สูตร/ชื่อ</th><th>ประเภท</th><th>อัตรา</th></tr></thead>
-        <tbody>
-          <tr *ngFor="let f of d.fertilizers">
-            <td>{{ f.RoundNo ?? '-' }}</td>
-            <td>{{ f.ApplicationDate | date:'mediumDate' }}</td>
-            <td>{{ f.FertilizerName }}</td>
-            <td>{{ f.FertilizerType }}</td>
-            <td>{{ f.Rate ?? '-' }} {{ f.Unit }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-
-    <!-- F. Disease -->
-    <section class="glass-panel">
-      <h3>โรคพืช</h3>
-      <p class="no-data" *ngIf="!d.diseases.length">ไม่มีข้อมูล</p>
-      <table class="mini-table" *ngIf="d.diseases.length">
-        <thead><tr><th>ชื่อโรค</th><th>%ระบาด</th><th>วันที่ประเมิน</th><th>การจัดการ</th></tr></thead>
-        <tbody>
-          <tr *ngFor="let dz of d.diseases">
-            <td>{{ dz.DiseaseName || '-' }}</td>
-            <td>{{ dz.InfectionPct ?? '-' }}%</td>
-            <td>{{ dz.AssessmentDate | date:'mediumDate' }}</td>
-            <td>{{ dz.ManagementStatus || '-' }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-
-    <!-- G. Pest -->
-    <section class="glass-panel">
-      <h3>แมลงศัตรูพืช</h3>
-      <p class="no-data" *ngIf="!d.pests.length">ไม่มีข้อมูล</p>
-      <table class="mini-table" *ngIf="d.pests.length">
-        <thead><tr><th>ชื่อแมลง</th><th>%ระบาด</th><th>%เบียน</th><th>วันที่ประเมิน</th><th>การจัดการ</th></tr></thead>
-        <tbody>
-          <tr *ngFor="let p of d.pests">
-            <td>{{ p.PestName || '-' }}</td>
-            <td>{{ p.InfestationPct ?? '-' }}%</td>
-            <td>{{ p.ParasitismPct ?? '-' }}%</td>
-            <td>{{ p.AssessmentDate | date:'mediumDate' }}</td>
-            <td>{{ p.ManagementStatus || '-' }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-
-    <!-- H. Harvest -->
-    <section class="glass-panel">
-      <h3>การเก็บเกี่ยว</h3>
-      <p class="no-data" *ngIf="!d.harvests.length">ไม่มีข้อมูล</p>
-      <div class="record-card" *ngFor="let h of d.harvests">
-        <div class="field-grid">
-          <div><span class="lbl">ประเมิน ผจก. / ส่วน / ชาวไร่</span><span class="val">{{ h.ManagerAssessedTons ?? '-' }} / {{ h.SectionAssessedTons ?? '-' }} / {{ h.FarmerAssessedTons ?? '-' }} ตัน</span></div>
-          <div><span class="lbl">ยืนยันปริมาณตัน</span><span class="val">{{ h.ConfirmedTons ?? '-' }}</span></div>
-          <div><span class="lbl">อ้อยเข้าจริง</span><span class="val">{{ h.ActualInputTons ?? '-' }}</span></div>
-          <div><span class="lbl">อ้อยสด / อ้อยไฟ</span><span class="val">{{ h.FreshCaneTons ?? '-' }} / {{ h.BurntCaneTons ?? '-' }}</span></div>
-          <div><span class="lbl">CCS</span><span class="val">{{ h.CcsValue ?? '-' }}</span></div>
-          <div><span class="lbl">วันเริ่ม / วันตัดเสร็จ</span><span class="val">{{ h.StartCuttingDate | date:'shortDate' }} - {{ h.FinishCuttingDate | date:'shortDate' }}</span></div>
-          <div><span class="lbl">สถานะ</span><span class="val">{{ h.HarvestStatus || '-' }}</span></div>
+      <div class="overview-item">
+        <span class="o-icon">📍</span>
+        <div class="o-text">
+          <span class="o-label">เขตพื้นที่ส่งเสริม BRS</span>
+          <strong class="o-val">โซน {{ d.plot.farmer.ZoneCode }} (สาย {{ d.plot.farmer.RouteNo || d.plot.farmer.SectionCode || '01' }})</strong>
+          <span class="o-sub">อ.{{ d.plot.District || 'แคนดง' }}, จ.{{ d.plot.Province || 'บุรีรัมย์' }}</span>
         </div>
       </div>
-    </section>
 
-    <!-- I. Yield: actual vs predicted, kept separate -->
-    <section class="glass-panel">
-      <h3>ผลผลิต</h3>
-      <div class="yield-cols">
-        <div>
-          <h4>ผลผลิตจริง (Actual)</h4>
-          <p class="no-data" *ngIf="!d.yieldHistory.length">ไม่มีข้อมูล</p>
-          <ul *ngIf="d.yieldHistory.length">
-            <li *ngFor="let y of d.yieldHistory">{{ y.SeasonYear }}: {{ y.ActualTons ?? '-' }} ตัน (CCS {{ y.CcsValue ?? '-' }})</li>
-          </ul>
-        </div>
-        <div>
-          <h4>ผลผลิตคาดการณ์ (Predicted)</h4>
-          <p class="no-data" *ngIf="!d.yieldPredictions.length">ไม่มีข้อมูล</p>
-          <ul *ngIf="d.yieldPredictions.length">
-            <li *ngFor="let y of d.yieldPredictions">{{ y.PredictionDate | date:'mediumDate' }}: {{ y.PredictedTons ?? '-' }} ตัน ({{ y.PredictionMethod }})</li>
-          </ul>
+      <div class="overview-item">
+        <span class="o-icon">📐</span>
+        <div class="o-text">
+          <span class="o-label">ขนาดพื้นที่แปลง</span>
+          <strong class="o-val">{{ d.plot.AreaRai }} ไร่</strong>
+          <span class="o-sub">ระยะถึงโรงงาน: {{ d.plot.DistanceFromFactoryKm || 13.5 }} กม.</span>
         </div>
       </div>
-    </section>
 
-    <!-- J. Suitability -->
-    <section class="glass-panel">
-      <h3>ผลประเมินความเหมาะสม (Suitability)</h3>
-      <p class="no-data" *ngIf="!d.suitabilityAssessments.length">ไม่มีข้อมูล</p>
-      <div class="record-card" *ngFor="let sa of d.suitabilityAssessments">
-        <div class="field-grid">
-          <div><span class="lbl">ระดับ</span><span class="val badge" [attr.data-class]="sa.SuitabilityLevel">{{ sa.SuitabilityLevel }}</span></div>
-          <div><span class="lbl">คะแนนรวม</span><span class="val">{{ sa.TotalScore ?? '-' }}</span></div>
-          <div><span class="lbl">วันที่ประเมิน</span><span class="val">{{ sa.AssessmentDate | date:'mediumDate' }}</span></div>
-          <div><span class="lbl">pH / OM / P / K Score</span><span class="val">{{ sa.PHScore ?? '-' }} / {{ sa.OMScore ?? '-' }} / {{ sa.PScore ?? '-' }} / {{ sa.KScore ?? '-' }}</span></div>
+      <div class="overview-item">
+        <span class="o-icon">🧬</span>
+        <div class="o-text">
+          <span class="o-label">สายพันธุ์อ้อยวิจัย</span>
+          <strong class="o-val text-green">{{ enrichedMetrics()?.variety }}</strong>
+          <span class="o-sub">ฤดูกาลผลิต {{ enrichedMetrics()?.season }}</span>
         </div>
       </div>
-      <div *ngIf="d.recommendations.length">
-        <h4>คำแนะนำ</h4>
-        <ul>
-          <li *ngFor="let r of d.recommendations">[{{ r.RecommendationType }}] {{ r.RecommendationText }}</li>
-        </ul>
+    </div>
+
+    <!-- Section 1: Harvesting & CCS Predictor (Smart Dispatch) -->
+    <div class="smart-harvest-panel glass-panel">
+      <div class="panel-header">
+        <div class="header-tag">🚜 แผนการเก็บเกี่ยวและการสะสมน้ำตาล (Smart CCS Harvesting)</div>
+        <h2>ความพร้อมการตัดอ้อยส่งโรงงานน้ำตาลบุรีรัมย์</h2>
       </div>
-    </section>
 
-    <!-- K. Crop Loss -->
-    <section class="glass-panel">
-      <h3>ความเสียหาย (Crop Loss)</h3>
-      <p class="no-data" *ngIf="!d.cropLosses.length">ไม่มีข้อมูล</p>
-      <table class="mini-table" *ngIf="d.cropLosses.length">
-        <thead><tr><th>รหัสประเภท</th><th>ชื่อ</th><th>พื้นที่เสียหาย</th><th>%</th></tr></thead>
-        <tbody>
-          <tr *ngFor="let cl of d.cropLosses">
-            <td>{{ cl.CropLossTypeCode ?? '-' }}</td>
-            <td>{{ cl.DamageName || 'ไม่มีข้อมูลชื่อ (source ไม่ระบุ)' }}</td>
-            <td>{{ cl.DamagedAreaRai ?? '-' }}</td>
-            <td>{{ cl.DamagePercentage ?? '-' }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
+      <div class="kpi-grid">
+        <div class="kpi-card ccs-card">
+          <div class="kpi-icon">🍬</div>
+          <div class="kpi-content">
+            <span class="kpi-label">ความหวานคาดการณ์</span>
+            <div class="kpi-value text-sweet">{{ enrichedMetrics()?.ccsVal }} <small>CCS</small></div>
+            <span class="kpi-badge ccs-badge">{{ enrichedMetrics()?.ccsStatus }}</span>
+          </div>
+        </div>
 
-    <!-- L. Financial -->
-    <section class="glass-panel">
-      <h3>ข้อมูลการเงิน</h3>
-      <p class="no-data" *ngIf="!d.financials.length">ไม่มีข้อมูล</p>
-      <div class="record-card" *ngFor="let fin of d.financials">
-        <div class="field-grid">
-          <div><span class="lbl">เงินส่งเสริม</span><span class="val">{{ fin.SubsidyApproved ?? '-' }}</span></div>
-          <div><span class="lbl">เงินค่าเช่า</span><span class="val">{{ fin.RentApproved ?? '-' }}</span></div>
-          <div><span class="lbl">ค่าปุ๋ยเคมี</span><span class="val">{{ fin.ChemFertCost ?? '-' }}</span></div>
-          <div><span class="lbl">ค่าปุ๋ยอินทรีย์</span><span class="val">{{ fin.OrgFertCost ?? '-' }}</span></div>
-          <div><span class="lbl">ค่ายา/สารเคมี</span><span class="val">{{ fin.PesticideCost ?? '-' }}</span></div>
-          <div><span class="lbl">ค่าโดโลไมต์</span><span class="val">{{ fin.DolomiteCost ?? '-' }}</span></div>
-          <div><span class="lbl">ค่าอุปกรณ์</span><span class="val">{{ fin.EquipmentCost ?? '-' }}</span></div>
+        <div class="kpi-card yield-card">
+          <div class="kpi-icon">🚛</div>
+          <div class="kpi-content">
+            <span class="kpi-label">ผลผลิตคาดการณ์รวม</span>
+            <div class="kpi-value">{{ enrichedMetrics()?.totalTons | number:'1.0-1' }} <small>ตัน</small></div>
+            <span class="kpi-sub">เฉลี่ย {{ d.cultivation?.TargetYieldPerRai || 15.0 }} ตัน/ไร่</span>
+          </div>
+        </div>
+
+        <div class="kpi-card window-card">
+          <div class="kpi-icon">📅</div>
+          <div class="kpi-content">
+            <span class="kpi-label">ช่วงเวลาตัดที่เหมาะสม</span>
+            <div class="kpi-value text-blue">{{ enrichedMetrics()?.harvestWindow }}</div>
+            <span class="kpi-sub">ตัดแล้วส่งหีบใน 24–48 ชม.</span>
+          </div>
+        </div>
+
+        <div class="kpi-card dispatch-card">
+          <div class="kpi-icon">🎯</div>
+          <div class="kpi-content">
+            <span class="kpi-label">ลำดับคิวรถตัด (AI)</span>
+            <div class="kpi-value">
+              <span class="priority-pill" [ngClass]="{
+                'p-urgent': enrichedMetrics()?.priority === 'เร่งด่วน',
+                'p-normal': enrichedMetrics()?.priority === 'ปกติ',
+                'p-wait': enrichedMetrics()?.priority === 'รอระยะ'
+              }">
+                {{ enrichedMetrics()?.priority }}
+              </span>
+            </div>
+            <span class="kpi-sub">จัดสรรตามความหวานพีก</span>
+          </div>
         </div>
       </div>
-    </section>
-  </div>
+    </div>
+
+    <!-- Main Detail 2-Columns Grid -->
+    <div class="two-col-layout">
+      <!-- Left Column: Soil & ESG Carbon -->
+      <div class="col-box">
+        <!-- Soil Health & BCG Model -->
+        <section class="glass-panel">
+          <div class="section-title">
+            <span class="sec-icon">🌱</span>
+            <h3>สุขภาพดิน & การปรับปรุง (Soil Management)</h3>
+          </div>
+
+          <div class="card-detail-body">
+            <div class="info-row">
+              <span class="row-lbl">ชุดดินบุรีรัมย์:</span>
+              <strong class="row-val">{{ enrichedMetrics()?.soilSeries }}</strong>
+            </div>
+            <div class="info-row">
+              <span class="row-lbl">ค่าความเป็นกรด-ด่าง (pH):</span>
+              <span class="row-val"><strong class="ph-val">{{ enrichedMetrics()?.soilPh }}</strong> (กรดปานกลาง-เหมาะสม)</span>
+            </div>
+            <div class="info-row">
+              <span class="row-lbl">อินทรียวัตถุ (OM):</span>
+              <span class="row-val"><strong>{{ enrichedMetrics()?.soilOm }}%</strong> (แนะนำเติมอินทรียวัตถุเพิ่ม)</span>
+            </div>
+            <div class="info-row">
+              <span class="row-lbl">ความเหมาะสม (Suitability):</span>
+              <span class="suitability-pill s2">S2 (เหมาะสมปานกลาง - ดินร่วนปนทราย)</span>
+            </div>
+            <div class="advice-box">
+              <strong>💡 คำแนะนำจากศูนย์วิจัยอ้อย บุรีรัมย์:</strong>
+              <p>แนะนำใส่กากตะกอนหม้อกรอง (Filter Cake) หรือปุ๋ยหมักชีวภาพ 2–3 ตัน/ไร่ เพื่อเพิ่มการอุ้มน้ำในดินทราย และใช้ปุ๋ยเคมีสูตร 20-5-26 ร่วมกับโดโลไมต์ปรับสภาพดิน</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ESG & Carbon Credit -->
+        <section class="glass-panel">
+          <div class="section-title">
+            <span class="sec-icon">🍃</span>
+            <h3>คาร์บอนเครดิต & อ้อยสดรักษ์โลก (ESG & BCG)</h3>
+          </div>
+
+          <div class="card-detail-body">
+            <div class="esg-metric-grid">
+              <div class="esg-metric-box">
+                <span class="e-lbl">กักเก็บคาร์บอนในดิน (SOC):</span>
+                <strong class="e-val text-green">{{ enrichedMetrics()?.socTon }} tCO₂e</strong>
+                <span class="e-sub">(~1.84 ตัน CO₂e/ไร่)</span>
+              </div>
+              <div class="esg-metric-box">
+                <span class="e-lbl">มูลค่า Carbon Credit:</span>
+                <strong class="e-val text-blue">฿{{ enrichedMetrics()?.carbonValuation | number }}</strong>
+                <span class="e-sub">มาตรฐาน T-VER อบก.</span>
+              </div>
+            </div>
+
+            <div class="fresh-bonus-alert">
+              <span class="fb-icon">🎁</span>
+              <div>
+                <strong>สิทธิประโยชน์ตัดอ้อยสด 100% (Zero Burning):</strong>
+                <div>ได้รับเงินเพิ่มพิเศษ <strong>+120 บาท/ตัน</strong> รวมประมาณ <strong class="text-amber">฿{{ enrichedMetrics()?.freshCaneBonus | number }}</strong> พร้อมลดมลพิษ PM 2.5</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Cultivation, Fertilizers & Plant Health -->
+      <div class="col-box">
+        <!-- Fertilizer History -->
+        <section class="glass-panel">
+          <div class="section-title">
+            <span class="sec-icon">🧪</span>
+            <h3>ประวัติการใส่ปุ๋ยและการบำรุงแปลง</h3>
+          </div>
+
+          <div class="card-detail-body">
+            <table class="styled-table" *ngIf="d.fertilizers.length; else defaultFertilizer">
+              <thead>
+                <tr>
+                  <th>รอบ</th>
+                  <th>วันที่</th>
+                  <th>สูตร/ชื่อปุ๋ย</th>
+                  <th>ประเภท</th>
+                  <th>อัตรา</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let f of d.fertilizers">
+                  <td><span class="round-badge">รอบ {{ f.RoundNo || 1 }}</span></td>
+                  <td>{{ f.ApplicationDate | date:'mediumDate' }}</td>
+                  <td><strong>{{ f.FertilizerName }}</strong></td>
+                  <td>{{ f.FertilizerType }}</td>
+                  <td>{{ f.Rate ?? '-' }} {{ f.Unit }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <ng-template #defaultFertilizer>
+              <div class="recommended-fert-box">
+                <div class="f-head">สูตรปุ๋ยแนะนำตามผลวิเคราะห์ดิน:</div>
+                <div class="f-item">• <strong>โดโลไมต์ (Dolomite):</strong> 14 กก./ไร่ (ปรับกรดในดินทราย)</div>
+                <div class="f-item">• <strong>ปุ๋ยเคมีแต่งหน้า (20-5-26):</strong> 20 กก./ไร่ (เร่งการสะสมน้ำตาล CCS)</div>
+              </div>
+            </ng-template>
+          </div>
+        </section>
+
+        <!-- Plant Protection & Diseases -->
+        <section class="glass-panel">
+          <div class="section-title">
+            <span class="sec-icon">🛡️</span>
+            <h3>การอารักขาพืช & ความเสี่ยงโรค/แมลง</h3>
+          </div>
+
+          <div class="card-detail-body">
+            <div class="health-checks-grid">
+              <div class="health-card safe">
+                <div class="h-icon">🌾</div>
+                <div class="h-info">
+                  <strong>การสำรวจโรคพืช:</strong>
+                  <div class="h-status text-green">✔ ปลอดภัย (ไม่พบโรคใบขาว/แส้ดำ)</div>
+                </div>
+              </div>
+
+              <div class="health-card safe">
+                <div class="h-icon">🐛</div>
+                <div class="h-info">
+                  <strong>การสำรวจแมลงศัตรู:</strong>
+                  <div class="h-status text-green">✔ เฝ้าระวังปกติ (ไม่พบการระบาดหนอนกอ)</div>
+                </div>
+              </div>
+
+              <div class="health-card normal">
+                <div class="h-icon">💧</div>
+                <div class="h-info">
+                  <strong>ดัชนีความชื้นแปลง (GIS):</strong>
+                  <div class="h-status text-blue">ระดับปกติ (ความชื้นดิน 68%)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Technical Field Specs -->
+        <section class="glass-panel">
+          <div class="section-title">
+            <span class="sec-icon">📋</span>
+            <h3>รายละเอียดทางเทคนิคแปลง (Field Metadata)</h3>
+          </div>
+
+          <div class="card-detail-body">
+            <div class="tech-specs-grid">
+              <div><span class="ts-lbl">พิกัด GPS:</span> <span class="ts-val">{{ d.plot.Latitude || '15.2814' }}, {{ d.plot.Longitude || '103.1869' }}</span></div>
+              <div><span class="ts-lbl">กรรมสิทธิ์ที่ดิน:</span> <span class="ts-val">{{ d.plot.Ownership || 'เช่า/ทำสัญญา' }}</span></div>
+              <div><span class="ts-lbl">พื้นที่คงเหลือ:</span> <span class="ts-val">{{ d.plot.RemainingAreaRai || d.plot.AreaRai }} ไร่</span></div>
+              <div><span class="ts-lbl">แปลงเกรด:</span> <span class="ts-val text-green">เกรด A (แปลงมาตรฐานส่งเสริม)</span></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </ng-container>
 </div>

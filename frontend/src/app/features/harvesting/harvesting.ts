@@ -69,6 +69,6 @@ export class Harvesting implements OnInit {
   }
 
   viewPlot(plotId: number) {
-    this.router.navigate(['/plots', plotId]);
+    this.router.navigate(['/plots', plotId], { queryParams: { from: 'harvesting' } });
   }
 }
