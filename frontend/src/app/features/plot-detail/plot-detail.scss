@@ -7,13 +7,13 @@ $text-light: #64748b;
 $border-color: rgba(0, 0, 0, 0.06);
 
 .plot-detail-container {
-  padding: 24px;
+  padding: 16px 24px 40px 24px;
   width: 100%;
-  max-width: 1360px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
   font-family: 'Sarabun', 'Inter', sans-serif;
 }
 
@@ -119,27 +119,34 @@ $border-color: rgba(0, 0, 0, 0.06);
 /* Overview Strip */
 .overview-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 16px;
-  padding: 18px 24px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  padding: 22px 28px;
   border-radius: 16px;
   background: white;
   border: 1px solid rgba(0, 0, 0, 0.06);
 
+  @media (max-width: 1200px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+
   .overview-item {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 16px;
 
     .o-icon {
-      width: 44px;
-      height: 44px;
+      width: 52px;
+      height: 52px;
       background: rgba(31, 109, 69, 0.08);
-      border-radius: 12px;
+      border-radius: 14px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 22px;
+      font-size: 26px;
       flex-shrink: 0;
     }
 
@@ -149,7 +156,7 @@ $border-color: rgba(0, 0, 0, 0.06);
       min-width: 0;
 
       .o-label {
-        font-size: 0.74rem;
+        font-size: 0.78rem;
         color: $text-light;
         font-weight: 600;
         text-transform: uppercase;
@@ -157,7 +164,7 @@ $border-color: rgba(0, 0, 0, 0.06);
       }
 
       .o-val {
-        font-size: 1.05rem;
+        font-size: 1.15rem;
         font-weight: 800;
         color: $text-dark;
         white-space: nowrap;
@@ -166,7 +173,7 @@ $border-color: rgba(0, 0, 0, 0.06);
       }
 
       .o-sub {
-        font-size: 0.78rem;
+        font-size: 0.82rem;
         color: $text-light;
       }
     }
@@ -175,29 +182,29 @@ $border-color: rgba(0, 0, 0, 0.06);
 
 /* Smart Harvest Panel */
 .smart-harvest-panel {
-  padding: 24px;
+  padding: 26px 30px;
   border-radius: 16px;
   background: linear-gradient(135deg, rgba(31, 109, 69, 0.06), rgba(248, 250, 252, 0.98));
   border: 1.5px solid rgba(31, 109, 69, 0.22);
   box-shadow: 0 4px 18px rgba(31, 109, 69, 0.05);
 
   .panel-header {
-    margin-bottom: 20px;
+    margin-bottom: 22px;
 
     .header-tag {
       display: inline-block;
-      padding: 4px 12px;
+      padding: 5px 14px;
       border-radius: 20px;
       background: rgba(31, 109, 69, 0.12);
       color: $primary-color;
       font-weight: 700;
-      font-size: 0.82rem;
-      margin-bottom: 6px;
+      font-size: 0.88rem;
+      margin-bottom: 8px;
     }
 
     h2 {
       margin: 0;
-      font-size: 1.35rem;
+      font-size: 1.45rem;
       font-weight: 800;
       color: $text-dark;
     }
@@ -205,33 +212,41 @@ $border-color: rgba(0, 0, 0, 0.06);
 
   .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+
+    @media (max-width: 1200px) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    @media (max-width: 640px) {
+      grid-template-columns: 1fr;
+    }
   }
 
   .kpi-card {
     background: white;
-    border-radius: 12px;
-    padding: 16px 18px;
+    border-radius: 14px;
+    padding: 20px 22px;
     border: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
     display: flex;
     align-items: center;
-    gap: 14px;
-    transition: transform 0.2s ease;
+    gap: 16px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 
     &:hover {
       transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(31, 109, 69, 0.12);
     }
 
     .kpi-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 24px;
+      font-size: 26px;
       flex-shrink: 0;
     }
 
@@ -243,44 +258,44 @@ $border-color: rgba(0, 0, 0, 0.06);
     .kpi-content {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
       min-width: 0;
 
       .kpi-label {
-        font-size: 0.75rem;
+        font-size: 0.78rem;
         color: $text-light;
         font-weight: 600;
       }
 
       .kpi-value {
-        font-size: 1.35rem;
+        font-size: 1.55rem;
         font-weight: 800;
         color: $text-dark;
 
         small {
-          font-size: 0.85rem;
+          font-size: 0.9rem;
           font-weight: 600;
           color: $text-light;
         }
       }
 
       .kpi-sub {
-        font-size: 0.74rem;
+        font-size: 0.78rem;
         color: $text-light;
       }
 
       .ccs-badge {
         display: inline-block;
-        font-size: 0.74rem;
+        font-size: 0.78rem;
         font-weight: 700;
         color: #b45309;
       }
 
       .priority-pill {
         display: inline-block;
-        padding: 2px 10px;
+        padding: 3px 12px;
         border-radius: 20px;
-        font-size: 0.85rem;
+        font-size: 0.88rem;
         font-weight: 800;
 
         &.p-urgent { background: rgba(239, 68, 68, 0.15); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.3); }
@@ -295,37 +310,38 @@ $border-color: rgba(0, 0, 0, 0.06);
 .two-col-layout {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  gap: 24px;
+  width: 100%;
 
-  @media (max-width: 960px) {
+  @media (max-width: 1100px) {
     grid-template-columns: 1fr;
   }
 
   .col-box {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 24px;
   }
 
   section {
     background: white;
     border-radius: 16px;
-    padding: 20px 22px;
+    padding: 24px 28px;
     border: 1px solid rgba(0, 0, 0, 0.06);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
 
     .section-title {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       border-bottom: 1px solid $border-color;
-      padding-bottom: 12px;
-      margin-bottom: 16px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
 
-      .sec-icon { font-size: 22px; }
+      .sec-icon { font-size: 24px; }
       h3 {
         margin: 0;
-        font-size: 1.05rem;
+        font-size: 1.15rem;
         font-weight: 700;
         color: $text-dark;
       }
