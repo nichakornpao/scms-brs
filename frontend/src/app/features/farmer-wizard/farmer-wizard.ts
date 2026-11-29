@@ -168,14 +168,19 @@ export class FarmerWizard {
       }
     }
 
-    // Default: Reset to empty (null) so user knows this plot has not been tested yet
-    this.soilData.set({
-      ph_value: null,
-      organic_matter: null,
-      nitrogen: null,
-      phosphorus: null,
-      potassium: null
-    });
+    // 3. Default: Auto-apply matched Buriram Soil Series so the form is ready immediately
+    const matched = this.matchedSoilSeries();
+    if (matched) {
+      this.applySoilSeries(matched);
+    } else {
+      this.soilData.set({
+        ph_value: null,
+        organic_matter: null,
+        nitrogen: null,
+        phosphorus: null,
+        potassium: null
+      });
+    }
     this.isLoadingSoil.set(false);
   }
 

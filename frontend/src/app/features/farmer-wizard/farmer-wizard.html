@@ -134,7 +134,7 @@
 
       <div class="loading" *ngIf="isLoadingSoil()">กำลังตรวจสอบประวัติผลตรวจดินของแปลง...</div>
 
-      <!-- Real Soil Test Found in Database -->
+      <!-- Soil Banner (Real Data vs Smart Auto-fill LDD Series) -->
       <div class="soil-banner real-data" *ngIf="!isLoadingSoil() && existingSoilTest()" style="background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; padding: 12px 16px; border-radius: 10px; margin-bottom: 1.25rem; font-size: 0.88rem; line-height: 1.5;">
         <span style="font-size: 1.1rem; margin-right: 6px;">🟢</span>
         <strong>พบข้อมูลผลตรวจดินจริงในระบบ:</strong> แปลงนี้มีประวัติการตรวจในฐานข้อมูลเมื่อวันที่ 
@@ -142,24 +142,31 @@
         — คุณสามารถใช้ค่าเดิม หรือแก้ไขตามผลตรวจรอบล่าสุดก่อนกดวิเคราะห์ได้
       </div>
 
-      <!-- No Soil Test in Database (Transparent Info Banner) -->
-      <div class="soil-banner no-data" *ngIf="!isLoadingSoil() && !existingSoilTest()" style="background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 12px 16px; border-radius: 10px; margin-bottom: 1.25rem; font-size: 0.88rem; line-height: 1.5;">
-        <span style="font-size: 1.1rem; margin-right: 6px;">ℹ️</span>
-        <strong>แปลงนี้ยังไม่มีผลวิเคราะห์ดินในระบบ:</strong> ไฟล์ข้อมูลนำเข้าดั้งเดิมของโรงงานไม่มีผลตรวจเคมีดิน (pH, OM, N, P, K) 
-        กรุณากรอกตัวเลขจริงจาก <strong>ใบรายงานผลแล็บตรวจดิน</strong> หรือคลิกปุ่ม <strong>"ดึงค่ามาตรฐานชุดดินบุรีรัมย์"</strong> ด้านล่างนี้เพื่อใช้เป็นเกณฑ์อ้างอิง
+      <div class="soil-banner" *ngIf="!isLoadingSoil() && !existingSoilTest()" [style.background]="appliedSeries() ? '#f0fdf4' : '#fffbeb'" [style.border]="appliedSeries() ? '1px solid #86efac' : '1px solid #fde68a'" [style.color]="appliedSeries() ? '#166534' : '#92400e'" style="padding: 12px 16px; border-radius: 10px; margin-bottom: 1.25rem; font-size: 0.88rem; line-height: 1.5;">
+        <span style="font-size: 1.1rem; margin-right: 6px;">{{ appliedSeries() ? '✅' : 'ℹ️' }}</span>
+        <ng-container *ngIf="appliedSeries()">
+          <strong>ระบบดึงค่ามาตรฐานชุดดินประจำพื้นที่ให้อัตโนมัติเรียบร้อย:</strong> อ้างอิงตามฐานข้อมูลกรมพัฒนาที่ดิน LDD ({{ appliedSeries()?.seriesName }}) 
+          กรอกลงในช่องด้านล่างแล้ว คุณสามารถคลิก <strong>"เริ่มการวิเคราะห์"</strong> เพื่อดูผลได้ทันที หรือแก้ไขตัวเลขตามใบตรวจแล็บจริงได้
+        </ng-container>
+        <ng-container *ngIf="!appliedSeries()">
+          <strong>แปลงนี้ยังไม่มีผลวิเคราะห์ดินในระบบ:</strong> กรุณากรอกตัวเลขจากใบรายงานผลแล็บ หรือคลิกปุ่ม <strong>"📍 ดึงค่าชุดดินประจำพื้นที่"</strong> ด้านล่างนี้เพื่อใช้เป็นเกณฑ์อ้างอิง
+        </ng-container>
       </div>
 
       <!-- Smart Geo-Soil Series Action Box (Matches Subdistrict/District) -->
-      <div class="soil-series-card" *ngIf="!isLoadingSoil() && !existingSoilTest() && matchedSoilSeries()" style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 12px; padding: 14px 18px; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+      <div class="soil-series-card" *ngIf="!isLoadingSoil() && !existingSoilTest() && matchedSoilSeries()" style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 14px 18px; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div style="flex: 1; min-width: 260px;">
           <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
             <span style="font-size: 1.2rem;">📍</span>
-            <strong style="color: #166534; font-size: 0.98rem;">{{ matchedSoilSeries()?.seriesName }}</strong>
-            <span style="background: #dcfce7; color: #15803d; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 6px;">
+            <strong style="color: #1e293b; font-size: 0.98rem;">{{ matchedSoilSeries()?.seriesName }}</strong>
+            <span style="background: #e0f2fe; color: #0369a1; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 6px;">
               จับคู่ตามพื้นที่: {{ soilLocationLabel() }}
             </span>
+            <span *ngIf="appliedSeries()" style="background: #dcfce7; color: #15803d; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 6px;">
+              ✓ กำลังใช้งานในฟอร์ม
+            </span>
           </div>
-          <p style="color: #4b5563; font-size: 0.84rem; margin: 0; line-height: 1.4;">
+          <p style="color: #64748b; font-size: 0.84rem; margin: 0; line-height: 1.4;">
             {{ matchedSoilSeries()?.texture }} — {{ matchedSoilSeries()?.description }} 
             (ค่ามาตรฐาน LDD: pH {{ matchedSoilSeries()?.defaults?.ph_value }}, OM {{ matchedSoilSeries()?.defaults?.organic_matter }}%, N {{ matchedSoilSeries()?.defaults?.nitrogen }}, P {{ matchedSoilSeries()?.defaults?.phosphorus }}, K {{ matchedSoilSeries()?.defaults?.potassium }})
           </p>
@@ -180,17 +187,10 @@
             *ngIf="appliedSeries()"
             (click)="clearSoilInputs()"
             style="background: white; color: #dc2626; border: 1px solid #fca5a5; padding: 7px 14px; border-radius: 8px; font-weight: 600; font-size: 0.82rem; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"
+            title="ล้างค่าที่เติมให้อัตโนมัติเพื่อพิมพ์ตัวเลขแล็บของคุณเอง"
           >
-            <span>✕ ล้างค่าที่ดึงมา</span>
+            <span>✕ ล้างค่าเพื่อกรอกเอง</span>
           </button>
-        </div>
-      </div>
-
-      <!-- Applied Badge Notice -->
-      <div *ngIf="appliedSeries()" style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 10px 16px; margin-bottom: 1.25rem; font-size: 0.86rem; color: #065f46; display: flex; align-items: center; justify-content: space-between;">
-        <div>
-          <strong>✓ กำลังใช้ค่ามาตรฐาน: {{ appliedSeries()?.seriesName }} (อิงตาม {{ soilLocationLabel() }})</strong>
-          <span style="margin-left: 8px; font-size: 0.8rem; color: #047857;">— คุณสามารถแก้ไขตัวเลขในฟอร์มด้านล่างได้ตามต้องการ</span>
         </div>
       </div>
       
