@@ -3,49 +3,49 @@
     <div class="title-area">
       <div class="icon-box">🚜</div>
       <div>
-        <h1 class="gradient-text">แผนการเก็บเกี่ยว (Harvesting)</h1>
-        <p>ตารางคิวและสถานะการตัดอ้อยเข้าโรงงานประจำฤดูกาล</p>
+        <h1 class="gradient-text">แผนการเก็บเกี่ยวและติดตามเข้าหีบ</h1>
+        <p>ตารางติดตามรอบอายุอ้อย กำหนดการเก็บเกี่ยว และผลผลิตเข้าหีบจริงจากฐานข้อมูลโรงงาน</p>
       </div>
     </div>
     <div class="action-area">
       <button class="btn-glow" (click)="fetchSchedule()">
-        <span class="icon">🔄</span> โหลดคิวล่าสุด
+        <span class="icon">🔄</span> โหลดข้อมูลล่าสุด
       </button>
     </div>
   </div>
 
-  <!-- 📈 Smart CCS & Dispatch KPI Overview -->
+  <!-- Real Harvest KPI Overview -->
   <div class="kpi-grid-harvesting" *ngIf="summary() as s">
     <div class="kpi-card glass-panel">
-      <div class="kpi-icon">🎯</div>
+      <div class="kpi-icon">📋</div>
       <div class="kpi-info">
-        <span class="kpi-label">แปลงความหวานสูงสุด (Peak CCS)</span>
-        <span class="kpi-value highlight-green">{{ s.peakPlotsCount }} <small>แปลง</small></span>
-        <span class="kpi-hint">พร้อมตัดช่วง 7 วันนี้เพื่อ CCS สูงสุด</span>
+        <span class="kpi-label">แปลงในแผนทั้งหมด</span>
+        <span class="kpi-value highlight-green">{{ s.totalScheduledPlots | number }} <small>แปลง</small></span>
+        <span class="kpi-hint">เข้าหีบแล้ว {{ s.completedPlots | number }} | รอดำเนินการ {{ s.pendingPlots | number }}</span>
+      </div>
+    </div>
+    <div class="kpi-card glass-panel">
+      <div class="kpi-icon">⚖️</div>
+      <div class="kpi-info">
+        <span class="kpi-label">ผลผลิตเข้าหีบจริง / เป้าหมาย</span>
+        <span class="kpi-value highlight-blue">{{ s.totalActualTons | number:'1.0-0' }} <small>ตัน</small></span>
+        <span class="kpi-hint">เป้าหมายรวม {{ s.totalTargetTons | number:'1.0-0' }} ตัน</span>
       </div>
     </div>
     <div class="kpi-card glass-panel">
       <div class="kpi-icon">🍬</div>
       <div class="kpi-info">
-        <span class="kpi-label">ค่าความหวานเฉลี่ยคาดการณ์</span>
-        <span class="kpi-value highlight-gold">{{ s.avgPredictedCcs }} <small>CCS</small></span>
-        <span class="kpi-hint">สูงกว่าเกณฑ์มาตรฐานโรงงาน (>12.0)</span>
+        <span class="kpi-label">ค่าความหวานเฉลี่ย (CCS จริง)</span>
+        <span class="kpi-value highlight-gold">{{ s.avgCcs != null ? (s.avgCcs | number:'1.2-2') : '-' }} <small *ngIf="s.avgCcs != null">CCS</small></span>
+        <span class="kpi-hint">คำนวณจากบันทึกการหีบในฐานข้อมูล</span>
       </div>
     </div>
     <div class="kpi-card glass-panel">
-      <div class="kpi-icon">🚛</div>
+      <div class="kpi-icon">🌾</div>
       <div class="kpi-info">
-        <span class="kpi-label">อ้อยพร้อมตัดเข้าหีบ (Just-in-Time)</span>
-        <span class="kpi-value highlight-blue">{{ s.optimalTonsReady | number }} <small>ตัน</small></span>
-        <span class="kpi-hint">ส่งตรงโรงงานภายใน 24-48 ชม.</span>
-      </div>
-    </div>
-    <div class="kpi-card glass-panel">
-      <div class="kpi-icon">🍃</div>
-      <div class="kpi-info">
-        <span class="kpi-label">สัดส่วนอ้อยสดตัดสะอาด</span>
-        <span class="kpi-value highlight-green">{{ s.freshCaneRatioPct }}%</span>
-        <span class="kpi-hint">ลดอ้อยไฟไหม้ สอดรับเกณฑ์ ESG</span>
+        <span class="kpi-label">สัดส่วนอ้อยสดเข้าหีบ</span>
+        <span class="kpi-value highlight-green">{{ s.freshCaneRatioPct != null ? s.freshCaneRatioPct + '%' : '-' }}</span>
+        <span class="kpi-hint">จากข้อมูลอ้อยสด/อ้อยไฟใน HARVEST_RECORDS</span>
       </div>
     </div>
   </div>
@@ -53,7 +53,7 @@
   <div class="content-section glass-panel">
     <div *ngIf="isLoading()" class="loading-state">
       <div class="spinner"></div>
-      <p>กำลังดึงข้อมูลคิวเก็บเกี่ยว...</p>
+      <p>กำลังดึงข้อมูลแผนเก็บเกี่ยว...</p>
     </div>
 
     <div *ngIf="error()" class="error-state">
@@ -67,12 +67,12 @@
         <thead>
           <tr>
             <th>กลุ่มตัด</th>
-            <th>ชื่อแปลง (รหัสเกษตรกร)</th>
+            <th>รหัสแปลง (เกษตรกร)</th>
             <th>โซน</th>
-            <th>ความหวาน (CCS คาดการณ์)</th>
-            <th>หน้าต่างเวลาตัดที่เหมาะสม</th>
-            <th>ผลผลิตคาดการณ์ / จริง</th>
-            <th>คิวส่งโรงงาน (AI)</th>
+            <th>พื้นที่</th>
+            <th>กำหนดเก็บเกี่ยว / ตัดจริง</th>
+            <th>ผลผลิตเป้าหมาย / เข้าหีบจริง</th>
+            <th>ค่า CCS จริง</th>
             <th>สถานะ</th>
             <th>จัดการ</th>
           </tr>
@@ -86,39 +86,23 @@
                 <span class="farmer-name">{{ plot.full_name }} ({{ plot.quota_code }})</span>
               </div>
             </td>
-            <td><span class="badge badge-zone">{{ plot.zone_code }}</span></td>
-            <td>
-              <div class="ccs-metric-cell" *ngIf="plot.predicted_ccs">
-                <span class="ccs-val" [class.peak]="plot.predicted_ccs >= 13.5">{{ plot.predicted_ccs }} CCS</span>
-                <span class="ccs-status-tag" [ngClass]="{
-                  'tag-peak': plot.predicted_ccs >= 13.5,
-                  'tag-opt': plot.predicted_ccs >= 12.8 && plot.predicted_ccs < 13.5,
-                  'tag-maturing': plot.predicted_ccs < 12.8
-                }">{{ plot.ccs_status }}</span>
-              </div>
-              <span *ngIf="!plot.predicted_ccs">-</span>
-            </td>
+            <td><span class="badge badge-zone">{{ plot.zone_code || '-' }}</span></td>
+            <td>{{ plot.area_rai != null ? (plot.area_rai | number:'1.0-2') + ' ไร่' : '-' }}</td>
             <td>
               <div class="harvest-window-cell">
-                <span class="window-date">{{ plot.optimal_window || (plot.eligible_harvest_date | date:'shortDate') }}</span>
-                <span class="sub-text" *ngIf="plot.start_cutting_date">ตัดจริง: {{ plot.start_cutting_date | date:'shortDate' }}</span>
+                <span class="window-date">{{ plot.scheduled_date ? (plot.scheduled_date | date:'shortDate') : (plot.eligible_harvest_date ? (plot.eligible_harvest_date | date:'shortDate') : '-') }}</span>
+                <span class="sub-text" *ngIf="plot.start_cutting_date">เริ่มตัด: {{ plot.start_cutting_date | date:'shortDate' }}</span>
               </div>
             </td>
             <td>
               <div class="yield-bar-container">
-                <span class="highlight-area">{{ plot.estimated_yield | number:'1.0-0' }} ตัน</span>
-                <span class="sub-text" *ngIf="plot.actual_tons">จริง {{ plot.actual_tons | number:'1.0-0' }} ตัน</span>
-                <div class="yield-bar">
-                  <div class="yield-fill" [style.width]="(plot.estimated_yield > 1000 ? 100 : plot.estimated_yield / 10) + '%'"></div>
-                </div>
+                <span class="highlight-area">{{ plot.estimated_yield != null ? (plot.estimated_yield | number:'1.0-0') + ' ตัน' : '-' }}</span>
+                <span class="sub-text" *ngIf="plot.actual_tons != null">เข้าหีบจริง {{ plot.actual_tons | number:'1.0-0' }} ตัน</span>
               </div>
             </td>
             <td>
-              <span class="dispatch-priority-badge" [ngClass]="{
-                'priority-urgent': plot.dispatch_priority === 'เร่งด่วน',
-                'priority-normal': plot.dispatch_priority === 'ปกติ',
-                'priority-wait': plot.dispatch_priority === 'รอระยะ'
-              }">{{ plot.dispatch_priority || 'ปกติ' }}</span>
+              <span *ngIf="plot.ccs_value != null" class="ccs-val">{{ plot.ccs_value | number:'1.1-2' }} CCS</span>
+              <span *ngIf="plot.ccs_value == null">-</span>
             </td>
             <td>
               <span class="status-badge" [ngClass]="{
@@ -133,10 +117,17 @@
           </tr>
         </tbody>
       </table>
-      <div class="pagination"><span>แสดง {{ ((page() - 1) * pageSize) + 1 }}–{{ ((page() - 1) * pageSize) + plots().length }} จาก {{ total() | number }} รายการ</span><div><button (click)="changePage(page() - 1)" [disabled]="page() === 1">ก่อนหน้า</button><strong>หน้า {{ page() }} / {{ totalPages }}</strong><button (click)="changePage(page() + 1)" [disabled]="page() === totalPages">ถัดไป</button></div></div>
+      <div class="pagination">
+        <span>แสดง {{ ((page() - 1) * pageSize) + 1 }}–{{ ((page() - 1) * pageSize) + plots().length }} จาก {{ total() | number }} รายการ</span>
+        <div>
+          <button (click)="changePage(page() - 1)" [disabled]="page() === 1">ก่อนหน้า</button>
+          <strong>หน้า {{ page() }} / {{ totalPages }}</strong>
+          <button (click)="changePage(page() + 1)" [disabled]="page() === totalPages">ถัดไป</button>
+        </div>
+      </div>
     </div>
     <div *ngIf="!isLoading() && !error() && plots().length === 0" class="empty-state">
-      <p>ไม่พบข้อมูลคิวเก็บเกี่ยว</p>
+      <p>ไม่พบข้อมูลแผนเก็บเกี่ยว</p>
     </div>
   </div>
 </div>

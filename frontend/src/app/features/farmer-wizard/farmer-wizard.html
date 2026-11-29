@@ -1,9 +1,9 @@
 <div class="wizard-page fade-in">
   <div class="page-header">
-    <div class="icon-box">🧙‍♂️</div>
+    <div class="icon-box">🧪</div>
     <div>
-      <h1>SCMS-BRS Farmer Wizard</h1>
-      <p>ค้นหาเกษตรกร เลือกแปลง บันทึกข้อมูลดิน และดูผลวิเคราะห์ครบในขั้นตอนเดียว</p>
+      <h1>ประเมินความเหมาะสมของดินและคำแนะนำ</h1>
+      <p>สำหรับเจ้าหน้าที่โรงงาน: ค้นหาลูกไร่ เลือกแปลง บันทึกผลวิเคราะห์ดิน และประเมินแผนปรับปรุงดินพร้อมความคุ้มค่า</p>
     </div>
   </div>
 
@@ -87,18 +87,33 @@
 
     <!-- Step 2: Plot Selection -->
     <div class="step-panel" *ngIf="currentStep() === 2">
-      <h3>เลือกแปลงอ้อย</h3>
-      <p class="subtitle">เลือกแปลงที่ต้องการบันทึกข้อมูลดินและวิเคราะห์ผลผลิต</p>
+      <div class="step-header-actions" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+        <div>
+          <h3 style="margin: 0;">เลือกแปลงอ้อย</h3>
+          <p class="subtitle" style="margin: 4px 0 0 0;">สามารถเลือกแปลงเดี่ยว หรือเลือกหลายแปลงพร้อมกันเพื่อประเมินความเหมาะสม</p>
+        </div>
+        <div class="selection-tools" style="display: flex; align-items: center; gap: 0.75rem;">
+          <span class="selection-badge" style="font-size: 0.85rem; font-weight: 600; background: #ecfdf5; color: #047857; padding: 5px 12px; border-radius: 8px; border: 1px solid #a7f3d0;">
+            เลือกแล้ว {{ selectedPlots().length }} แปลง ({{ totalSelectedArea() }} ไร่)
+          </span>
+          <button type="button" class="btn-tool" (click)="selectAllPlots(true)" style="background: white; border: 1px solid #cbd5e1; padding: 5px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; font-weight: 600;">
+            ✓ เลือกทั้งหมด ({{ plots().length }})
+          </button>
+          <button type="button" class="btn-tool" (click)="selectAllPlots(false)" style="background: white; border: 1px solid #cbd5e1; padding: 5px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; color: #64748b;">
+            ✕ ล้างการเลือก
+          </button>
+        </div>
+      </div>
       
       <div class="loading" *ngIf="isLoadingPlots()">กำลังโหลดแปลงอ้อย...</div>
       
       <div class="plots-grid" *ngIf="!isLoadingPlots()">
-        <div class="plot-card" *ngFor="let p of plots()" [class.selected]="p.selected" (click)="selectPlot(p)">
+        <div class="plot-card" *ngFor="let p of plots()" [class.selected]="p.selected" (click)="togglePlot(p)">
           <div class="plot-code">รหัสแปลง: {{ p.PlotCode }}</div>
           <div class="plot-details">
             <div><i class="icon">🌾</i> {{ p.CaneTypeName || 'ไม่ระบุ' }}</div>
             <div><i class="icon">📏</i> {{ p.AreaRai }} ไร่</div>
-            <div><i class="icon">⚖️</i> {{ p.ActualTons || 0 }} ตัน/ไร่</div>
+            <div><i class="icon">⚖️</i> {{ p.ActualTons ? (p.ActualTons | number:'1.0-2') + ' ตัน' : 'ยังไม่มีประวัติ' }}</div>
             <div><i class="icon">🧪</i> CCS: {{ p.CcsValue || '-' }}</div>
           </div>
           <div class="check-circle"></div>
@@ -110,28 +125,95 @@
     <!-- Step 3: Soil Data Input -->
     <div class="step-panel" *ngIf="currentStep() === 3">
       <h3>ข้อมูลค่าการวิเคราะห์ดิน</h3>
-      <p class="subtitle">แปลงที่เลือก: {{ selectedPlot()?.PlotCode }} ({{ selectedPlot()?.AreaRai }} ไร่)</p>
+      <p class="subtitle" *ngIf="selectedPlots().length === 1">
+        แปลงที่เลือก: <strong>{{ selectedPlot()?.PlotCode }}</strong> ({{ selectedPlot()?.AreaRai }} ไร่)
+      </p>
+      <p class="subtitle" *ngIf="selectedPlots().length > 1">
+        กำลังประเมินพร้อมกัน: <strong>{{ selectedPlots().length }} แปลง</strong> (พื้นที่รวม {{ totalSelectedArea() }} ไร่)
+      </p>
+
+      <div class="loading" *ngIf="isLoadingSoil()">กำลังตรวจสอบประวัติผลตรวจดินของแปลง...</div>
+
+      <!-- Real Soil Test Found in Database -->
+      <div class="soil-banner real-data" *ngIf="!isLoadingSoil() && existingSoilTest()" style="background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; padding: 12px 16px; border-radius: 10px; margin-bottom: 1.25rem; font-size: 0.88rem; line-height: 1.5;">
+        <span style="font-size: 1.1rem; margin-right: 6px;">🟢</span>
+        <strong>พบข้อมูลผลตรวจดินจริงในระบบ:</strong> แปลงนี้มีประวัติการตรวจในฐานข้อมูลเมื่อวันที่ 
+        <strong>{{ existingSoilTest()?.TestDate | date:'dd/MM/yyyy' }}</strong> (แหล่งข้อมูล: <em>{{ existingSoilTest()?.Source }}</em>) 
+        — คุณสามารถใช้ค่าเดิม หรือแก้ไขตามผลตรวจรอบล่าสุดก่อนกดวิเคราะห์ได้
+      </div>
+
+      <!-- No Soil Test in Database (Transparent Info Banner) -->
+      <div class="soil-banner no-data" *ngIf="!isLoadingSoil() && !existingSoilTest()" style="background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 12px 16px; border-radius: 10px; margin-bottom: 1.25rem; font-size: 0.88rem; line-height: 1.5;">
+        <span style="font-size: 1.1rem; margin-right: 6px;">ℹ️</span>
+        <strong>แปลงนี้ยังไม่มีผลวิเคราะห์ดินในระบบ:</strong> ไฟล์ข้อมูลนำเข้าดั้งเดิมของโรงงานไม่มีผลตรวจเคมีดิน (pH, OM, N, P, K) 
+        กรุณากรอกตัวเลขจริงจาก <strong>ใบรายงานผลแล็บตรวจดิน</strong> หรือคลิกปุ่ม <strong>"ดึงค่ามาตรฐานชุดดินบุรีรัมย์"</strong> ด้านล่างนี้เพื่อใช้เป็นเกณฑ์อ้างอิง
+      </div>
+
+      <!-- Smart Geo-Soil Series Action Box (Matches Subdistrict/District) -->
+      <div class="soil-series-card" *ngIf="!isLoadingSoil() && !existingSoilTest() && matchedSoilSeries()" style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 12px; padding: 14px 18px; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+        <div style="flex: 1; min-width: 260px;">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
+            <span style="font-size: 1.2rem;">📍</span>
+            <strong style="color: #166534; font-size: 0.98rem;">{{ matchedSoilSeries()?.seriesName }}</strong>
+            <span style="background: #dcfce7; color: #15803d; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 6px;">
+              จับคู่ตามพื้นที่: {{ soilLocationLabel() }}
+            </span>
+          </div>
+          <p style="color: #4b5563; font-size: 0.84rem; margin: 0; line-height: 1.4;">
+            {{ matchedSoilSeries()?.texture }} — {{ matchedSoilSeries()?.description }} 
+            (ค่ามาตรฐาน LDD: pH {{ matchedSoilSeries()?.defaults?.ph_value }}, OM {{ matchedSoilSeries()?.defaults?.organic_matter }}%, N {{ matchedSoilSeries()?.defaults?.nitrogen }}, P {{ matchedSoilSeries()?.defaults?.phosphorus }}, K {{ matchedSoilSeries()?.defaults?.potassium }})
+          </p>
+        </div>
+
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button
+            type="button"
+            *ngIf="!appliedSeries()"
+            (click)="applySoilSeries(matchedSoilSeries()!)"
+            style="background: #1f6d45; color: white; border: none; padding: 8px 18px; border-radius: 8px; font-weight: 700; font-size: 0.88rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(31, 109, 69, 0.2); transition: all 0.15s;"
+          >
+            <span>📍 ดึงค่าชุดดินประจำพื้นที่</span>
+          </button>
+
+          <button
+            type="button"
+            *ngIf="appliedSeries()"
+            (click)="clearSoilInputs()"
+            style="background: white; color: #dc2626; border: 1px solid #fca5a5; padding: 7px 14px; border-radius: 8px; font-weight: 600; font-size: 0.82rem; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"
+          >
+            <span>✕ ล้างค่าที่ดึงมา</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Applied Badge Notice -->
+      <div *ngIf="appliedSeries()" style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 10px 16px; margin-bottom: 1.25rem; font-size: 0.86rem; color: #065f46; display: flex; align-items: center; justify-content: space-between;">
+        <div>
+          <strong>✓ กำลังใช้ค่ามาตรฐาน: {{ appliedSeries()?.seriesName }} (อิงตาม {{ soilLocationLabel() }})</strong>
+          <span style="margin-left: 8px; font-size: 0.8rem; color: #047857;">— คุณสามารถแก้ไขตัวเลขในฟอร์มด้านล่างได้ตามต้องการ</span>
+        </div>
+      </div>
       
-      <div class="form-grid">
+      <div class="form-grid" *ngIf="!isLoadingSoil()">
         <div class="form-group">
           <label>ค่าความเป็นกรด-ด่าง (pH)</label>
-          <input type="number" [(ngModel)]="soilData().ph_value" step="0.1">
+          <input type="number" [(ngModel)]="soilData().ph_value" step="0.1" placeholder="ระบุ เช่น 5.5 - 7.0">
         </div>
         <div class="form-group">
           <label>อินทรียวัตถุ (OM %)</label>
-          <input type="number" [(ngModel)]="soilData().organic_matter" step="0.1">
+          <input type="number" [(ngModel)]="soilData().organic_matter" step="0.1" placeholder="ระบุ เช่น 1.5 - 3.0 %">
         </div>
         <div class="form-group">
           <label>ไนโตรเจน (N ppm)</label>
-          <input type="number" [(ngModel)]="soilData().nitrogen">
+          <input type="number" [(ngModel)]="soilData().nitrogen" placeholder="ระบุ เช่น 10 - 30 ppm">
         </div>
         <div class="form-group">
           <label>ฟอสฟอรัส (P ppm)</label>
-          <input type="number" [(ngModel)]="soilData().phosphorus">
+          <input type="number" [(ngModel)]="soilData().phosphorus" placeholder="ระบุ เช่น 15 - 45 ppm">
         </div>
         <div class="form-group">
           <label>โพแทสเซียม (K ppm)</label>
-          <input type="number" [(ngModel)]="soilData().potassium">
+          <input type="number" [(ngModel)]="soilData().potassium" placeholder="ระบุ เช่น 30 - 90 ppm">
         </div>
       </div>
     </div>
@@ -154,28 +236,28 @@
         <div class="metric-card" style="margin-bottom: 1rem;" *ngIf="recommendation()?.insufficientData">
           <div class="m-title">ผลผลิต/เศรษฐศาสตร์คาดการณ์</div>
           <p style="color: #666; margin-top: 0.5rem;">ℹ️ {{ recommendation()?.reason || 'ยังไม่มีข้อมูลผลผลิตย้อนหลังของแปลงนี้เพียงพอสำหรับการคาดการณ์' }}</p>
-          <p style="color: #666;">ต้นทุนปรับปรุงดินประเมินได้: {{ recommendation()?.total_cost | number }} บาท</p>
+          <p style="color: #666;">ต้นทุนปรับปรุงดินประเมินได้: {{ recommendation()?.total_cost | number }} บาท/ไร่ (รวมทั้งแปลง {{ recommendation()?.total_plot_cost | number }} บาท)</p>
         </div>
 
         <div class="metrics-grid" *ngIf="!recommendation()?.insufficientData">
           <div class="metric-card">
             <div class="m-title">ผลผลิตคาดการณ์</div>
             <div class="m-value">{{ recommendation()?.predicted_yield }}</div>
-            <div class="m-unit">ตัน / ไร่</div>
+            <div class="m-unit">ตัน / ไร่ (รวม {{ recommendation()?.predicted_tons | number:'1.0-2' }} ตัน)</div>
           </div>
           <div class="metric-card">
             <div class="m-title">รายได้คาดการณ์</div>
-            <div class="m-value highlight-green">{{ recommendation()?.predicted_revenue | number }}</div>
-            <div class="m-unit">บาท / ไร่</div>
+            <div class="m-value highlight-green">{{ recommendation()?.predicted_revenue | number:'1.0-0' }}</div>
+            <div class="m-unit">บาท / ไร่ (รวม {{ recommendation()?.total_predicted_revenue | number:'1.0-0' }} บาท)</div>
           </div>
           <div class="metric-card">
-            <div class="m-title">ต้นทุนประเมิน</div>
-            <div class="m-value highlight-red">{{ recommendation()?.total_cost | number }}</div>
-            <div class="m-unit">บาท / ไร่</div>
+            <div class="m-title">ต้นทุนปรับปรุงดินประเมิน</div>
+            <div class="m-value highlight-red">{{ recommendation()?.total_cost | number:'1.0-0' }}</div>
+            <div class="m-unit">บาท / ไร่ (รวม {{ recommendation()?.total_plot_cost | number:'1.0-0' }} บาท)</div>
           </div>
           <div class="metric-card">
             <div class="m-title">กำไรสุทธิคาดการณ์</div>
-            <div class="m-value highlight-green">{{ recommendation()?.net_profit | number }}</div>
+            <div class="m-value highlight-green">{{ recommendation()?.net_profit | number:'1.0-0' }}</div>
             <div class="m-unit">บาท / ไร่</div>
           </div>
           <div class="metric-card">
@@ -262,56 +344,6 @@
             </div>
           </div>
         </div>
-
-        <!-- 🍃 ESG & Carbon Sequestration Section -->
-        <div class="esg-section slide-up" *ngIf="recommendation()?.esg_carbon as esg">
-          <div class="section-header-esg">
-            <div class="icon-circle esg-icon">🍃</div>
-            <div>
-              <div class="esg-title-row">
-                <h4>การประเมินคาร์บอนเครดิต & อ้อยสดรักษ์โลก (ESG & BCG Model)</h4>
-                <span class="cert-badge">{{ esg.certificationName }}</span>
-              </div>
-              <p class="subtitle-esg">ส่งเสริมการตัดอ้อยสด ไม่เผาใบ ลดฝุ่นละออง PM 2.5 และสร้างมูลค่าเพิ่มจากการกักเก็บคาร์บอนในดิน</p>
-            </div>
-          </div>
-
-          <div class="esg-metrics-grid">
-            <div class="esg-card">
-              <div class="esg-card-icon">🌍</div>
-              <div class="esg-card-title">กักเก็บคาร์บอนในดิน (SOC)</div>
-              <div class="esg-card-value">{{ esg.carbonSequestrationPerRai }} <span class="unit">tCO2e / ไร่</span></div>
-              <div class="esg-card-sub">รวมทั้งแปลง: ~{{ esg.totalCarbonSequestrationTons }} ตัน CO2e</div>
-            </div>
-
-            <div class="esg-card">
-              <div class="esg-card-icon">💰</div>
-              <div class="esg-card-title">เงินโบนัสส่งเสริมอ้อยสด (+120 บ./ตัน)</div>
-              <div class="esg-card-value highlight-green">{{ esg.estimatedGreenCaneBonusBaht | number }} <span class="unit">บาท</span></div>
-              <div class="esg-card-sub">รับตรงจากโรงงานน้ำตาลบุรีรัมย์</div>
-            </div>
-
-            <div class="esg-card">
-              <div class="esg-card-icon">📈</div>
-              <div class="esg-card-title">มูลค่าคาร์บอนเครดิต T-VER (ประเมิน)</div>
-              <div class="esg-card-value highlight-blue">{{ esg.estimatedCarbonCreditValueBaht | number }} <span class="unit">บาท</span></div>
-              <div class="esg-card-sub">อัตรา 120 บาท/ตัน CO2e</div>
-            </div>
-
-            <div class="esg-card">
-              <div class="esg-card-icon">🌟</div>
-              <div class="esg-card-title">ผลประโยชน์สุทธิด้าน ESG</div>
-              <div class="esg-card-value highlight-gold">{{ esg.totalEsgBenefitBaht | number }} <span class="unit">บาท</span></div>
-              <div class="esg-card-sub">ลด PM 2.5 ได้ 100% ต่อแปลง</div>
-            </div>
-          </div>
-
-          <div class="esg-highlights">
-            <div class="highlight-item" *ngFor="let h of esg.sustainabilityHighlights">
-              <span class="check-bullet">✔</span> {{ h }}
-            </div>
-          </div>
-        </div>
       </div>
     </div>
 
@@ -321,8 +353,8 @@
     <button class="btn btn-secondary" *ngIf="currentStep() > 1 && currentStep() < 4" (click)="prevStep()">ย้อนกลับ</button>
     
     <button class="btn btn-primary" *ngIf="currentStep() === 1" [disabled]="!farmer()" (click)="nextStep()">ถัดไป</button>
-    <button class="btn btn-primary" *ngIf="currentStep() === 2" [disabled]="!selectedPlot()" (click)="nextStep()">ถัดไป</button>
-    <button class="btn btn-primary" *ngIf="currentStep() === 3" (click)="nextStep()">เริ่มการวิเคราะห์</button>
+    <button class="btn btn-primary" *ngIf="currentStep() === 2" [disabled]="selectedPlots().length === 0" (click)="nextStep()">ถัดไป ({{ selectedPlots().length }} แปลง)</button>
+    <button class="btn btn-primary" *ngIf="currentStep() === 3" [disabled]="soilData().ph_value === null && soilData().organic_matter === null" (click)="nextStep()">เริ่มการวิเคราะห์</button>
     <button class="btn btn-primary" *ngIf="currentStep() === 4" (click)="resetWizard()">🔁 วิเคราะห์แปลงอื่น</button>
   </div>
   </div>

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -8,12 +8,10 @@ import {
   SoilAssessmentReportItem,
   FarmerReportItem,
   ZoneYield,
-  EsgReportResponse,
-  EsgPlotReportItem,
-  GreenCaneCertificate
+  FinancialZoneReportItem,
 } from '../../models/api.models';
 
-type ReportTab = 'soil' | 'farmers' | 'yield' | 'esg';
+type ReportTab = 'soil' | 'farmers' | 'yield' | 'financials';
 
 @Component({
   selector: 'app-reports',
@@ -38,15 +36,24 @@ export class Reports implements OnInit {
   // Farmers report (real data from GET /api/reports/farmers, top 100 by area)
   farmerReport = signal<FarmerReportItem[]>([]);
 
-  // Yield-by-zone report (real data, reused from the Dashboard's own endpoint)
+  // Yield-by-zone report (real data from GET /api/dashboard/zone-yield)
   zoneYield = signal<ZoneYield[]>([]);
 
-  // ESG & R&D Carbon Hub
-  esgData = signal<EsgReportResponse | null>(null);
-  filteredEsgPlots = signal<EsgPlotReportItem[]>([]);
-  esgSearchTerm = '';
-  selectedCertificate = signal<GreenCaneCertificate | null>(null);
-  isCertLoading = signal<boolean>(false);
+  // Financial / Subsidy by zone report (real data from PLOT_FINANCIALS)
+  financialByZone = signal<FinancialZoneReportItem[]>([]);
+
+  financialTotals = computed(() => {
+    const rows = this.financialByZone();
+    return rows.reduce(
+      (acc, r) => ({
+        plots: acc.plots + Number(r.plot_count || 0),
+        subsidy: acc.subsidy + Number(r.total_subsidy || 0),
+        rent: acc.rent + Number(r.total_rent || 0),
+        inputCost: acc.inputCost + Number(r.total_input_cost || 0),
+      }),
+      { plots: 0, subsidy: 0, rent: 0, inputCost: 0 }
+    );
+  });
 
   isLoading = signal(true);
   error = signal<string | null>(null);
@@ -59,19 +66,18 @@ export class Reports implements OnInit {
     this.isLoading.set(true);
     this.error.set(null);
     try {
-      const [soil, farmers, zones, esg] = await Promise.all([
+      const [soil, farmers, zones, financials] = await Promise.all([
         this.reportService.soilAssessments(),
         this.reportService.farmers(),
         this.dashboardService.zoneYield(),
-        this.reportService.esgSummary()
+        this.reportService.financialsByZone(),
       ]);
       this.assessments.set(soil);
       this.filteredAssessments.set(soil);
       this.calculateStats(soil);
       this.farmerReport.set(farmers);
       this.zoneYield.set(zones);
-      this.esgData.set(esg);
-      this.filteredEsgPlots.set(esg.plots || []);
+      this.financialByZone.set(financials);
     } catch (err) {
       console.error('Failed to fetch reports data', err);
       this.error.set('ไม่สามารถโหลดรายงานได้');
@@ -109,45 +115,7 @@ export class Reports implements OnInit {
     ));
   }
 
-  filterEsgPlots() {
-    const esg = this.esgData();
-    if (!esg || !esg.plots) return;
-    if (!this.esgSearchTerm) {
-      this.filteredEsgPlots.set(esg.plots);
-      return;
-    }
-    const term = this.esgSearchTerm.toLowerCase();
-    this.filteredEsgPlots.set(esg.plots.filter(p =>
-      p.full_name?.toLowerCase().includes(term) ||
-      p.quota_code?.toLowerCase().includes(term) ||
-      p.plot_code?.toLowerCase().includes(term) ||
-      p.variety?.toLowerCase().includes(term) ||
-      p.zone_code?.toLowerCase().includes(term)
-    ));
-  }
-
-  async openCertificate(plotId: number) {
-    this.isCertLoading.set(true);
-    try {
-      const cert = await this.reportService.getCertificate(plotId);
-      this.selectedCertificate.set(cert);
-    } catch (err) {
-      console.error('Failed to load certificate', err);
-      alert('ไม่สามารถโหลดข้อมูลใบรับรองได้');
-    } finally {
-      this.isCertLoading.set(false);
-    }
-  }
-
-  closeCertificate() {
-    this.selectedCertificate.set(null);
-  }
-
-  printCertificate() {
-    window.print();
-  }
-
   viewPlot(plotId: number) {
-    this.router.navigate(['/plots', plotId]);
+    this.router.navigate(['/plots', plotId], { queryParams: { from: 'reports' } });
   }
 }

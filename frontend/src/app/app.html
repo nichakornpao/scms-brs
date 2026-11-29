@@ -1,100 +1,225 @@
 <!-- Bare Layout for Login Page -->
-<router-outlet *ngIf="isLoginPage"></router-outlet>
+<router-outlet *ngIf="isLoginPage()"></router-outlet>
 
 <!-- Main App Layout for Authenticated Pages -->
-<div class="app-container" *ngIf="!isLoginPage">
-  <!-- Backdrop for the off-canvas sidebar on narrow screens -->
-  <div class="sidebar-backdrop" *ngIf="isSidebarOpen" (click)="closeSidebar()"></div>
+<div class="app-container" *ngIf="!isLoginPage()">
+  <!-- Backdrop for off-canvas mobile drawer -->
+  <div class="sidebar-backdrop" *ngIf="isSidebarOpen()" (click)="closeSidebar()"></div>
 
-  <!-- Sidebar -->
-  <aside class="sidebar glass-panel" [class.open]="isSidebarOpen">
+  <!-- Main Sidebar Navigation -->
+  <aside
+    class="sidebar glass-panel"
+    [class.open]="isSidebarOpen()"
+    [class.pinned]="isSidebarPinned()"
+  >
+    <!-- Brand Header -->
     <div class="sidebar-header">
-      <div class="logo">🌾</div>
+      <div class="brand-logo-container">
+        <svg class="brand-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+        </svg>
+      </div>
       <div class="brand-text">
-        <h2>SCMS-BRS</h2>
-        <span class="brand-sub">ระบบจัดการไร่อ้อย</span>
+        <h2 class="brand-title">SCMS-BRS</h2>
+        <span class="brand-sub">ระบบจัดการไร่อ้อย บุรีรัมย์</span>
       </div>
+      <button class="btn-pin-toggle" (click)="toggleSidebarPin()" [title]="isSidebarPinned() ? 'ปลดหมุด Sidebar' : 'ตรึงหมุด Sidebar'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pin-svg">
+          <line x1="12" y1="17" x2="12" y2="22"/>
+          <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>
+        </svg>
+      </button>
     </div>
+
+    <!-- Nav Groups -->
     <nav class="sidebar-nav">
-      <!-- Dashboard/Farmers/Reports call backend endpoints restricted to
-           ADMIN/MANAGER/STAFF; hidden for FARMER so the menu never links to
-           a page that can only show a permission error. Grouping below is
-           purely visual (labels/paths are unchanged). -->
-      <div class="nav-group" *ngIf="currentUser?.role !== 'FARMER'">
-        <span class="nav-group-label">ภาพรวม</span>
-        <a routerLink="/dashboard" routerLinkActive="active" class="nav-item" title="Dashboard">
-          <span class="icon">📊</span>
-          <span>Dashboard</span>
+      <!-- Group 1: Overview & Monitoring -->
+      <div class="nav-group">
+        <span class="nav-group-label">ภาพรวม & ควบคุม</span>
+        
+        <a *ngIf="currentUser()?.role !== 'FARMER'" routerLink="/dashboard" routerLinkActive="active" class="nav-item" title="Dashboard ภาพรวม">
+          <span class="nav-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-svg">
+              <rect width="7" height="9" x="3" y="3" rx="1"/>
+              <rect width="7" height="5" x="14" y="3" rx="1"/>
+              <rect width="7" height="9" x="14" y="12" rx="1"/>
+              <rect width="7" height="5" x="3" y="16" rx="1"/>
+            </svg>
+          </span>
+          <span class="nav-label">Dashboard</span>
         </a>
-        <a routerLink="/map" routerLinkActive="active" class="nav-item" title="Map View">
-          <span class="icon">🗺️</span>
-          <span>Map View</span>
-        </a>
-      </div>
-      <div class="nav-group" *ngIf="currentUser?.role === 'FARMER'">
-        <a routerLink="/map" routerLinkActive="active" class="nav-item" title="Map View">
-          <span class="icon">🗺️</span>
-          <span>Map View</span>
+
+        <a routerLink="/map" routerLinkActive="active" class="nav-item" title="แผนที่แปลงอ้อยเชิงพื้นที่">
+          <span class="nav-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-svg">
+              <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
+              <line x1="9" x2="9" y1="3" y2="18"/>
+              <line x1="15" x2="15" y1="6" y2="21"/>
+            </svg>
+          </span>
+          <span class="nav-label">แผนที่แปลง GIS</span>
         </a>
       </div>
 
-      <div class="nav-group">
-        <span class="nav-group-label">ข้อมูลเกษตรกร</span>
-        <a *ngIf="currentUser?.role !== 'FARMER'" routerLink="/farmers" routerLinkActive="active" class="nav-item" title="Farmers">
-          <span class="icon">👥</span>
-          <span>Farmers</span>
+      <!-- Group 2: Farmers & Crop Lifecycle -->
+      <div class="nav-group" *ngIf="currentUser()?.role !== 'FARMER'">
+        <span class="nav-group-label">แปลง & ลูกไร่</span>
+
+        <a routerLink="/farmers" routerLinkActive="active" class="nav-item" title="ทะเบียนแปลง & ลูกไร่">
+          <span class="nav-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-svg">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </span>
+          <span class="nav-label">ทะเบียนเกษตรกร & แปลง</span>
         </a>
-        <a routerLink="/farmer-wizard" routerLinkActive="active" class="nav-item" title="Farmer Wizard">
-          <span class="icon">🧙‍♂️</span>
-          <span>Farmer Wizard</span>
+
+        <a routerLink="/farmer-wizard" routerLinkActive="active" class="nav-item" title="ประเมินความเหมาะสมดินและคำแนะนำ">
+          <span class="nav-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-svg">
+              <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/>
+              <path d="M8.5 2h7"/>
+              <path d="M7 16h10"/>
+            </svg>
+          </span>
+          <span class="nav-label">ประเมินความเหมาะสมดิน</span>
+        </a>
+
+        <a routerLink="/import" routerLinkActive="active" class="nav-item" title="นำเข้าและอัปเดตข้อมูล Excel">
+          <span class="nav-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-svg">
+              <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/>
+              <path d="M14 2v4a2 2 0 0 0 2 2h4"/>
+              <path d="M8 13h2"/>
+              <path d="M14 13h2"/>
+              <path d="M8 17h2"/>
+              <path d="M14 17h2"/>
+            </svg>
+          </span>
+          <span class="nav-label">นำเข้าข้อมูล (Excel)</span>
         </a>
       </div>
 
+      <!-- Group 3: Harvest & Factory Operations -->
       <div class="nav-group">
-        <span class="nav-group-label">การผลิต</span>
-        <a routerLink="/harvesting" routerLinkActive="active" class="nav-item" title="Harvesting">
-          <span class="icon">🚜</span>
-          <span>Harvesting</span>
+        <span class="nav-group-label">เก็บเกี่ยว & หีบ</span>
+
+        <a routerLink="/harvesting" routerLinkActive="active" class="nav-item" title="แผนการเก็บเกี่ยวและติดตามเข้าหีบ">
+          <span class="nav-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-svg">
+              <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
+              <line x1="16" x2="16" y1="2" y2="6"/>
+              <line x1="8" x2="8" y1="2" y2="6"/>
+              <line x1="3" x2="21" y1="10" y2="10"/>
+              <path d="m9 16 2 2 4-4"/>
+            </svg>
+          </span>
+          <span class="nav-label">แผนการเก็บเกี่ยว</span>
         </a>
-        <a *ngIf="currentUser?.role !== 'FARMER'" routerLink="/reports" routerLinkActive="active" class="nav-item" title="Reports">
-          <span class="icon">📈</span>
-          <span>Reports</span>
+
+        <a *ngIf="currentUser()?.role !== 'FARMER'" routerLink="/reports" routerLinkActive="active" class="nav-item" title="รายงานสรุปสำหรับผู้บริหาร">
+          <span class="nav-icon-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-svg">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </span>
+          <span class="nav-label">รายงานสรุปผู้บริหาร</span>
         </a>
       </div>
     </nav>
+
+    <!-- Sidebar Bottom: Settings & User Profile -->
     <div class="sidebar-bottom">
-      <a routerLink="/settings" routerLinkActive="active" class="nav-item" title="Settings / Users">
-        <span class="icon">⚙️</span>
-        <span>Settings / Users</span>
+      <a routerLink="/settings" routerLinkActive="active" class="nav-item" title="ตั้งค่าระบบ & ผู้ใช้งาน">
+        <span class="nav-icon-wrapper">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-svg">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </span>
+        <span class="nav-label">ตั้งค่าระบบ</span>
       </a>
-      <a routerLink="/login" class="nav-item logout-btn" (click)="logout()" title="Logout">
-        <span class="icon">🚪</span>
-        <span>Logout</span>
-      </a>
+
+      <button class="nav-item logout-btn" (click)="logout()" title="ออกจากระบบ">
+        <span class="nav-icon-wrapper">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="nav-svg logout-svg">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" x2="9" y1="12" y2="12"/>
+          </svg>
+        </span>
+        <span class="nav-label">ออกจากระบบ</span>
+      </button>
     </div>
   </aside>
 
-  <!-- Main Content -->
-  <main class="main-content">
-    <!-- Header -->
+  <!-- Main Content Stage -->
+  <main class="main-content" [class.sidebar-pinned]="isSidebarPinned()">
+    <!-- Top Modern Application Header -->
     <header class="top-header glass-panel">
-      <button class="hamburger-btn" (click)="toggleSidebar()" aria-label="Toggle menu">
-        <span></span><span></span><span></span>
-      </button>
-      <div class="header-search">
-        <span class="search-icon">🔍</span>
-        <input type="text" placeholder="Search data...">
-      </div>
-      <div class="header-actions">
-        <div class="profile-info">
-          <span class="name">{{ currentUser?.fullName || 'Guest' }}</span>
-          <span class="role">{{ currentUser?.roleName || '-' }}</span>
+      <!-- Left: Mobile Hamburger & Breadcrumb -->
+      <div class="header-left">
+        <button class="hamburger-btn" (click)="toggleSidebar()" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hamburger-svg">
+            <line x1="4" x2="20" y1="12" y2="12"/>
+            <line x1="4" x2="20" y1="6" y2="6"/>
+            <line x1="4" x2="20" y1="18" y2="18"/>
+          </svg>
+        </button>
+
+        <div class="breadcrumb-container">
+          <span class="breadcrumb-section">{{ pageMeta().section }}</span>
+          <span class="breadcrumb-sep">/</span>
+          <h1 class="breadcrumb-title">{{ pageMeta().title }}</h1>
         </div>
-        <div class="avatar">{{ (currentUser?.fullName || '?').charAt(0) }}</div>
+      </div>
+
+      <!-- Center: Global Quick Search with Enter Action -->
+      <div class="header-center">
+        <div class="header-search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-svg">
+            <circle cx="11" cy="11" r="8"/>
+            <path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input
+            type="text"
+            [(ngModel)]="globalSearchTerm"
+            (keyup.enter)="onGlobalSearch()"
+            placeholder="ค้นหาโควตา, แปลง, เกษตรกร... (กด Enter เพื่อค้นหา)"
+          />
+          <span class="search-shortcut-hint" *ngIf="!globalSearchTerm()">Enter ↵</span>
+        </div>
+      </div>
+
+      <!-- Right: Active Season Badge & User Profile -->
+      <div class="header-right">
+        <!-- Live Season Tag -->
+        <div class="season-badge">
+          <span class="live-dot"></span>
+          <span class="season-text">ฤดูหีบ 2568/2569</span>
+        </div>
+
+        <!-- User Role Profile Pill -->
+        <div class="user-profile-pill">
+          <div class="user-avatar-circle">
+            {{ (currentUser()?.fullName || 'B').charAt(0) }}
+          </div>
+          <div class="user-details">
+            <span class="user-fullname">{{ currentUser()?.fullName || 'เจ้าหน้าที่โรงงาน' }}</span>
+            <span class="user-role-badge" [class.admin]="currentUser()?.role === 'ADMIN'" [class.manager]="currentUser()?.role === 'MANAGER'">
+              {{ currentUser()?.roleName || currentUser()?.role || 'Staff' }}
+            </span>
+          </div>
+        </div>
       </div>
     </header>
 
-    <!-- Content Area (Interactive) -->
+    <!-- Main Dynamic Route Viewport -->
     <div class="content-area">
       <router-outlet></router-outlet>
     </div>

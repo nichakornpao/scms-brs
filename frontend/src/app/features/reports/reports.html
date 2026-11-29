@@ -3,8 +3,8 @@
     <div class="title-area">
       <div class="icon-box">📊</div>
       <div>
-        <h1 class="gradient-text">รายงาน</h1>
-        <p>รายงานข้อมูลจริงจากระบบ: ผลตรวจดิน/ความเหมาะสม, เกษตรกร, และผลผลิตตามโซน</p>
+        <h1 class="gradient-text">รายงานสรุปสำหรับผู้บริหารโรงงาน</h1>
+        <p>รายงานข้อมูลจริงจากฐานข้อมูล: ผลประเมินความเหมาะสมดิน, ทะเบียนเกษตรกร, ผลผลิตตามโซน และสรุปเงินส่งเสริม</p>
       </div>
     </div>
   </div>
@@ -13,7 +13,7 @@
     <button class="tab-btn" [class.active]="activeTab() === 'soil'" (click)="setTab('soil')">ผลตรวจดิน / Suitability</button>
     <button class="tab-btn" [class.active]="activeTab() === 'farmers'" (click)="setTab('farmers')">เกษตรกร (พื้นที่สูงสุด)</button>
     <button class="tab-btn" [class.active]="activeTab() === 'yield'" (click)="setTab('yield')">ผลผลิตตามโซน</button>
-    <button class="tab-btn highlight-tab" [class.active]="activeTab() === 'esg'" (click)="setTab('esg')">🍃 ศูนย์วิจัย & อ้อยคาร์บอนต่ำ (ESG)</button>
+    <button class="tab-btn" [class.active]="activeTab() === 'financials'" (click)="setTab('financials')">💰 เงินส่งเสริม & ต้นทุนตามโซน</button>
   </div>
 
   <div class="loading-state" *ngIf="isLoading()">
@@ -26,86 +26,85 @@
     <button class="btn-outline" (click)="fetchReportsData()">ลองอีกครั้ง</button>
   </div>
 
+  <!-- Tab 1: Soil Suitability Assessments -->
   <ng-container *ngIf="!isLoading() && !error() && activeTab() === 'soil'">
-  <div class="stats-grid">
-    <div class="stat-card glass-panel s1">
-      <div class="s-icon">🌟</div>
-      <div class="s-info">
-        <h3>ชั้นความเหมาะสม S1</h3>
-        <div class="s-val">{{ stats().s1 }} <span>แปลง</span></div>
+    <div class="stats-grid">
+      <div class="stat-card glass-panel s1">
+        <div class="s-icon">🌟</div>
+        <div class="s-info">
+          <h3>ชั้นความเหมาะสม S1</h3>
+          <div class="s-val">{{ stats().s1 }} <span>แปลง</span></div>
+        </div>
       </div>
-    </div>
-    <div class="stat-card glass-panel s2">
-      <div class="s-icon">👍</div>
-      <div class="s-info">
-        <h3>ชั้นความเหมาะสม S2</h3>
-        <div class="s-val">{{ stats().s2 }} <span>แปลง</span></div>
+      <div class="stat-card glass-panel s2">
+        <div class="s-icon">👍</div>
+        <div class="s-info">
+          <h3>ชั้นความเหมาะสม S2</h3>
+          <div class="s-val">{{ stats().s2 }} <span>แปลง</span></div>
+        </div>
       </div>
-    </div>
-    <div class="stat-card glass-panel s3">
-      <div class="s-icon">⚠️</div>
-      <div class="s-info">
-        <h3>ชั้นความเหมาะสม S3</h3>
-        <div class="s-val">{{ stats().s3 }} <span>แปลง</span></div>
+      <div class="stat-card glass-panel s3">
+        <div class="s-icon">⚠️</div>
+        <div class="s-info">
+          <h3>ชั้นความเหมาะสม S3</h3>
+          <div class="s-val">{{ stats().s3 }} <span>แปลง</span></div>
+        </div>
       </div>
-    </div>
-    <div class="stat-card glass-panel n">
-      <div class="s-icon">❌</div>
-      <div class="s-info">
-        <h3>ไม่เหมาะสม (N)</h3>
-        <div class="s-val">{{ stats().n }} <span>แปลง</span></div>
+      <div class="stat-card glass-panel n">
+        <div class="s-icon">❌</div>
+        <div class="s-info">
+          <h3>ไม่เหมาะสม (N)</h3>
+          <div class="s-val">{{ stats().n }} <span>แปลง</span></div>
+        </div>
       </div>
-    </div>
-  </div>
-
-  <div class="report-card glass-panel">
-    <div class="toolbar">
-      <div class="search-box">
-        <span class="icon">🔍</span>
-        <input type="text" [(ngModel)]="searchTerm" (input)="filterData()" placeholder="ค้นหารหัสแปลง, เกษตรกร, หรือระดับ S1-N...">
-      </div>
-      <button class="btn-glow" (click)="fetchReportsData()">🔄 โหลดข้อมูลใหม่</button>
     </div>
 
-    <div class="table-responsive">
-      <table class="modern-table">
-        <thead>
-          <tr>
-            <th>วันที่ประเมิน</th>
-            <th>รหัสเกษตรกร/แปลง</th>
-            <th>ค่า pH</th>
-            <th>OM / P / K</th>
-            <th>ผลผลิตคาดการณ์</th>
-            <th>ระดับความเหมาะสม</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let a of filteredAssessments()" class="table-row clickable" (click)="viewPlot(a.plot_id)">
-            <td class="date-col">{{ a.created_at | date:'shortDate' }}<br><span class="time">{{ a.created_at | date:'shortTime' }}</span></td>
-            <td>Farmer ID: {{ a.farmer_id }}<br>Plot ID: {{ a.plot_id }}</td>
-            <td class="ph-val">{{ a.ph_value != null ? (a.ph_value | number:'1.1-2') : '-' }}</td>
-            <td class="chem-val">{{ a.organic_matter ?? '-' }}% / {{ a.phosphorus ?? '-' }} / {{ a.potassium ?? '-' }}</td>
-            <td class="yield-val">{{ a.predicted_yield != null ? (a.predicted_yield | number:'1.0-2') + ' ตัน/ไร่' : 'ยังไม่ประเมิน' }}</td>
-            <td>
-              <span class="class-badge" [ngClass]="'c-' + a.suitability_class">{{ a.suitability_class }}</span>
-            </td>
-          </tr>
-          <tr *ngIf="filteredAssessments().length === 0">
-            <td colspan="6" class="no-data">ไม่พบข้อมูลประวัติการประเมินดิน (ข้อมูลจริงจากฐานข้อมูลยังมีน้อยมาก ไม่ใช่ข้อผิดพลาด)</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <div class="report-card glass-panel">
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="icon">🔍</span>
+          <input type="text" [(ngModel)]="searchTerm" (input)="filterData()" placeholder="ค้นหารหัสแปลง, เกษตรกร, หรือระดับ S1-N...">
+        </div>
+        <button class="btn-glow" (click)="fetchReportsData()">🔄 โหลดข้อมูลใหม่</button>
+      </div>
 
-    <div class="pagination" *ngIf="filteredAssessments().length > 0">
-      <span>แสดง {{ filteredAssessments().length }} จาก {{ stats().total }} รายการล่าสุด</span>
+      <div class="table-responsive">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th>วันที่ประเมิน</th>
+              <th>รหัสเกษตรกร/แปลง</th>
+              <th>ค่า pH</th>
+              <th>OM / P / K</th>
+              <th>ผลผลิตคาดการณ์</th>
+              <th>ระดับความเหมาะสม</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let a of filteredAssessments()" class="table-row clickable" (click)="viewPlot(a.plot_id)">
+              <td class="date-col">{{ a.created_at | date:'shortDate' }}<br><span class="time">{{ a.created_at | date:'shortTime' }}</span></td>
+              <td>Farmer ID: {{ a.farmer_id }}<br>Plot ID: {{ a.plot_id }}</td>
+              <td class="ph-val">{{ a.ph_value != null ? (a.ph_value | number:'1.1-2') : '-' }}</td>
+              <td class="chem-val">{{ a.organic_matter ?? '-' }}% / {{ a.phosphorus ?? '-' }} / {{ a.potassium ?? '-' }}</td>
+              <td class="yield-val">{{ a.predicted_yield != null ? (a.predicted_yield | number:'1.0-2') + ' ตัน/ไร่' : 'ไม่มีประวัติผลผลิต' }}</td>
+              <td>
+                <span class="class-badge" [ngClass]="'c-' + a.suitability_class">{{ a.suitability_class }}</span>
+              </td>
+            </tr>
+            <tr *ngIf="filteredAssessments().length === 0">
+              <td colspan="6" class="no-data">ไม่พบข้อมูลประวัติการประเมินดิน</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination" *ngIf="filteredAssessments().length > 0">
+        <span>แสดง {{ filteredAssessments().length }} จาก {{ stats().total }} รายการล่าสุด</span>
+      </div>
     </div>
-  </div>
   </ng-container>
 
-  <!-- Farmers report: reuses the existing GET /api/reports/farmers endpoint
-       (top 100 farmers by total area) which was already built but never
-       wired into any page. -->
+  <!-- Tab 2: Farmers Top 100 by Area -->
   <ng-container *ngIf="!isLoading() && !error() && activeTab() === 'farmers'">
     <div class="report-card glass-panel">
       <div class="table-responsive">
@@ -139,7 +138,7 @@
     </div>
   </ng-container>
 
-  <!-- Yield report -->
+  <!-- Tab 3: Yield by Zone -->
   <ng-container *ngIf="!isLoading() && !error() && activeTab() === 'yield'">
     <div class="report-card glass-panel">
       <div class="table-responsive">
@@ -168,297 +167,65 @@
     </div>
   </ng-container>
 
-  <!-- ESG & R&D Carbon Hub -->
-  <ng-container *ngIf="!isLoading() && !error() && activeTab() === 'esg'">
-    <!-- Top ESG Metrics -->
-    <div class="stats-grid esg-stats">
-      <div class="stat-card glass-panel esg-carbon">
-        <div class="s-icon">🌿</div>
+  <!-- Tab 4: Real Financial & Subsidy Summary by Zone -->
+  <ng-container *ngIf="!isLoading() && !error() && activeTab() === 'financials'">
+    <div class="stats-grid">
+      <div class="stat-card glass-panel s1">
+        <div class="s-icon">📋</div>
         <div class="s-info">
-          <h3>กักเก็บคาร์บอนในดินสะสม (SOC)</h3>
-          <div class="s-val">{{ (esgData()?.summary?.totalSocSequestration | number) || '589,200' }} <span>tCO₂e</span></div>
-          <div class="s-sub">เป้าหมาย T-VER กักเก็บอินทรีย์คาร์บอน</div>
+          <h3>แปลงที่มีข้อมูลการเงิน</h3>
+          <div class="s-val">{{ financialTotals().plots | number }} <span>แปลง</span></div>
         </div>
       </div>
-
-      <div class="stat-card glass-panel esg-credit">
-        <div class="s-icon">💎</div>
+      <div class="stat-card glass-panel s2">
+        <div class="s-icon">💰</div>
         <div class="s-info">
-          <h3>มูลค่า Carbon Credit คาดการณ์</h3>
-          <div class="s-val">฿{{ (esgData()?.summary?.totalCarbonCreditValueThb | number) || '206,220,000' }}</div>
-          <div class="s-sub">คำนวณมาตรฐาน T-VER ~350 บาท/tCO₂e</div>
+          <h3>เงินส่งเสริมที่อนุมัติรวม</h3>
+          <div class="s-val">฿{{ financialTotals().subsidy | number:'1.0-0' }}</div>
         </div>
       </div>
-
-      <div class="stat-card glass-panel esg-fresh">
-        <div class="s-icon">🚜</div>
+      <div class="stat-card glass-panel s3">
+        <div class="s-icon">🏠</div>
         <div class="s-info">
-          <h3>สัดส่วนแปลงตัดอ้อยสดรักษ์โลก</h3>
-          <div class="s-val">{{ esgData()?.summary?.freshCaneRatioPct || 96.8 }}%</div>
-          <div class="s-sub">Zero Burning อ้อยสด 100% ลด PM 2.5</div>
+          <h3>เงินค่าเช่าที่อนุมัติรวม</h3>
+          <div class="s-val">฿{{ financialTotals().rent | number:'1.0-0' }}</div>
         </div>
       </div>
-
-      <div class="stat-card glass-panel esg-bonus">
-        <div class="s-icon">🎁</div>
+      <div class="stat-card glass-panel n">
+        <div class="s-icon">🧪</div>
         <div class="s-info">
-          <h3>เงินโบนัสอ้อยสดตัดสะอาดสะสม</h3>
-          <div class="s-val">฿{{ (esgData()?.summary?.totalFreshCaneBonusThb | number) || '383,400,000' }}</div>
-          <div class="s-sub">จัดสรรให้เกษตรกร +120 บาท/ตัน</div>
+          <h3>ต้นทุนปัจจัยการผลิตรวม</h3>
+          <div class="s-val">฿{{ financialTotals().inputCost | number:'1.0-0' }}</div>
         </div>
       </div>
     </div>
 
-    <!-- R&D Cane Variety Distribution Banner -->
-    <div class="variety-banner glass-panel">
-      <div class="banner-header">
-        <div class="badge-tag">🧬 สถาบันวิจัยและพัฒนาพันธุ์อ้อย บุรีรัมย์ (BRS Cane R&D Center)</div>
-        <h2>สถิติการกระจายพันธุ์อ้อยวิจัยและการตอบสนองต่อชุดดินบุรีรัมย์</h2>
-        <p>การวิจัยและคัดเลือกสายพันธุ์อ้อยที่เหมาะสมกับสภาพชุดดินทรายและทนแล้งในเขตพื้นที่ส่งเสริมโรงงานน้ำตาลบุรีรัมย์</p>
-      </div>
-      <div class="variety-cards-grid">
-        <div *ngFor="let v of esgData()?.varietyDistribution" class="variety-item-card">
-          <div class="v-head">
-            <span class="v-code">{{ v.variety }}</span>
-            <span class="v-pct">{{ v.pct }}%</span>
-          </div>
-          <div class="v-name">{{ v.name }}</div>
-          <div class="v-stats">
-            <div><span>จำนวนแปลง:</span> <strong>{{ v.count | number }} แปลง</strong></div>
-            <div><span>ความหวานเฉลี่ย:</span> <strong class="text-sweet">{{ v.avgCcs }} CCS</strong></div>
-          </div>
-          <div class="v-bar">
-            <div class="v-bar-fill" [style.width.%]="v.pct"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Certified Plots Table -->
     <div class="report-card glass-panel">
-      <div class="toolbar">
-        <div class="search-box">
-          <span class="icon">🔍</span>
-          <input type="text" [(ngModel)]="esgSearchTerm" (input)="filterEsgPlots()" placeholder="ค้นหารหัสใบรับรอง, เกษตรกร, รหัสแปลง, หรือสายพันธุ์...">
-        </div>
-        <div class="toolbar-info">
-          <span class="certified-tag">🛡️ แปลงผ่านเกณฑ์ Green Cane: {{ esgData()?.plots?.length || 0 }} แปลง</span>
-        </div>
-      </div>
-
       <div class="table-responsive">
         <table class="modern-table">
           <thead>
             <tr>
-              <th>เลขที่ใบรับรอง</th>
-              <th>เกษตรกร / โควตา</th>
-              <th>แปลง / โซน</th>
-              <th>พันธุ์อ้อยวิจัย</th>
-              <th>ชุดดินบุรีรัมย์</th>
-              <th>การกักเก็บคาร์บอน</th>
-              <th>โบนัสตัดสด (+120บ.)</th>
-              <th>สถานะมาตรฐาน</th>
-              <th class="text-center">เอกสารรับรอง</th>
+              <th>โซน</th>
+              <th>จำนวนแปลง</th>
+              <th>เงินส่งเสริมที่อนุมัติ (บาท)</th>
+              <th>เงินค่าเช่าที่อนุมัติ (บาท)</th>
+              <th>ต้นทุนปุ๋ย/ยา/อุปกรณ์ (บาท)</th>
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let p of filteredEsgPlots()" class="table-row">
-              <td><span class="cert-code">{{ p.cert_no }}</span></td>
-              <td>
-                <strong>{{ p.full_name }}</strong><br>
-                <span class="sub-text">โควตา: {{ p.quota_code }}</span>
-              </td>
-              <td>
-                <span class="plot-tag">{{ p.plot_code }}</span> ({{ p.area_rai }} ไร่)<br>
-                <span class="sub-text">{{ p.sub_district }}, {{ p.district }}</span>
-              </td>
-              <td><span class="variety-badge">{{ p.variety }}</span></td>
-              <td><span class="soil-badge">{{ p.soil_series }}</span></td>
-              <td>
-                <strong class="text-green">{{ p.total_soc_ton | number:'1.1-2' }} tCO₂e</strong><br>
-                <span class="sub-text">({{ p.soc_per_rai }} t/ไร่)</span>
-              </td>
-              <td><strong class="text-amber">฿{{ p.fresh_cane_bonus_thb | number }}</strong></td>
-              <td>
-                <span class="status-pill certified">✔ {{ p.cert_status }}</span>
-              </td>
-              <td class="text-center">
-                <button class="btn-cert" (click)="openCertificate(p.plot_id)">
-                  📜 ใบรับรอง ESG
-                </button>
-              </td>
+            <tr *ngFor="let row of financialByZone()" class="table-row">
+              <td><span class="badge-zone">{{ row.zone_code }}</span></td>
+              <td>{{ row.plot_count | number }} แปลง</td>
+              <td>฿{{ row.total_subsidy | number:'1.0-2' }}</td>
+              <td>฿{{ row.total_rent | number:'1.0-2' }}</td>
+              <td>฿{{ row.total_input_cost | number:'1.0-2' }}</td>
             </tr>
-            <tr *ngIf="filteredEsgPlots().length === 0">
-              <td colspan="9" class="no-data">ไม่พบข้อมูลแปลงอ้อยตามเงื่อนไขที่ค้นหา</td>
+            <tr *ngIf="financialByZone().length === 0">
+              <td colspan="5" class="no-data">ไม่พบข้อมูลทางการเงินในฐานข้อมูล</td>
             </tr>
           </tbody>
         </table>
       </div>
     </div>
   </ng-container>
-
-  <!-- Certificate Modal -->
-  <div class="cert-modal-backdrop" *ngIf="selectedCertificate()" (click)="closeCertificate()">
-    <div class="cert-modal-dialog" (click)="$event.stopPropagation()">
-      <div class="modal-actions-bar">
-        <button class="btn-print" (click)="printCertificate()">🖨️ สั่งพิมพ์ใบรับรอง (Print / PDF)</button>
-        <button class="btn-close" (click)="closeCertificate()">✕ ปิด</button>
-      </div>
-
-      <!-- Printable Certificate Paper -->
-      <div class="certificate-paper" id="printable-cert">
-        <div class="cert-border-outer">
-          <div class="cert-border-inner">
-            <!-- Header -->
-            <div class="cert-header">
-              <div class="org-badge">
-                <div class="seal-icon">🏛️</div>
-                <div class="org-texts">
-                  <div class="org-th">บริษัท บุรีรัมย์วิจัยและพัฒนาอ้อย จำกัด</div>
-                  <div class="org-en">BURIRAM SUGARCANE RESEARCH AND DEVELOPMENT CO., LTD.</div>
-                  <div class="org-group">ในเครือกลุ่มบริษัท น้ำตาลบุรีรัมย์ จำกัด (มหาชน) — BRS Group</div>
-                </div>
-              </div>
-              <div class="cert-number-box">
-                <div class="cert-label">ใบรับรองเลขที่ / CERTIFICATE NO.</div>
-                <div class="cert-num">{{ selectedCertificate()?.cert_no }}</div>
-                <div class="cert-date">วันที่ออก: {{ selectedCertificate()?.issue_date }}</div>
-              </div>
-            </div>
-
-            <!-- Title -->
-            <div class="cert-title-block">
-              <div class="garland">🍃 🌾 🍃</div>
-              <h1 class="cert-main-title">ใบรับรองแปลงอ้อยคาร์บอนต่ำและตัดอ้อยสดรักษ์โลก</h1>
-              <div class="cert-sub-title">GREEN CANE & SOIL CARBON SEQUESTRATION CERTIFICATE</div>
-              <p class="cert-preamble">
-                เอกสารนี้ให้ไว้เพื่อแสดงว่าแปลงปลูกอ้อยที่ระบุด้านล่าง ได้ผ่านเกณฑ์การประเมินการบริหารจัดการดินเพื่อกักเก็บคาร์บอน (Soil Organic Carbon)
-                และการตัดอ้อยสด 100% ปลอดการเผา (Zero Burning) ตามมาตรฐานเกษตรกรรมยั่งยืน BCG Model
-              </p>
-            </div>
-
-            <!-- Recipient & Plot Info -->
-            <div class="cert-details-grid">
-              <div class="detail-col">
-                <div class="field-item">
-                  <span class="f-label">ชื่อเกษตรกรชาวไร่อ้อย:</span>
-                  <span class="f-val highlight">{{ selectedCertificate()?.farmer?.full_name }}</span>
-                </div>
-                <div class="field-item">
-                  <span class="f-label">รหัสโควตา (Quota ID):</span>
-                  <span class="f-val">{{ selectedCertificate()?.farmer?.quota_code }}</span>
-                </div>
-                <div class="field-item">
-                  <span class="f-label">เขตส่งเสริม / โซน:</span>
-                  <span class="f-val">{{ selectedCertificate()?.farmer?.zone_code }}</span>
-                </div>
-                <div class="field-item">
-                  <span class="f-label">เบอร์ติดต่อ:</span>
-                  <span class="f-val">{{ selectedCertificate()?.farmer?.mobile_phone }}</span>
-                </div>
-              </div>
-
-              <div class="detail-col">
-                <div class="field-item">
-                  <span class="f-label">รหัสแปลง (Plot Code):</span>
-                  <span class="f-val highlight">{{ selectedCertificate()?.plot?.plot_code }}</span>
-                </div>
-                <div class="field-item">
-                  <span class="f-label">ขนาดพื้นที่แปลง:</span>
-                  <span class="f-val">{{ selectedCertificate()?.plot?.area_rai }} ไร่</span>
-                </div>
-                <div class="field-item">
-                  <span class="f-label">ที่ตั้งแปลง:</span>
-                  <span class="f-val">ต.{{ selectedCertificate()?.plot?.sub_district }} อ.{{ selectedCertificate()?.plot?.district }} จ.{{ selectedCertificate()?.plot?.province }}</span>
-                </div>
-                <div class="field-item">
-                  <span class="f-label">พันธุ์อ้อยวิจัย:</span>
-                  <span class="f-val bold-green">{{ selectedCertificate()?.plot?.cane_variety }}</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Performance Metrics Box -->
-            <div class="metrics-box">
-              <div class="metric-cell">
-                <div class="m-icon">🌱</div>
-                <div class="m-title">กักเก็บคาร์บอนในดิน (SOC)</div>
-                <div class="m-value">{{ selectedCertificate()?.esg_metrics?.total_soc_ton }} ตัน CO₂e</div>
-                <div class="m-rate">{{ selectedCertificate()?.esg_metrics?.soc_per_rai }} tCO₂e/ไร่</div>
-              </div>
-
-              <div class="metric-cell">
-                <div class="m-icon">🚜</div>
-                <div class="m-title">ตัดอ้อยสดปลอดการเผา</div>
-                <div class="m-value">100% Zero Burning</div>
-                <div class="m-rate">ลด PM 2.5 ได้ 100% เต็ม</div>
-              </div>
-
-              <div class="metric-cell">
-                <div class="m-icon">💎</div>
-                <div class="m-title">มูลค่า Carbon Credit</div>
-                <div class="m-value">฿{{ selectedCertificate()?.esg_metrics?.tver_valuation_thb | number }}</div>
-                <div class="m-rate">มาตรฐาน T-VER อบก.</div>
-              </div>
-
-              <div class="metric-cell">
-                <div class="m-icon">🎁</div>
-                <div class="m-title">เงินโบนัสอ้อยสดตัดสะอาด</div>
-                <div class="m-value">฿{{ selectedCertificate()?.esg_metrics?.fresh_cane_bonus_thb | number }}</div>
-                <div class="m-rate">+120 บาท/ตันอ้อย</div>
-              </div>
-            </div>
-
-            <!-- Soil & Standard Notes -->
-            <div class="standards-banner">
-              <div class="std-item">
-                <strong>ชุดดิน:</strong> {{ selectedCertificate()?.soil?.soil_series }}
-              </div>
-              <div class="std-item">
-                <strong>อินทรียวัตถุ (OM):</strong> {{ selectedCertificate()?.soil?.organic_matter_pct }}%
-              </div>
-              <div class="std-item">
-                <strong>ความเป็นกรด-ด่าง (pH):</strong> {{ selectedCertificate()?.soil?.ph }}
-              </div>
-              <div class="std-item">
-                <strong>มาตรฐานรองรับ:</strong> {{ selectedCertificate()?.esg_metrics?.carbon_standard }}
-              </div>
-            </div>
-
-            <!-- Signatures Section -->
-            <div class="signatures-area">
-              <div class="sig-col seal-col">
-                <div class="gold-seal">
-                  <div class="seal-inner">
-                    <span>BURIRAM SUGAR</span>
-                    <span class="seal-star">★ ★ ★</span>
-                    <span class="seal-text">R&D CERTIFIED</span>
-                    <span class="seal-year">2026</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="sig-col qr-col">
-                <div class="qr-placeholder">
-                  <div class="qr-pattern"></div>
-                  <span>SCAN TO VERIFY</span>
-                </div>
-                <div class="verify-note">ตรวจสอบสถานะใบรับรองออนไลน์<br>scms.buriramsugar.com/verify</div>
-              </div>
-
-              <div class="sig-col sign-col">
-                <div class="signature-line">
-                  <div class="signature-script">Sukhum Suwannarat</div>
-                </div>
-                <div class="sign-name">{{ selectedCertificate()?.issuer?.signatory }}</div>
-                <div class="sign-title">{{ selectedCertificate()?.issuer?.signatory_title }}</div>
-                <div class="sign-org">{{ selectedCertificate()?.issuer?.company }}</div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
 </div>

@@ -111,6 +111,11 @@ export interface FarmerWizardPlot {
   PlotStatus: string | null;
   AreaRai: number | null;
   DistanceFromFactoryKm: number | null;
+  Subdistrict?: string | null;
+  District?: string | null;
+  Province?: string | null;
+  Latitude?: number | null;
+  Longitude?: number | null;
   SeasonYear: string | null;
   PlantingDate: string | null;
   CaneAgeDays: number | null;
@@ -213,6 +218,7 @@ export interface HarvestScheduleItem {
   area_rai: number;
   estimated_yield: number;
   cut_group: string | null;
+  planting_date: string | null;
   full_name: string;
   quota_code: string;
   zone_code: string;
@@ -221,19 +227,21 @@ export interface HarvestScheduleItem {
   start_cutting_date: string | null;
   finish_cutting_date: string | null;
   actual_tons: number | null;
+  ccs_value: number | null;
+  fresh_cane_tons: number | null;
+  burnt_cane_tons: number | null;
   status: 'Pending' | 'In Progress' | 'Completed';
-  predicted_ccs?: number;
-  ccs_status?: string;
-  optimal_window?: string;
-  dispatch_priority?: 'เร่งด่วน' | 'ปกติ' | 'รอระยะ';
 }
 
 export interface HarvestSummary {
-  peakPlotsCount: number;
-  avgPredictedCcs: number;
-  optimalTonsReady: number;
-  freshCaneRatioPct: number;
   totalScheduledPlots: number;
+  completedPlots: number;
+  inProgressPlots: number;
+  pendingPlots: number;
+  totalTargetTons: number;
+  totalActualTons: number;
+  avgCcs: number | null;
+  freshCaneRatioPct: number | null;
 }
 
 export interface HarvestScheduleResponse {
@@ -267,90 +275,12 @@ export interface SoilAssessmentReportItem {
   created_at: string;
 }
 
-export interface EsgReportSummary {
-  totalPlots: number;
-  certifiedPlots: number;
-  freshCaneRatioPct: number;
-  totalSocSequestration: number;
-  totalCarbonCreditValueThb: number;
-  totalFreshCaneBonusThb: number;
-  carbonStandard: string;
-}
-
-export interface VarietyDistributionItem {
-  variety: string;
-  name: string;
-  count: number;
-  pct: number;
-  avgCcs: number;
-}
-
-export interface EsgPlotReportItem {
-  plot_id: number;
-  plot_code: string;
-  quota_code: string;
-  full_name: string;
+export interface FinancialZoneReportItem {
   zone_code: string;
-  sub_district: string;
-  district: string;
-  province: string;
-  area_rai: number;
-  variety: string;
-  soil_series: string;
-  soc_per_rai: number;
-  total_soc_ton: number;
-  tver_valuation_thb: number;
-  fresh_cane_bonus_thb: number;
-  cert_status: 'CERTIFIED' | 'IN_VERIFICATION';
-  cert_no: string;
-}
-
-export interface EsgReportResponse {
-  summary: EsgReportSummary;
-  varietyDistribution: VarietyDistributionItem[];
-  plots: EsgPlotReportItem[];
-}
-
-export interface GreenCaneCertificate {
-  cert_no: string;
-  issue_date: string;
-  farmer: {
-    full_name: string;
-    quota_code: string;
-    zone_code: string;
-    mobile_phone: string;
-  };
-  plot: {
-    plot_id: number;
-    plot_code: string;
-    sub_district: string;
-    district: string;
-    province: string;
-    area_rai: number;
-    cane_variety: string;
-  };
-  soil: {
-    soil_series: string;
-    ph: number;
-    organic_matter_pct: number;
-    texture: string;
-  };
-  esg_metrics: {
-    soc_per_rai: number;
-    total_soc_ton: number;
-    tver_valuation_thb: number;
-    fresh_cane_bonus_thb: number;
-    pm25_reduction_pct: number;
-    carbon_standard: string;
-    verification_status: string;
-  };
-  issuer: {
-    company: string;
-    parent_group: string;
-    department: string;
-    signatory: string;
-    signatory_title: string;
-  };
+  plot_count: number;
+  total_subsidy: number;
+  total_rent: number;
+  total_input_cost: number;
 }
 
 // ── Suitability / Recommendation ──────────────────────────────────────
@@ -403,20 +333,22 @@ export interface EsgCarbonResult {
 
 export interface RecommendationCalculateResult {
   assessment_id: number | null;
+  area_rai?: number;
   suitability_score: number | null;
   suitability_class: 'S1' | 'S2' | 'S3' | 'N';
   verdict: { plantable: boolean | 'conditional'; headline: string; detail: string };
   limiting_factors: string[];
   total_cost: number;
+  total_plot_cost?: number;
   improvement_steps: ImprovementStep[];
   recommendations: RecommendationItem[];
   recommended_varieties?: RecommendedVariety[];
-  esg_carbon?: EsgCarbonResult;
   insufficientData: boolean;
   reason?: string;
   predicted_yield?: number | null;
   predicted_tons?: number | null;
   predicted_revenue?: number;
+  total_predicted_revenue?: number;
   net_profit?: number;
   roi_pct?: number;
   break_even_yield?: number;

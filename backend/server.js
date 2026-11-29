@@ -43,7 +43,7 @@ app.use(cors({
     callback(null, false);
   },
 }));
-app.use(express.json());
+app.use(express.json({ limit: '50mb' }));
 
 // Route registration — one router per domain (Phase 4 refactor). Every URL
 // below is either an existing endpoint kept exactly as-is (SQL rewritten
@@ -64,6 +64,7 @@ app.use('/api', require('./routes/dashboard'));
 app.use('/api', require('./routes/reports'));
 app.use('/api', require('./routes/auth'));
 app.use('/api', require('./routes/users'));
+app.use('/api', require('./routes/import'));
 
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 

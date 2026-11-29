@@ -3,9 +3,26 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { DashboardService } from '../../services/api/dashboard.service';
+import { FilterBridgeService, PlotFilterCriteria } from '../../core/services/filter-bridge.service';
 import {
-  ZoneYield, ProblemsSummary, YieldTrendPoint, DashboardFilters, SuitabilityCounts,
+  ZoneYield,
+  ProblemsSummary,
+  YieldTrendPoint,
+  DashboardFilters,
+  SuitabilityCounts,
 } from '../../models/api.models';
+
+export interface UrgentMissionItem {
+  id: string;
+  category: string;
+  title: string;
+  count: number;
+  unit: string;
+  description: string;
+  urgencyLevel: 'warning' | 'urgent' | 'critical';
+  actionLabel: string;
+  action: () => void;
+}
 
 @Component({
   selector: 'app-dashboard',
@@ -17,6 +34,7 @@ import {
 export class Dashboard implements OnInit {
   private dashboardService = inject(DashboardService);
   private router = inject(Router);
+  private filterBridge = inject(FilterBridgeService);
 
   totalArea = signal(0);
   totalPlots = signal(0);
@@ -35,8 +53,7 @@ export class Dashboard implements OnInit {
   private filterOptionsRequestToken = 0;
   private problemsRequestToken = 0;
 
-  // Filter selections — all optional, all backed by real distinct values
-  // fetched from /api/dashboard/filters (no invented options).
+  // Filter selections — backed by real distinct values
   filterYear = signal('');
   filterProvince = signal('');
   filterDistrict = signal('');
@@ -46,8 +63,15 @@ export class Dashboard implements OnInit {
   filterSuitability = signal('');
 
   hasActiveFilters = computed(() =>
-    !!(this.filterYear() || this.filterProvince() || this.filterDistrict() ||
-      this.filterSubdistrict() || this.filterZone() || this.filterSection() || this.filterSuitability())
+    !!(
+      this.filterYear() ||
+      this.filterProvince() ||
+      this.filterDistrict() ||
+      this.filterSubdistrict() ||
+      this.filterZone() ||
+      this.filterSection() ||
+      this.filterSuitability()
+    )
   );
 
   suitabilityTotal = computed(() => {
@@ -56,42 +80,123 @@ export class Dashboard implements OnInit {
     return c.S1 + c.S2 + c.S3 + c.N + c.no_assessment;
   });
 
-  // Phase 18: real chart geometry derived from the same signals the KPI
-  // cards/text breakdown already use — no separate fetch, so a chart can
-  // never disagree with the numbers next to it or with SQL. The donut uses
-  // the standard percentage-circle SVG technique (r chosen so the
-  // circumference is exactly 100 units, so `value`% directly becomes the
-  // dasharray length).
+  // Actionable To-Do / Urgent Alert Missions
+  urgentMissions = computed<UrgentMissionItem[]>(() => {
+    const s = this.suitabilityCounts();
+    const p = this.problems();
+    const currentZone = this.filterZone();
+
+    const missions: UrgentMissionItem[] = [];
+
+    // 1. Unassessed Soil Suitability Mission
+    const unassessedCount = s ? s.no_assessment : 0;
+    if (unassessedCount > 0) {
+      missions.push({
+        id: 'suitability-pending',
+        category: 'ตรวจสุขภาพดิน',
+        title: 'แปลงรอตรวจประเมินความเหมาะสมดิน',
+        count: unassessedCount,
+        unit: 'แปลง',
+        description: 'ตรวจวัดค่า pH, OM และวิเคราะห์ชุดดินเพื่อแนะนำสูตรปุ๋ยและเพิ่มผลผลิต',
+        urgencyLevel: 'warning',
+        actionLabel: '📋 ตรวจสอบ & คีย์ผลดิน',
+        action: () => this.drillDownSuitability('UNASSESSED')
+      });
+    }
+
+    // 2. Agricultural Risk & Disease/Pest Alert (real data from problems-summary)
+    const riskCount = p ? (p.plots_at_risk || (p.plots_with_disease + p.plots_with_pest)) : 0;
+    if (riskCount > 0) {
+      missions.push({
+        id: 'pest-disease-alert',
+        category: 'เฝ้าระวังแปลงเสี่ยง',
+        title: 'แปลงที่พบความเสี่ยงโรคพืช/แมลงศัตรูพืช',
+        count: riskCount,
+        unit: 'แปลง',
+        description: 'พบรายงานการระบาดของโรคพืช แมลงศัตรูพืช หรือความเสียหาย ควรเข้าตรวจสอบและควบคุม',
+        urgencyLevel: 'critical',
+        actionLabel: '🛡️ จัดการแปลงเสี่ยงทันที',
+        action: () => this.drillDownRisk('ALL')
+      });
+    }
+
+    // 3. Crop Loss Alert (real data from CROP_LOSSES)
+    const cropLossCount = p ? p.plots_with_crop_loss : 0;
+    if (cropLossCount > 0) {
+      missions.push({
+        id: 'crop-loss-alert',
+        category: 'ติดตามความเสียหาย',
+        title: 'แปลงที่มีบันทึกความเสียหายของพืช',
+        count: cropLossCount,
+        unit: 'แปลง',
+        description: 'ตรวจสอบผลกระทบต่อปริมาณวัตถุดิบและวางแผนการสนับสนุนเกษตรกรในพื้นที่',
+        urgencyLevel: 'urgent',
+        actionLabel: '📉 ดูรายการแปลงเสียหาย',
+        action: () => this.drillDownRisk('DROUGHT')
+      });
+    }
+
+    return missions;
+  });
+
+  // Donut geometry with drill-down metadata
   suitabilityDonut = computed(() => {
     const c = this.suitabilityCounts();
     const total = this.suitabilityTotal();
     if (!c || total === 0) return { segments: [] as any[], total: 0 };
-    const raw = [
-      { label: 'S1', value: c.S1, color: '#1f6d45' },
-      { label: 'S2', value: c.S2, color: '#c9922b' },
-      { label: 'S3', value: c.S3, color: '#dc4444' },
-      { label: 'N', value: c.N, color: '#64748b' },
-      { label: 'ยังไม่ประเมิน', value: c.no_assessment, color: '#cbd5e1' },
-    ].filter((s) => s.value > 0);
+    
+    type SuitKey = 'S1' | 'S2' | 'S3' | 'N' | 'UNASSESSED';
+    interface DonutRawItem {
+      key: SuitKey;
+      label: string;
+      value: number;
+      color: string;
+    }
+
+    const raw: DonutRawItem[] = [
+      { key: 'S1', label: 'S1 (เหมาะสมสูง)', value: c.S1, color: '#1f6d45' },
+      { key: 'S2', label: 'S2 (เหมาะสมปานกลาง)', value: c.S2, color: '#c9922b' },
+      { key: 'S3', label: 'S3 (เหมาะสมเล็กน้อย)', value: c.S3, color: '#dc4444' },
+      { key: 'N', label: 'N (ไม่เหมาะสม)', value: c.N, color: '#64748b' },
+      { key: 'UNASSESSED', label: 'ยังไม่ประเมิน', value: c.no_assessment, color: '#cbd5e1' },
+    ];
+
+    const filtered = raw.filter((s) => s.value > 0);
+
     let cumulative = 0;
-    const segments = raw.map((s) => {
+    const segments = filtered.map((s) => {
       const pct = (s.value / total) * 100;
-      const seg = { ...s, pct, dasharray: `${pct} ${100 - pct}`, dashoffset: 25 - cumulative };
+      const seg = {
+        ...s,
+        pct,
+        dasharray: `${pct} ${100 - pct}`,
+        dashoffset: 25 - cumulative
+      };
       cumulative += pct;
       return seg;
     });
     return { segments, total };
   });
 
+  // Problems chart with drill-down actions
   problemsChart = computed(() => {
     const p = this.problems();
     if (!p || !p.total_plots) return [] as any[];
-    const items = [
-      { label: '🦠 โรคพืช', value: p.plots_with_disease, color: '#c9922b' },
-      { label: '🐛 แมลงศัตรูพืช', value: p.plots_with_pest, color: '#3b82f6' },
-      { label: '📉 ความเสียหายของพืช', value: p.plots_with_crop_loss, color: '#dc4444' },
-      { label: '🧪 มีผลตรวจดิน', value: p.plots_with_soil_test, color: '#1f6d45' },
-      { label: '⚠️ แปลงที่มีความเสี่ยง', value: p.plots_at_risk, color: '#96261f' },
+
+    type RiskKey = 'DISEASE' | 'PEST' | 'LOSS' | 'SOIL' | 'ALL';
+    interface ProblemRawItem {
+      riskKey: RiskKey;
+      label: string;
+      value: number;
+      color: string;
+    }
+
+    const items: ProblemRawItem[] = [
+      { riskKey: 'DISEASE', label: '🦠 โรคพืช (โรคใบขาว/กอ)', value: p.plots_with_disease, color: '#c9922b' },
+      { riskKey: 'PEST', label: '🐛 แมลงศัตรูพืช (หนอนกอ/ด้วง)', value: p.plots_with_pest, color: '#3b82f6' },
+      { riskKey: 'LOSS', label: '📉 ความเสียหายของพืช (แล้ง/น้ำท่วม)', value: p.plots_with_crop_loss, color: '#dc4444' },
+      { riskKey: 'SOIL', label: '🧪 มีผลตรวจดินในระบบ', value: p.plots_with_soil_test, color: '#1f6d45' },
+      { riskKey: 'ALL', label: '⚠️ แปลงที่มีความเสี่ยงรวม', value: p.plots_at_risk, color: '#96261f' },
     ];
     const max = Math.max(...items.map((i) => i.value), 1);
     return items.map((i) => ({
@@ -132,11 +237,6 @@ export class Dashboard implements OnInit {
     };
   }
 
-  // Phase 16/18: district/subdistrict/suitability cascade from the
-  // currently-selected zone/district/subdistrict — never a static,
-  // unfiltered list. Guarded by its own request token (separate from
-  // fetchDashboardData's) since this call can fire independently as the
-  // user changes zone/district/subdistrict before pressing "กรองข้อมูล".
   async fetchFilterOptions() {
     const requestToken = ++this.filterOptionsRequestToken;
     try {
@@ -153,14 +253,6 @@ export class Dashboard implements OnInit {
     }
   }
 
-  // Cascading behavior: changing Zone invalidates any previously-selected
-  // District/Subdistrict/Section/Suitability (they may no longer belong to
-  // the new zone — confirmed every real Zone maps to exactly one Section,
-  // and suitability assessments exist in only 3 of 14 real zones, so a
-  // stale Section/Suitability selection can silently produce a
-  // genuinely-empty result that looked like a bug), then re-fetches the
-  // option lists scoped to the new zone. Changing District/Subdistrict
-  // invalidates their descendants the same way.
   onZoneChange() {
     this.filterDistrict.set('');
     this.filterSubdistrict.set('');
@@ -180,13 +272,6 @@ export class Dashboard implements OnInit {
     this.fetchFilterOptions();
   }
 
-  // Phase 18 fix: problems summary and the yield trend previously ignored
-  // the filter bar entirely (system-wide totals regardless of Zone/
-  // District/Subdistrict/Section/Suitability), so they silently disagreed
-  // with the KPI cards and zone-yield chart the moment a filter was
-  // applied. Now takes the same query as fetchDashboardData and is
-  // re-fetched alongside it on every apply/clear, with its own request
-  // token guard.
   async fetchProblemsAndTrend() {
     const requestToken = ++this.problemsRequestToken;
     try {
@@ -205,11 +290,6 @@ export class Dashboard implements OnInit {
   }
 
   async fetchDashboardData() {
-    // Phase 15 fix: guard against out-of-order responses. Without this, a
-    // slower request for a filter the user already changed away from could
-    // resolve after a faster, newer request and overwrite the UI with
-    // stale (previous-filter) data — the same request-token pattern
-    // already used in map.ts and farmers.ts.
     const requestToken = ++this.fetchRequestToken;
     this.isLoading.set(true);
     this.error.set(null);
@@ -219,7 +299,7 @@ export class Dashboard implements OnInit {
         this.dashboardService.stats(query),
         this.dashboardService.zoneYield(query),
       ]);
-      if (requestToken !== this.fetchRequestToken) return; // a newer request superseded this one
+      if (requestToken !== this.fetchRequestToken) return;
 
       this.totalPlots.set(stats.total_plots || 0);
       this.totalFarmers.set(stats.total_farmers || 0);
@@ -250,22 +330,49 @@ export class Dashboard implements OnInit {
     this.filterZone.set('');
     this.filterSection.set('');
     this.filterSuitability.set('');
-    this.fetchFilterOptions(); // back to the full Buriram-wide district/subdistrict/suitability lists
+    this.fetchFilterOptions();
     this.fetchDashboardData();
     this.fetchProblemsAndTrend();
   }
 
-  // Drill-down: a zone bar/row opens the Map pre-filtered to that zone —
-  // the Map page already supports and enforces this filter server-side.
+  // ── Actionable Cross-Page Drill-downs via FilterBridgeService ─────────────
+
+  drillDownSuitability(suitability: 'S1' | 'S2' | 'S3' | 'N' | 'UNASSESSED') {
+    this.filterBridge.navigateToPlotsWithFilter({
+      suitability,
+      zone: this.filterZone() || undefined,
+      seasonYear: this.filterYear() || undefined,
+    });
+  }
+
+  drillDownRisk(riskType: 'DISEASE' | 'PEST' | 'DROUGHT' | 'ALL') {
+    this.filterBridge.navigateToPlotsWithFilter({
+      riskType,
+      zone: this.filterZone() || undefined,
+      seasonYear: this.filterYear() || undefined,
+    });
+  }
+
+  drillDownHarvesting(urgency: 'URGENT' | 'NORMAL' | 'WAIT') {
+    this.filterBridge.navigateToHarvestingWithFilter({
+      urgency,
+      minCcs: 13.0,
+      zone: this.filterZone() || undefined,
+    });
+  }
+
   drillIntoZone(zoneName: string) {
-    this.router.navigate(['/map'], { queryParams: { zone: zoneName } });
+    this.filterBridge.navigateToPlotsWithFilter({ zone: zoneName });
   }
 
-  goToFarmers() {
-    this.router.navigate(['/farmers']);
+  drillDownFarmers() {
+    this.filterBridge.navigateToPlotsWithFilter({
+      zone: this.filterZone() || undefined,
+      seasonYear: this.filterYear() || undefined,
+    });
   }
 
-  goToMap() {
-    this.router.navigate(['/map']);
+  drillDownMap() {
+    this.filterBridge.navigateToMapWithPlot(0, this.filterZone() || undefined);
   }
 }

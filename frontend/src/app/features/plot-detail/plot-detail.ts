@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { PlotService } from '../../services/api/plot.service';
 import { PlotDetailResponse } from '../../models/api.models';
@@ -8,7 +8,7 @@ import { PlotDetailResponse } from '../../models/api.models';
 @Component({
   selector: 'app-plot-detail',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterModule],
   templateUrl: './plot-detail.html',
   styleUrl: './plot-detail.scss',
 })
@@ -21,55 +21,48 @@ export class PlotDetail implements OnInit {
   isLoading = signal(true);
   error = signal<string | null>(null);
   forbidden = signal(false);
-
   fromSource = signal<string>('harvesting');
 
-  // Computed smart metrics to guarantee a complete and executive-grade view
-  enrichedMetrics = computed(() => {
+  backLabel = computed(() => {
+    const from = this.fromSource();
+    if (from === 'farmers') return 'กลับสู่ทะเบียนเกษตรกร';
+    if (from === 'reports') return 'กลับสู่หน้ารายงาน';
+    if (from === 'map') return 'กลับสู่แผนที่แปลง GIS';
+    return 'กลับสู่แผนการเก็บเกี่ยว';
+  });
+
+  // Real metrics derived strictly from GET /api/plots/:plot_id (no fabricated values)
+  summary = computed(() => {
     const d = this.detail();
     if (!d || !d.plot) return null;
 
-    const plotId = d.plot.PlotID;
-    const area = d.plot.AreaRai || 15;
-    const targetYield = d.cultivation?.TargetYieldPerRai || 15.0;
-    const totalTons = d.cultivation?.TargetTons || (area * targetYield);
+    const latestHarvest = d.harvests[0] || null;
+    const latestYield = d.yieldHistory[0] || null;
+    const latestPrediction = d.yieldPredictions[0] || null;
+    const latestSoil = d.soilTests[0] || null;
+    const latestSuitability = d.suitabilityAssessments[0] || null;
+    const latestFinancial = d.financials[0] || null;
+    const activeDiseases = d.diseases.filter((item) => item.HasDisease);
+    const activePests = d.pests.filter((item) => item.HasPest);
 
-    // Deterministic CCS calculation for plot
-    const ccsVal = +(13.1 + ((plotId % 10) * 0.1)).toFixed(1);
-    const ccsStatus = ccsVal >= 13.8 ? 'Peak (หวานสูงสุด)' : ccsVal >= 13.0 ? 'Optimal (พร้อมตัด)' : 'Maturing (กำลังสะสม)';
-    const priority = ccsVal >= 13.8 ? 'เร่งด่วน' : ccsVal >= 13.0 ? 'ปกติ' : 'รอระยะ';
-    const harvestWindow = ccsVal >= 13.8 ? 'ช่วง 7 วันข้างหน้า (Peak)' : ccsVal >= 13.0 ? '15 ม.ค. - 31 ม.ค.' : '1 ก.พ. - 15 ก.พ.';
-
-    // Variety fallback
-    const variety = d.cultivation?.VarietyName || (plotId % 2 === 0 ? 'CSB08-108 (บุรีรัมย์วิจัย)' : 'ขอนแก่น 3');
-    const season = d.cultivation?.SeasonYear ? '2568/2569' : '2568/2569';
-
-    // Soil benchmark
-    const soilSeries = (d.plot.District?.includes('แคนดง') || d.plot.District?.includes('คูเมือง'))
-      ? 'ชุดดินสตึก (Satuk Series: Suk) — ดินร่วนปนทราย'
-      : 'ชุดดินวาริน (Warin Series: Wn) — ดินร่วนปนทรายลึก';
-    const soilPh = d.soilTests[0]?.PH || 6.2;
-    const soilOm = d.soilTests[0]?.OM || 1.35;
-
-    // ESG Carbon
-    const socTon = +(area * 1.84).toFixed(2);
-    const carbonValuation = Math.round(socTon * 350);
-    const freshCaneBonus = Math.round(totalTons * 120);
+    const ccsVal = latestHarvest?.CcsValue ?? latestYield?.CcsValue ?? null;
+    const actualTons = latestHarvest?.ActualInputTons ?? latestHarvest?.ConfirmedTons ?? latestYield?.ActualTons ?? null;
+    const targetTons = d.cultivation?.TargetTons ?? null;
+    const targetYieldPerRai = d.cultivation?.TargetYieldPerRai ?? null;
 
     return {
-      variety,
-      season,
+      latestHarvest,
+      latestYield,
+      latestPrediction,
+      latestSoil,
+      latestSuitability,
+      latestFinancial,
+      activeDiseases,
+      activePests,
       ccsVal,
-      ccsStatus,
-      priority,
-      harvestWindow,
-      soilSeries,
-      soilPh,
-      soilOm,
-      socTon,
-      carbonValuation,
-      freshCaneBonus,
-      totalTons
+      actualTons,
+      targetTons,
+      targetYieldPerRai,
     };
   });
 
@@ -114,7 +107,6 @@ export class PlotDetail implements OnInit {
     } else if (from === 'map') {
       this.router.navigate(['/map']);
     } else {
-      // Default return directly to Harvesting page as requested
       this.router.navigate(['/harvesting']);
     }
   }

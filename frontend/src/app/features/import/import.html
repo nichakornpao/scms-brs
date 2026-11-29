@@ -1,0 +1,361 @@
+<div class="import-container">
+  <!-- Top Header Banner -->
+  <div class="page-header glass-panel">
+    <div class="header-left">
+      <div class="header-icon">📥</div>
+      <div class="header-titles">
+        <h1>นำเข้าและอัปเดตข้อมูลผ่าน Excel (Batch Data Import)</h1>
+        <p>นำเข้าข้อมูลเกษตรกร แปลงอ้อย สายพันธุ์ และแผนการเพาะปลูกล็อตใหม่ด้วยไฟล์ Excel (.xlsx, .xls) หรือ CSV</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-template" (click)="downloadTemplate('xlsx')" [disabled]="isDownloadingTemplate()" title="ดาวน์โหลดไฟล์ Excel .xlsx สำหรับใช้งานใน Microsoft Excel หรือ Google Sheets">
+        <span class="icon">📗</span>
+        <span>ดาวน์โหลดแม่แบบ (.xlsx)</span>
+      </button>
+      <button class="btn-template btn-secondary" (click)="downloadTemplate('csv')" [disabled]="isDownloadingTemplate()" title="ดาวน์โหลดไฟล์ .csv (UTF-8) เปิดได้กับทุกโปรแกรม">
+        <span class="icon">📄</span>
+        <span>ดาวน์โหลด (.csv)</span>
+      </button>
+      <button class="btn-template btn-outline" (click)="openTemplateModal()" title="ดูตัวอย่างคอลัมน์ทั้ง 21 หัวข้อ">
+        <span class="icon">👁️</span>
+        <span>ดูโครงสร้างไฟล์</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Alert -->
+  <div class="alert-box error" *ngIf="errorMessage()">
+    <span class="alert-icon">⚠️</span>
+    <span class="alert-msg">{{ errorMessage() }}</span>
+    <button class="alert-close" (click)="errorMessage.set(null)">✕</button>
+  </div>
+
+  <!-- Success Result Alert -->
+  <div class="alert-box success" *ngIf="importResult()">
+    <div class="result-header">
+      <span class="alert-icon">🎉</span>
+      <div>
+        <h3>นำเข้าข้อมูลล็อตใหม่สำเร็จเรียบร้อย!</h3>
+        <p class="batch-sub">รหัสชุดข้อมูล: <strong>{{ importResult()?.batchId }}</strong> | ไฟล์: {{ importResult()?.filename }}</p>
+      </div>
+    </div>
+    <div class="result-stats">
+      <div class="r-stat">
+        <span class="r-label">ข้อมูลทั้งหมด</span>
+        <span class="r-val">{{ importResult()?.totalRows | number }} แถว</span>
+      </div>
+      <div class="r-stat">
+        <span class="r-label">เกษตรกร (เพิ่ม / อัปเดต)</span>
+        <span class="r-val text-green">+{{ importResult()?.insertedFarmers }} / 🔄 {{ importResult()?.updatedFarmers }}</span>
+      </div>
+      <div class="r-stat">
+        <span class="r-label">แปลงอ้อย (เพิ่ม / อัปเดต)</span>
+        <span class="r-val text-green">+{{ importResult()?.insertedPlots }} / 🔄 {{ importResult()?.updatedPlots }}</span>
+      </div>
+      <div class="r-stat">
+        <span class="r-label">แผนเพาะปลูก/เก็บเกี่ยว</span>
+        <span class="r-val text-amber">{{ importResult()?.upsertedCultivations }} แปลง</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Area Card -->
+  <div class="upload-section glass-panel">
+    <!-- Drag & Drop Zone -->
+    <div
+      class="dropzone"
+      [class.drag-over]="isDragging()"
+      [class.has-file]="selectedFile()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+    >
+      <input
+        type="file"
+        #fileInput
+        (change)="onFileSelected($event)"
+        accept=".xlsx, .xls, .csv"
+        class="file-input-hidden"
+      />
+
+      <!-- When No File Selected -->
+      <div class="dropzone-empty" *ngIf="!selectedFile()" (click)="fileInput.click()">
+        <div class="upload-icon-circle">
+          <span class="icon">📊</span>
+        </div>
+        <h3>ลากและวางไฟล์ Excel ที่นี่ หรือคลิกเพื่อเลือกไฟล์</h3>
+        <p>รองรับไฟล์เอกสารนามสกุล <strong>.xlsx, .xls</strong> หรือ <strong>.csv</strong> จากโรงงานหรือการสำรวจภาคสนาม</p>
+        <button type="button" class="btn-browse">📂 เลือกไฟล์จากเครื่อง</button>
+      </div>
+
+      <!-- When File is Selected -->
+      <div class="file-loaded-bar" *ngIf="selectedFile()">
+        <div class="file-info-group">
+          <div class="file-icon-badge">📗</div>
+          <div class="file-meta">
+            <span class="file-name">{{ selectedFile()?.name }}</span>
+            <span class="file-size">{{ formatFileSize(selectedFile()?.size || 0) }}</span>
+          </div>
+        </div>
+
+        <div class="sheet-selector-group" *ngIf="previewData()?.sheets?.length">
+          <label>เลือกชีต (Sheet):</label>
+          <select [ngModel]="selectedSheet()" (ngModelChange)="onSheetChange($event)" class="sheet-select">
+            <option *ngFor="let s of previewData()?.sheets" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+
+        <div class="file-actions">
+          <button type="button" class="btn-change-file" (click)="fileInput.click()">เปลี่ยนไฟล์</button>
+          <button type="button" class="btn-remove-file" (click)="reset()">✕ ลบออก</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div class="loading-state" *ngIf="isLoadingPreview()">
+      <div class="spinner"></div>
+      <p>กำลังอ่านข้อมูลและตรวจสอบโครงสร้างไฟล์ Excel...</p>
+    </div>
+
+    <!-- Preview & Metrics (when data loaded) -->
+    <div class="preview-content" *ngIf="previewData() && !isLoadingPreview()">
+      <!-- Quick Stats -->
+      <div class="preview-stats-grid">
+        <div class="stat-box">
+          <div class="s-icon">📋</div>
+          <div class="s-info">
+            <div class="s-title">จำนวนแถวทั้งหมด</div>
+            <div class="s-num">{{ previewData()?.totalRows | number }} <span>รายการ</span></div>
+          </div>
+        </div>
+
+        <div class="stat-box">
+          <div class="s-icon">👥</div>
+          <div class="s-info">
+            <div class="s-title">จำนวนเกษตรกร</div>
+            <div class="s-num text-green">{{ previewData()?.validation?.uniqueFarmers | number }} <span>ราย</span></div>
+          </div>
+        </div>
+
+        <div class="stat-box">
+          <div class="s-icon">🌾</div>
+          <div class="s-info">
+            <div class="s-title">จำนวนแปลงอ้อย</div>
+            <div class="s-num text-green">{{ previewData()?.validation?.uniquePlots | number }} <span>แปลง</span></div>
+          </div>
+        </div>
+
+        <div class="stat-box">
+          <div class="s-icon">📐</div>
+          <div class="s-info">
+            <div class="s-title">พื้นที่เพาะปลูกรวม</div>
+            <div class="s-num text-amber">{{ previewData()?.validation?.totalAreaRai | number:'1.1-2' }} <span>ไร่</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Preview Table -->
+      <div class="preview-table-card">
+        <div class="table-card-header">
+          <div class="t-title">
+            <h3>ตัวอย่างข้อมูล 10 รายการแรกในไฟล์</h3>
+            <span class="preview-note">ระบบจับคู่คอลัมน์ภาษาไทยและรหัสมาตรฐานให้อัตโนมัติ</span>
+          </div>
+          <div class="validation-badge" [class.all-valid]="previewData()?.validation?.invalidCount === 0">
+            <span *ngIf="previewData()?.validation?.invalidCount === 0">✔ ข้อมูลถูกต้องครบถ้วน (พร้อมนำเข้า)</span>
+            <span *ngIf="(previewData()?.validation?.invalidCount || 0) > 0">⚠️ พบข้อมูลไม่สมบูรณ์ {{ previewData()?.validation?.invalidCount }} แถว (จะถูกข้ามอัตโนมัติ)</span>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="preview-table">
+            <thead>
+              <tr>
+                <th>ลำดับ</th>
+                <th>รหัสโควตา</th>
+                <th>ชื่อเกษตรกร</th>
+                <th>รหัสแปลง (Plot)</th>
+                <th>พื้นที่ (ไร่)</th>
+                <th>พันธุ์อ้อย</th>
+                <th>เป้าหมายตัน</th>
+                <th>ตำบล / อำเภอ</th>
+                <th>ปีฤดูการผลิต</th>
+                <th>สถานะ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let r of previewData()?.previewRows" [class.row-invalid]="!r.isValid">
+                <td>{{ r.rowNumber }}</td>
+                <td><span class="code-badge">{{ r.quota_code }}</span></td>
+                <td><strong>{{ r.full_name }}</strong></td>
+                <td><span class="plot-badge">{{ r.plot_code }}</span></td>
+                <td>{{ r.area_rai | number:'1.1-2' }}</td>
+                <td><span class="variety-badge">{{ r.variety_name }}</span></td>
+                <td>{{ r.target_tons | number:'1.0-1' }}</td>
+                <td>{{ r.subdistrict }}, {{ r.district }}</td>
+                <td>{{ r.season_year }}</td>
+                <td>
+                  <span class="status-pill valid" *ngIf="r.isValid">✔ สมบูรณ์</span>
+                  <span class="status-pill invalid" *ngIf="!r.isValid" [title]="r.issues || 'ข้อมูลไม่ครบ'">✕ {{ r.issues }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Execution Options & Submit -->
+      <div class="import-options-bar">
+        <div class="options-group">
+          <div class="option-title">โหมดการนำเข้า:</div>
+          <label class="radio-label">
+            <input type="radio" name="mode" [(ngModel)]="importMode" value="upsert">
+            <span class="radio-custom"></span>
+            <span class="label-text">
+              <strong>อัปเดตและเพิ่มข้อมูลใหม่ (Upsert) - แนะนำ</strong>
+              <small>หากมีรหัสแปลงหรือโควตาเดิมในระบบ จะทำการอัปเดตข้อมูลล่าสุด และเพิ่มรายการใหม่ทันที</small>
+            </span>
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="mode" [(ngModel)]="importMode" value="insert_only">
+            <span class="radio-custom"></span>
+            <span class="label-text">
+              <strong>เพิ่มเฉพาะข้อมูลใหม่ (Insert Only)</strong>
+              <small>ข้ามรหัสแปลงที่มีอยู่แล้วในระบบ</small>
+            </span>
+          </label>
+        </div>
+
+        <div class="season-group">
+          <label>ปีฤดูการผลิตเริ่มต้น:</label>
+          <input type="text" [(ngModel)]="seasonYear" class="input-season" placeholder="2568/2569">
+        </div>
+
+        <div class="submit-group">
+          <button class="btn-import-execute" [disabled]="isImporting()" (click)="executeImport()">
+            <span class="btn-spinner" *ngIf="isImporting()"></span>
+            <span class="btn-icon" *ngIf="!isImporting()">🚀</span>
+            <span>{{ isImporting() ? 'กำลังประมวลผลและบันทึกข้อมูล...' : 'ยืนยันนำเข้าข้อมูลสู่ระบบ' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Past Import History -->
+  <div class="history-section glass-panel">
+    <div class="history-header">
+      <div class="h-title">
+        <span class="icon">📜</span>
+        <h2>ประวัติการนำเข้าข้อมูลล็อตก่อนหน้า (Recent Batch History)</h2>
+      </div>
+      <button class="btn-refresh" (click)="fetchHistory()" title="รีเฟรชประวัติ">🔄 รีเฟรช</button>
+    </div>
+
+    <div class="table-responsive">
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>วันที่ - เวลา</th>
+            <th>รหัสชุดข้อมูล (Batch ID)</th>
+            <th>ชื่อไฟล์</th>
+            <th>จำนวนแถว</th>
+            <th>เกษตรกร (เพิ่ม / อัปเดต)</th>
+            <th>แปลงอ้อย (เพิ่ม / อัปเดต)</th>
+            <th>แผนเพาะปลูก</th>
+            <th>ผู้ดำเนินการ</th>
+            <th>สถานะ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let h of history()" class="history-row">
+            <td>{{ h.created_at | date:'dd/MM/yyyy HH:mm' }}</td>
+            <td><span class="batch-pill">{{ h.batch_id }}</span></td>
+            <td><strong>{{ h.file_name }}</strong></td>
+            <td>{{ h.total_rows | number }}</td>
+            <td>
+              <span class="text-green">+{{ h.inserted_farmers }}</span> /
+              <span class="text-dark">{{ h.updated_farmers }}</span>
+            </td>
+            <td>
+              <span class="text-green">+{{ h.inserted_plots }}</span> /
+              <span class="text-dark">{{ h.updated_plots }}</span>
+            </td>
+            <td>{{ h.upserted_cultivations | number }}</td>
+            <td><span class="user-badge">{{ h.imported_by }}</span></td>
+            <td><span class="status-badge success">✔ {{ h.status }}</span></td>
+          </tr>
+          <tr *ngIf="history().length === 0">
+            <td colspan="9" class="no-history">ยังไม่มีประวัติการนำเข้าข้อมูลในระบบ</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- In-app Template Preview Modal -->
+  <div class="template-modal-overlay" *ngIf="showTemplateModal()" (click)="closeTemplateModal()">
+    <div class="template-modal-content glass-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="m-title-group">
+          <div class="m-icon">📊</div>
+          <div>
+            <h2>โครงสร้างไฟล์แม่แบบนำเข้าข้อมูล (Data Import Schema)</h2>
+            <p>รายการหัวตารางทั้ง 21 คอลัมน์ที่ระบบรองรับ (สามารถใช้ชื่อไทยหรือภาษาอังกฤษได้)</p>
+          </div>
+        </div>
+        <button class="btn-close-modal" (click)="closeTemplateModal()">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="info-banner">
+          💡 <strong>เคล็ดลับ:</strong> ไฟล์แม่แบบมีข้อมูลตัวอย่าง 2 แถวพร้อมสูตรจัดคอลัมน์มาตรฐาน หากเครื่องของคุณไม่ได้ติดตั้งโปรแกรม Microsoft Excel สามารถเลือกดาวน์โหลดแบบ <strong>.CSV</strong> หรือนำไฟล์ <strong>.XLSX</strong> ไปเปิดบน <strong>Google Sheets</strong> หรือ <strong>Excel Online</strong> ได้ทันที
+        </div>
+
+        <div class="schema-table-wrapper">
+          <table class="schema-table">
+            <thead>
+              <tr>
+                <th style="width: 50px;">#</th>
+                <th style="width: 190px;">ชื่อคอลัมน์ (หัวตาราง)</th>
+                <th style="width: 100px;">ความจำเป็น</th>
+                <th>คำอธิบาย</th>
+                <th style="width: 190px;">ตัวอย่างข้อมูล</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let col of templateColumns; let idx = index">
+                <td class="col-idx">{{ idx + 1 }}</td>
+                <td class="col-name"><code>{{ col.name }}</code></td>
+                <td>
+                  <span class="badge-req" [class.required]="col.req" [class.optional]="!col.req">
+                    {{ col.req ? 'จำเป็น (Required)' : 'ทางเลือก (Optional)' }}
+                  </span>
+                </td>
+                <td class="col-desc">{{ col.desc }}</td>
+                <td class="col-sample"><code>{{ col.sample }}</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-left-info">
+          <span>รวมทั้งหมด 21 คอลัมน์ | รองรับ .XLSX, .XLS, .CSV</span>
+        </div>
+        <div class="footer-buttons">
+          <button class="btn-template primary" (click)="downloadTemplate('xlsx')">
+            <span class="icon">📗</span> ดาวน์โหลด .xlsx
+          </button>
+          <button class="btn-template secondary" (click)="downloadTemplate('csv')">
+            <span class="icon">📄</span> ดาวน์โหลด .csv
+          </button>
+          <button class="btn-secondary-close" (click)="closeTemplateModal()">ปิดหน้าต่าง</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

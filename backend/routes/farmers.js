@@ -242,6 +242,7 @@ router.get('/farmers/:farmer_id/plots', authRequired, asyncHandler(async (req, r
   const result = await pool.request().input('farmer_id', farmerId).input('buriram', BURIRAM_PROVINCE).query(`
     SELECT
       p.PlotID, p.PlotCode, p.PlotStatus, p.AreaRai, p.DistanceFromFactoryKm,
+      p.Subdistrict, p.District, p.Province, p.Latitude, p.Longitude,
       lc.SeasonYear, lc.PlantingDate, lc.CaneAgeDays,
       st.TypeName AS CaneTypeName, v.VarietyName,
       y.ActualTons, y.CcsValue

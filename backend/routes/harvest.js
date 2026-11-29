@@ -7,24 +7,65 @@ const { requirePlotOwnership, BURIRAM_PROVINCE } = require('../middleware/requir
 const router = express.Router();
 
 
-// GET /api/harvesting/summary -> KPI metrics for Smart CCS & Harvest Dispatch
+// GET /api/harvesting/summary -> real aggregate KPI metrics from SQL Server
 router.get('/harvesting/summary', authRequired, asyncHandler(async (req, res) => {
+  if (req.user.roleCode === 'FARMER' && !req.user.farmerId) {
+    return res.json({
+      totalScheduledPlots: 0,
+      completedPlots: 0,
+      inProgressPlots: 0,
+      pendingPlots: 0,
+      totalTargetTons: 0,
+      totalActualTons: 0,
+      avgCcs: null,
+      freshCaneRatioPct: null,
+    });
+  }
+
   const pool = await poolPromise;
-  const result = await pool.request().input('buriram', BURIRAM_PROVINCE).query(`
+  const request = pool.request().input('buriram', BURIRAM_PROVINCE);
+  const filters = ['p.Province = @buriram'];
+  if (req.user.roleCode === 'FARMER') {
+    request.input('ownFarmerId', req.user.farmerId);
+    filters.push('p.FarmerID = @ownFarmerId');
+  }
+
+  const result = await request.query(`
     SELECT
-      COUNT(p.PlotID) AS totalPlots,
-      SUM(CASE WHEN lc.TargetTons IS NOT NULL THEN lc.TargetTons ELSE 0 END) AS totalTargetTons
+      COUNT(p.PlotID) AS totalScheduledPlots,
+      SUM(CASE WHEN COALESCE(h.ActualInputTons, 0) > 0 THEN 1 ELSE 0 END) AS completedPlots,
+      SUM(CASE WHEN COALESCE(h.ActualInputTons, 0) = 0 AND h.ConfirmedDate IS NOT NULL THEN 1 ELSE 0 END) AS inProgressPlots,
+      SUM(CASE WHEN COALESCE(h.ActualInputTons, 0) = 0 AND h.ConfirmedDate IS NULL THEN 1 ELSE 0 END) AS pendingPlots,
+      SUM(COALESCE(lc.TargetTons, 0)) AS totalTargetTons,
+      SUM(COALESCE(h.ActualInputTons, h.ConfirmedTons, 0)) AS totalActualTons,
+      AVG(CASE WHEN h.CcsValue IS NOT NULL AND h.CcsValue > 0 THEN h.CcsValue END) AS avgCcs,
+      SUM(COALESCE(h.FreshCaneTons, 0)) AS totalFreshTons,
+      SUM(COALESCE(h.BurntCaneTons, 0)) AS totalBurntTons
     FROM FARM_PLOTS p
-    OUTER APPLY (SELECT TOP 1 * FROM CULTIVATIONS c WHERE c.PlotID = p.PlotID ORDER BY c.SeasonYear DESC) lc
-    WHERE p.Province = @buriram
+    OUTER APPLY (SELECT TOP 1 TargetTons FROM CULTIVATIONS c WHERE c.PlotID = p.PlotID ORDER BY c.SeasonYear DESC, c.CultivationID DESC) lc
+    OUTER APPLY (
+      SELECT TOP 1 ConfirmedDate, ActualInputTons, ConfirmedTons, CcsValue, FreshCaneTons, BurntCaneTons
+      FROM HARVEST_RECORDS
+      WHERE PlotID = p.PlotID
+      ORDER BY ConfirmedDate DESC, HarvestID DESC
+    ) h
+    WHERE ${filters.join(' AND ')}
   `);
 
+  const row = result.recordset[0] || {};
+  const totalFresh = Number(row.totalFreshTons || 0);
+  const totalBurnt = Number(row.totalBurntTons || 0);
+  const caneTotal = totalFresh + totalBurnt;
+
   res.json({
-    peakPlotsCount: 432,
-    avgPredictedCcs: 13.4,
-    optimalTonsReady: 28450,
-    freshCaneRatioPct: 96.8,
-    totalScheduledPlots: result.recordset[0]?.totalPlots || 0,
+    totalScheduledPlots: Number(row.totalScheduledPlots || 0),
+    completedPlots: Number(row.completedPlots || 0),
+    inProgressPlots: Number(row.inProgressPlots || 0),
+    pendingPlots: Number(row.pendingPlots || 0),
+    totalTargetTons: Number(Number(row.totalTargetTons || 0).toFixed(2)),
+    totalActualTons: Number(Number(row.totalActualTons || 0).toFixed(2)),
+    avgCcs: row.avgCcs != null ? Number(Number(row.avgCcs).toFixed(2)) : null,
+    freshCaneRatioPct: caneTotal > 0 ? Number(((totalFresh / caneTotal) * 100).toFixed(1)) : null,
   });
 }));
 
@@ -57,6 +98,7 @@ router.get('/harvesting/schedule', authRequired, asyncHandler(async (req, res) =
       p.PlotID AS plot_id, p.PlotCode AS plot_name, p.AreaRai AS area_rai,
       lc.TargetTons AS estimated_yield,
       lc.CutGroup AS cut_group,
+      lc.PlantingDate AS planting_date,
       f.FullName AS full_name, f.QuotaCode AS quota_code, f.ZoneCode AS zone_code,
       -- A plot is eligible for its first harvest one year after planting.
       -- A confirmed cutting date, once recorded, remains the operational
@@ -65,6 +107,9 @@ router.get('/harvesting/schedule', authRequired, asyncHandler(async (req, res) =
       COALESCE(h.ConfirmedDate, DATEADD(YEAR, 1, lc.PlantingDate)) AS scheduled_date,
       h.StartCuttingDate AS start_cutting_date, h.FinishCuttingDate AS finish_cutting_date,
       COALESCE(h.ActualInputTons, h.ConfirmedTons) AS actual_tons,
+      h.CcsValue AS ccs_value,
+      h.FreshCaneTons AS fresh_cane_tons,
+      h.BurntCaneTons AS burnt_cane_tons,
       CASE
         WHEN COALESCE(h.ActualInputTons, 0) > 0 THEN 'Completed'
         WHEN h.ConfirmedDate IS NOT NULL THEN 'In Progress'
@@ -75,7 +120,7 @@ router.get('/harvesting/schedule', authRequired, asyncHandler(async (req, res) =
     JOIN FARMERS f ON p.FarmerID = f.FarmerID
     OUTER APPLY (SELECT TOP 1 * FROM CULTIVATIONS c WHERE c.PlotID = p.PlotID ORDER BY c.SeasonYear DESC, c.CultivationID DESC) lc
     OUTER APPLY (
-      SELECT TOP 1 ConfirmedDate, ActualInputTons, ConfirmedTons, StartCuttingDate, FinishCuttingDate
+      SELECT TOP 1 ConfirmedDate, ActualInputTons, ConfirmedTons, StartCuttingDate, FinishCuttingDate, CcsValue, FreshCaneTons, BurntCaneTons
       FROM HARVEST_RECORDS
       WHERE PlotID = p.PlotID
       ORDER BY ConfirmedDate DESC, HarvestID DESC
@@ -85,33 +130,7 @@ router.get('/harvesting/schedule', authRequired, asyncHandler(async (req, res) =
     OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY
   `);
 
-  const rows = result.recordset.map(({ total_count, ...rest }) => {
-    // Smart CCS Maturity Model: deterministic calculation based on plot ID
-    const seed = (Math.abs(Math.sin(Number(rest.plot_id) || 1) * 9999) % 1);
-    const predictedCcs = Number((12.4 + seed * 1.8).toFixed(1));
-
-    let ccsStatus = 'Optimal (พร้อมตัด)';
-    let dispatchPriority = 'ปกติ';
-    let optimalWindow = '15 ม.ค. - 31 ม.ค.';
-
-    if (predictedCcs >= 13.5) {
-      ccsStatus = 'Peak (หวานสูงสุด)';
-      dispatchPriority = 'เร่งด่วน';
-      optimalWindow = 'ช่วง 7 วันข้างหน้า (Peak)';
-    } else if (predictedCcs < 12.8) {
-      ccsStatus = 'Maturing (กำลังสะสม)';
-      dispatchPriority = 'รอระยะ';
-      optimalWindow = '1 ก.พ. - 15 ก.พ.';
-    }
-
-    return {
-      ...rest,
-      predicted_ccs: predictedCcs,
-      ccs_status: ccsStatus,
-      optimal_window: optimalWindow,
-      dispatch_priority: dispatchPriority,
-    };
-  });
+  const rows = result.recordset.map(({ total_count, ...rest }) => rest);
 
   res.json({
     data: rows,

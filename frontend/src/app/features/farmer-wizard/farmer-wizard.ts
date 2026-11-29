@@ -1,10 +1,11 @@
-import { Component, signal, inject } from '@angular/core';
+import { Component, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FarmerService } from '../../services/api/farmer.service';
 import { SuitabilityService } from '../../services/api/suitability.service';
-import { FarmerQuotaResult, FarmerWizardPlot, RecommendationCalculateResult } from '../../models/api.models';
+import { SoilService, BuriramSoilSeries } from '../../services/api/soil.service';
+import { FarmerQuotaResult, FarmerWizardPlot, RecommendationCalculateResult, SoilTest } from '../../models/api.models';
 
 interface WizardPlot extends FarmerWizardPlot {
   selected?: boolean;
@@ -20,6 +21,7 @@ interface WizardPlot extends FarmerWizardPlot {
 export class FarmerWizard {
   private farmerService = inject(FarmerService);
   private suitabilityService = inject(SuitabilityService);
+  private soilService = inject(SoilService);
 
   currentStep = signal<number>(1);
 
@@ -29,27 +31,46 @@ export class FarmerWizard {
   isLoadingFarmer = signal<boolean>(false);
   farmerError = signal<string>('');
 
-  // Step 2: Plots
+  // Step 2: Plots (Multi-select enabled)
   plots = signal<WizardPlot[]>([]);
   isLoadingPlots = signal<boolean>(false);
 
-  // Step 3: Soil Data — these are form defaults for user-entered lab/field
-  // values, NOT figures sourced from the Excel dataset (which has no soil
-  // chemistry columns at all).
-  soilData = signal({
-    ph_value: 6.5,
-    organic_matter: 2.5,
-    nitrogen: 20,
-    phosphorus: 15,
-    potassium: 30
+  // Step 3: Soil Data
+  soilData = signal<{
+    ph_value: number | null;
+    organic_matter: number | null;
+    nitrogen: number | null;
+    phosphorus: number | null;
+    potassium: number | null;
+  }>({
+    ph_value: null,
+    organic_matter: null,
+    nitrogen: null,
+    phosphorus: null,
+    potassium: null
   });
+
+  existingSoilTest = signal<SoilTest | null>(null);
+  isLoadingSoil = signal<boolean>(false);
+
+  // Buriram Soil Series (LDD Reference System)
+  soilSeriesList = signal<BuriramSoilSeries[]>([]);
+  suggestedSeriesId = signal<string>('Suk');
+  matchedSoilSeries = signal<BuriramSoilSeries | null>(null);
+  soilLocationLabel = signal<string>('');
+  appliedSeries = signal<BuriramSoilSeries | null>(null);
 
   // Step 4: Analysis
   recommendation = signal<RecommendationCalculateResult | null>(null);
   isLoadingAnalysis = signal<boolean>(false);
 
   // Computed
-  selectedPlot = signal<WizardPlot | null>(null);
+  selectedPlots = computed(() => this.plots().filter(p => p.selected));
+  selectedPlot = computed(() => this.selectedPlots()[0] || null);
+  totalSelectedArea = computed(() => {
+    const sum = this.selectedPlots().reduce((acc, p) => acc + (p.AreaRai || 0), 0);
+    return Math.round(sum * 100) / 100;
+  });
 
   selectQuickQuota(code: string) {
     this.quotaCode.set(code);
@@ -88,23 +109,117 @@ export class FarmerWizard {
     }
   }
 
-  selectPlot(plot: WizardPlot) {
+  togglePlot(plot: WizardPlot) {
     const current = this.plots();
-    current.forEach(p => p.selected = false);
-    plot.selected = true;
+    const target = current.find(p => p.PlotID === plot.PlotID);
+    if (target) {
+      target.selected = !target.selected;
+      this.plots.set([...current]);
+    }
+  }
+
+  selectAllPlots(select: boolean) {
+    const current = this.plots();
+    current.forEach(p => p.selected = select);
     this.plots.set([...current]);
-    this.selectedPlot.set(plot);
+  }
+
+  async loadSoilForSelectedPlots() {
+    const selected = this.selectedPlots();
+    if (selected.length === 0) return;
+
+    this.isLoadingSoil.set(true);
+    this.existingSoilTest.set(null);
+    this.appliedSeries.set(null);
+
+    const primaryPlot = selected[0];
+    const district = primaryPlot?.District || '';
+    const subdistrict = primaryPlot?.Subdistrict || '';
+
+    // 1. Fetch official Buriram Soil Series list & smart suggestion for this subdistrict/district
+    try {
+      const seriesRes = await this.soilService.getBuriramSeries(district, subdistrict);
+      this.soilSeriesList.set(seriesRes.seriesList || []);
+      this.suggestedSeriesId.set(seriesRes.suggestedId || 'Suk');
+      this.matchedSoilSeries.set(seriesRes.matchedSeries || seriesRes.seriesList?.[0] || null);
+      this.soilLocationLabel.set(seriesRes.locationLabel || 'จังหวัดบุรีรัมย์');
+    } catch (e) {
+      console.warn('Could not load Buriram Soil Series:', e);
+    }
+
+    // 2. If single plot selected, check if real lab soil test exists in database
+    if (selected.length === 1) {
+      try {
+        const test = await this.soilService.latestTest(primaryPlot.PlotID);
+        if (test && (test.PH !== null || test.OM !== null)) {
+          this.existingSoilTest.set(test);
+          this.soilData.set({
+            ph_value: test.PH,
+            organic_matter: test.OM,
+            nitrogen: test.NitrogenN,
+            phosphorus: test.PhosphorusP,
+            potassium: test.PotassiumK
+          });
+          this.isLoadingSoil.set(false);
+          return;
+        }
+      } catch (err) {
+        console.warn('Could not fetch existing soil test for plot:', err);
+      }
+    }
+
+    // Default: Reset to empty (null) so user knows this plot has not been tested yet
+    this.soilData.set({
+      ph_value: null,
+      organic_matter: null,
+      nitrogen: null,
+      phosphorus: null,
+      potassium: null
+    });
+    this.isLoadingSoil.set(false);
+  }
+
+  applySoilSeries(series: BuriramSoilSeries) {
+    this.appliedSeries.set(series);
+    this.existingSoilTest.set(null);
+    this.soilData.set({
+      ph_value: series.defaults.ph_value,
+      organic_matter: series.defaults.organic_matter,
+      nitrogen: series.defaults.nitrogen,
+      phosphorus: series.defaults.phosphorus,
+      potassium: series.defaults.potassium
+    });
+  }
+
+  clearSoilInputs() {
+    this.appliedSeries.set(null);
+    this.soilData.set({
+      ph_value: null,
+      organic_matter: null,
+      nitrogen: null,
+      phosphorus: null,
+      potassium: null
+    });
   }
 
   async calculateRecommendation() {
-    const plot = this.selectedPlot();
-    if (!plot) return;
+    const selected = this.selectedPlots();
+    if (selected.length === 0) return;
     this.isLoadingAnalysis.set(true);
+
+    let source = 'Farmer Wizard Manual Entry';
+    if (this.existingSoilTest()) {
+      source = this.existingSoilTest()?.Source || 'Lab Test Record';
+    } else if (this.appliedSeries()) {
+      source = `LDD Soil Series: ${this.appliedSeries()?.seriesName}`;
+    }
 
     try {
       this.recommendation.set(await this.suitabilityService.calculate({
-        plot_id: plot.PlotID,
+        plot_id: selected[0].PlotID,
+        plot_ids: selected.map(p => p.PlotID),
         ...this.soilData(),
+        source
       }));
     } catch (err) {
       console.error(err);
@@ -114,14 +229,15 @@ export class FarmerWizard {
     }
   }
 
-  nextStep() {
+  async nextStep() {
     if (this.currentStep() === 1 && this.farmer()) {
-      this.loadPlots();
+      await this.loadPlots();
       this.currentStep.update(s => s + 1);
-    } else if (this.currentStep() === 2 && this.selectedPlot()) {
+    } else if (this.currentStep() === 2 && this.selectedPlots().length > 0) {
+      await this.loadSoilForSelectedPlots();
       this.currentStep.update(s => s + 1);
     } else if (this.currentStep() === 3) {
-      this.calculateRecommendation();
+      await this.calculateRecommendation();
       this.currentStep.update(s => s + 1);
     }
   }
@@ -137,7 +253,8 @@ export class FarmerWizard {
     this.quotaCode.set('');
     this.farmer.set(null);
     this.plots.set([]);
-    this.selectedPlot.set(null);
+    this.existingSoilTest.set(null);
+    this.appliedSeries.set(null);
     this.recommendation.set(null);
   }
 }

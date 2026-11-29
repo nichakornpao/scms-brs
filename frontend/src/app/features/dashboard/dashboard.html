@@ -1,215 +1,375 @@
-<div class="fade-in">
+<div class="fade-in dashboard-workspace">
+  <!-- Top Hero Header -->
   <div class="page-header dashboard-hero">
     <div class="hero-copy">
-      <span class="page-eyebrow">SCMS-BRS · FIELD INTELLIGENCE</span>
-      <h1>ภาพรวมพื้นที่เพาะปลูก</h1>
-      <p>ติดตามข้อมูลเกษตรกร แปลงอ้อย และผลผลิตในภาพเดียว</p>
+      <span class="page-eyebrow">SCMS-BRS · FIELD INTELLIGENCE & COMMAND CENTER</span>
+      <h1>ภาพรวมพื้นที่เพาะปลูกและสถานะปฏิบัติการไร่อ้อย</h1>
+      <p>ติดตามข้อมูลเกษตรกร แปลงอ้อย ค่าความหวาน CCS และสั่งการแปลงเสี่ยงแบบเรียลไทม์</p>
     </div>
     <div class="hero-actions">
       <div class="hero-status" [class.loading]="isLoading()" aria-live="polite">
-        <span class="hero-status-icon">{{ isLoading() ? '⏳' : '🌾' }}</span>
-        <span><strong>{{ isLoading() ? 'กำลังอัปเดตข้อมูล' : 'ข้อมูลพร้อมใช้งาน' }}</strong><small>ปรับตามตัวกรองที่เลือก</small></span>
+        <span class="hero-status-icon">{{ isLoading() ? '⏳' : '🌿' }}</span>
+        <span>
+          <strong>{{ isLoading() ? 'กำลังประมวลผลข้อมูล' : 'ระบบออนไลน์ (Live)' }}</strong>
+          <small>ปรับข้อมูลตามตัวกรองที่เลือก</small>
+        </span>
       </div>
-      <button class="hero-refresh" type="button" (click)="applyFilters()" [disabled]="isLoading()" aria-label="อัปเดตข้อมูลแดชบอร์ด">
-        ↻ <span>อัปเดต</span>
+      <button class="hero-refresh" type="button" (click)="applyFilters()" [disabled]="isLoading()" aria-label="อัปเดตข้อมูล">
+        <span class="refresh-icon">↻</span>
+        <span>รีเฟรช</span>
       </button>
     </div>
   </div>
 
+  <!-- Error Banner -->
   <div class="error-banner" *ngIf="error()">{{ error() }}</div>
 
-  <!-- Filter Bar -->
+  <!-- ── 1. Actionable Daily To-Do & Alert Missions ─────────────────────── -->
+  <div class="missions-section" *ngIf="!isLoading()">
+    <div class="missions-header">
+      <div class="m-title-group">
+        <span class="pulse-icon">⚡</span>
+        <div>
+          <h2>ภารกิจเร่งด่วนและแปลงที่ต้องสั่งการ (Daily Actionable Missions)</h2>
+          <p>ตรวจจับแปลงที่ต้องลงพื้นที่ตรวจดิน จัดคิวตัดอ้อย และเฝ้าระวังโรคพืชประจำวัน</p>
+        </div>
+      </div>
+      <span class="mission-counter-pill">{{ urgentMissions().length }} ภารกิจสำคัญ</span>
+    </div>
+
+    <div class="missions-grid">
+      <div
+        *ngFor="let m of urgentMissions()"
+        class="mission-card glass-panel"
+        [ngClass]="m.urgencyLevel"
+        (click)="m.action()"
+      >
+        <div class="mission-top">
+          <span class="m-tag">{{ m.category }}</span>
+          <span class="m-badge-count">{{ m.count | number }} {{ m.unit }}</span>
+        </div>
+        <h3 class="m-title">{{ m.title }}</h3>
+        <p class="m-desc">{{ m.description }}</p>
+        <div class="mission-footer">
+          <button type="button" class="btn-mission-action" (click)="$event.stopPropagation(); m.action()">
+            <span>{{ m.actionLabel }}</span>
+            <span class="arrow-icon">➔</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 2. Filter Bar (Cascading Filters) ─────────────────────────────── -->
   <div class="filter-bar glass-panel" *ngIf="filterOptions() as opts">
     <div class="filter-heading">
-      <span class="filter-icon">⌘</span>
+      <span class="filter-icon">🔍</span>
       <div>
-        <h2>ตัวกรองข้อมูล</h2>
-        <p>{{ hasActiveFilters() ? 'กำลังแสดงผลตามตัวกรองที่เลือก' : 'แสดงข้อมูลทั้งหมดในระบบ' }}</p>
+        <h2>ตัวกรองข้อมูลเชิงพื้นที่</h2>
+        <p>{{ hasActiveFilters() ? 'กำลังแสดงผลตามตัวกรองที่กำหนด' : 'แสดงข้อมูลรวมทั้งเขตส่งเสริมโรงงานน้ำตาลบุรีรัมย์' }}</p>
       </div>
     </div>
     <div class="filter-fields">
       <div class="filter-field">
-      <label>ปี</label>
-      <select [(ngModel)]="filterYear">
-        <option value="">ทั้งหมด</option>
-        <option *ngFor="let y of opts.years" [value]="y">{{ y }}</option>
-      </select>
-    </div>
+        <label>ปีฤดูกาล</label>
+        <select [ngModel]="filterYear()" (ngModelChange)="filterYear.set($event)">
+          <option value="">ทั้งหมด</option>
+          <option *ngFor="let y of opts.years" [value]="y">{{ y }}</option>
+        </select>
+      </div>
+
       <div class="filter-field">
-      <label>จังหวัด</label>
-      <select [(ngModel)]="filterProvince">
-        <option value="">ทั้งหมด</option>
-        <option *ngFor="let p of opts.provinces" [value]="p">{{ p }}</option>
-      </select>
-    </div>
+        <label>จังหวัด</label>
+        <select [ngModel]="filterProvince()" (ngModelChange)="filterProvince.set($event)">
+          <option value="">ทั้งหมด</option>
+          <option *ngFor="let p of opts.provinces" [value]="p">{{ p }}</option>
+        </select>
+      </div>
+
       <div class="filter-field">
-      <label>อำเภอ</label>
-      <select [(ngModel)]="filterDistrict" (change)="onDistrictChange()">
-        <option value="">ทั้งหมด</option>
-        <option *ngFor="let d of opts.districts" [value]="d">{{ d }}</option>
-      </select>
-    </div>
+        <label>อำเภอ</label>
+        <select [ngModel]="filterDistrict()" (ngModelChange)="filterDistrict.set($event); onDistrictChange()">
+          <option value="">ทั้งหมด</option>
+          <option *ngFor="let d of opts.districts" [value]="d">{{ d }}</option>
+        </select>
+      </div>
+
       <div class="filter-field">
-      <label>ตำบล</label>
-      <select [(ngModel)]="filterSubdistrict" (change)="onSubdistrictChange()">
-        <option value="">ทั้งหมด</option>
-        <option *ngFor="let s of opts.subdistricts" [value]="s">{{ s }}</option>
-      </select>
-    </div>
+        <label>ตำบล</label>
+        <select [ngModel]="filterSubdistrict()" (ngModelChange)="filterSubdistrict.set($event); onSubdistrictChange()">
+          <option value="">ทั้งหมด</option>
+          <option *ngFor="let s of opts.subdistricts" [value]="s">{{ s }}</option>
+        </select>
+      </div>
+
       <div class="filter-field">
-      <label>โซน</label>
-      <select [(ngModel)]="filterZone" (change)="onZoneChange()">
-        <option value="">ทั้งหมด</option>
-        <option *ngFor="let z of opts.zones" [value]="z">{{ z }}</option>
-      </select>
-    </div>
+        <label>โซนส่งเสริม</label>
+        <select [ngModel]="filterZone()" (ngModelChange)="filterZone.set($event); onZoneChange()">
+          <option value="">ทั้งหมด</option>
+          <option *ngFor="let z of opts.zones" [value]="z">{{ z }}</option>
+        </select>
+      </div>
+
       <div class="filter-field">
-      <label>ส่วน</label>
-      <select [(ngModel)]="filterSection">
-        <option value="">ทั้งหมด</option>
-        <option *ngFor="let s of opts.sections" [value]="s">{{ s }}</option>
-      </select>
-    </div>
+        <label>ส่วน</label>
+        <select [ngModel]="filterSection()" (ngModelChange)="filterSection.set($event)">
+          <option value="">ทั้งหมด</option>
+          <option *ngFor="let s of opts.sections" [value]="s">{{ s }}</option>
+        </select>
+      </div>
+
       <div class="filter-field">
-      <label>Suitability</label>
-      <select [(ngModel)]="filterSuitability">
-        <option value="">ทั้งหมด</option>
-        <option *ngFor="let s of opts.suitabilityLevels" [value]="s">{{ s }}</option>
-      </select>
+        <label>ระดับ Suitability</label>
+        <select [ngModel]="filterSuitability()" (ngModelChange)="filterSuitability.set($event)">
+          <option value="">ทั้งหมด</option>
+          <option *ngFor="let s of opts.suitabilityLevels" [value]="s">{{ s }}</option>
+        </select>
+      </div>
     </div>
-    </div>
+
     <div class="filter-actions">
-      <button class="btn-primary" type="button" (click)="applyFilters()" [disabled]="isLoading()">{{ isLoading() ? 'กำลังโหลด...' : 'แสดงผล' }}</button>
-      <button class="btn-secondary" type="button" *ngIf="hasActiveFilters()" (click)="clearFilters()">ล้างตัวกรอง</button>
+      <button class="btn-primary" type="button" (click)="applyFilters()" [disabled]="isLoading()">
+        {{ isLoading() ? 'กำลังคำนวณ...' : 'กรองข้อมูล' }}
+      </button>
+      <button class="btn-secondary" type="button" *ngIf="hasActiveFilters()" (click)="clearFilters()">
+        ล้างตัวกรอง
+      </button>
     </div>
   </div>
 
-  <!-- Genuinely empty filtered result — shown so a real 0 (e.g. a Zone
-       whose only real Section doesn't match the selected Section) reads as
-       "no data for this combination", not as a broken page. -->
-  <div class="error-banner" style="background:#eff6ff;color:#1e40af;border-color:#bfdbfe;" *ngIf="!isLoading() && hasActiveFilters() && totalPlots() === 0">
-    ไม่พบข้อมูลที่ตรงกับตัวกรองที่เลือก — ลองปรับตัวกรอง (เช่น โซน/ส่วน/อำเภอ/ตำบล) แล้วลองใหม่อีกครั้ง
+  <!-- Empty state when filtered to zero -->
+  <div class="error-banner info-state" *ngIf="!isLoading() && hasActiveFilters() && totalPlots() === 0">
+    ℹ️ ไม่พบข้อมูลแปลงอ้อยตามเงื่อนไขตัวกรองที่เลือก — ลองปรับเปลี่ยนโซน อำเภอ หรือส่วน
   </div>
 
+  <!-- ── 3. Drill-down KPI Metrics Cards ───────────────────────────────── -->
   <div class="metrics-grid">
-    <div class="metric-card metric-farmers glass-panel clickable" (click)="goToFarmers()" role="link" tabindex="0" (keyup.enter)="goToFarmers()">
-      <div class="card-icon">👨‍🌾</div>
+    <!-- Farmers Card -->
+    <div
+      class="metric-card metric-farmers glass-panel clickable"
+      (click)="drillDownFarmers()"
+      role="link"
+      tabindex="0"
+      (keyup.enter)="drillDownFarmers()"
+      title="คลิกเพื่อไปที่ทะเบียนเกษตรกร"
+    >
+      <div class="card-top">
+        <div class="card-icon">👥</div>
+        <span class="click-hint-badge">คลิกดูรายชื่อ ➔</span>
+      </div>
       <div class="card-info">
-        <h3>เกษตรกร</h3>
+        <h3>เกษตรกรทั้งหมด</h3>
         <div class="value">{{ totalFarmers() | number }}</div>
-        <div class="trend neutral">ราย</div>
+        <div class="trend neutral">ครอบครัวลูกไร่ในระบบ</div>
       </div>
     </div>
 
-    <div class="metric-card metric-plots glass-panel clickable" (click)="goToMap()" role="link" tabindex="0" (keyup.enter)="goToMap()">
-      <div class="card-icon">🌾</div>
+    <!-- Plots Card -->
+    <div
+      class="metric-card metric-plots glass-panel clickable"
+      (click)="drillDownMap()"
+      role="link"
+      tabindex="0"
+      (keyup.enter)="drillDownMap()"
+      title="คลิกเพื่อเปิดดูบนแผนที่แปลง GIS"
+    >
+      <div class="card-top">
+        <div class="card-icon">🌾</div>
+        <span class="click-hint-badge">เปิดแผนที่ GIS ➔</span>
+      </div>
       <div class="card-info">
-        <h3>แปลงเกษตร</h3>
+        <h3>แปลงอ้อยทั้งหมด</h3>
         <div class="value">{{ totalPlots() | number }}</div>
-        <div class="trend neutral">แปลง</div>
+        <div class="trend neutral">แปลงที่ขึ้นทะเบียนแล้ว</div>
       </div>
     </div>
 
-    <div class="metric-card metric-area glass-panel">
-      <div class="card-icon">📐</div>
+    <!-- Area Card -->
+    <div
+      class="metric-card metric-area glass-panel clickable"
+      (click)="drillDownFarmers()"
+      role="link"
+      tabindex="0"
+      title="คลิกเพื่อดูรายละเอียดเนื้อที่รายแปลง"
+    >
+      <div class="card-top">
+        <div class="card-icon">📐</div>
+        <span class="click-hint-badge">ดูแปลงอ้อย ➔</span>
+      </div>
       <div class="card-info">
-        <h3>พื้นที่รวม (ไร่)</h3>
+        <h3>พื้นที่เพาะปลูกรวม (ไร่)</h3>
         <div class="value">{{ totalArea() | number:'1.0-2' }}</div>
-        <div class="trend neutral">ไร่</div>
+        <div class="trend neutral" *ngIf="totalFarmers() > 0">
+          เฉลี่ย {{ (totalArea() / totalFarmers()) | number:'1.1-2' }} ไร่/เกษตรกร
+        </div>
       </div>
     </div>
 
-    <div class="metric-card metric-yield glass-panel">
-      <div class="card-icon">📊</div>
+    <!-- Yield Card -->
+    <div
+      class="metric-card metric-yield glass-panel clickable"
+      (click)="drillDownHarvesting('NORMAL')"
+      role="link"
+      tabindex="0"
+      title="คลิกเพื่อดูแผนการเก็บเกี่ยวและเข้าหีบ"
+    >
+      <div class="card-top">
+        <div class="card-icon">📊</div>
+        <span class="click-hint-badge">แผนเก็บเกี่ยว ➔</span>
+      </div>
       <div class="card-info">
-        <h3>ผลผลิต (ตัน)</h3>
+        <h3>ผลผลิตคาดการณ์ (ตัน)</h3>
         <div class="value">{{ totalYield() | number:'1.0-0' }}</div>
-        <div class="trend positive" *ngIf="totalArea() > 0">เฉลี่ย {{ (totalYield() / totalArea()) | number:'1.0-2' }} ตัน/ไร่</div>
+        <div class="trend positive" *ngIf="totalArea() > 0">
+          เฉลี่ย {{ (totalYield() / totalArea()) | number:'1.1-2' }} ตัน/ไร่
+        </div>
       </div>
     </div>
   </div>
 
+  <!-- ── 4. Interactive Insights & Drill-down Charts ───────────────────── -->
   <div class="insights-grid">
-  <!-- Suitability Breakdown -->
-  <div class="section-card glass-panel" *ngIf="suitabilityCounts() as sc">
-    <div class="section-header">
-      <h3>ระดับความเหมาะสมของแปลง (Suitability)</h3>
-    </div>
-    <div class="donut-row" *ngIf="suitabilityDonut().total > 0; else noSuitabilityChart">
-      <svg class="donut-chart" viewBox="0 0 36 36">
-        <circle *ngFor="let seg of suitabilityDonut().segments" cx="18" cy="18" r="15.9155" fill="none"
-                [attr.stroke]="seg.color" stroke-width="4"
-                [attr.stroke-dasharray]="seg.dasharray" [attr.stroke-dashoffset]="seg.dashoffset"></circle>
-        <text x="18" y="18.5" text-anchor="middle" class="donut-center-value">{{ suitabilityDonut().total | number }}</text>
-        <text x="18" y="22.5" text-anchor="middle" class="donut-center-label">แปลงทั้งหมด</text>
-      </svg>
-      <div class="donut-legend">
-        <div class="legend-item" *ngFor="let seg of suitabilityDonut().segments">
-          <span class="legend-dot" [style.background]="seg.color"></span>
-          <span class="legend-label">{{ seg.label }}</span>
-          <span class="legend-value">{{ seg.value | number }} ({{ seg.pct | number:'1.0-1' }}%)</span>
+    <!-- Suitability Breakdown (Clickable Donut & Legend) -->
+    <div class="section-card glass-panel" *ngIf="suitabilityCounts() as sc">
+      <div class="section-header">
+        <div class="sh-title">
+          <h3>ระดับความเหมาะสมของดิน (Suitability)</h3>
+          <span class="interactive-hint">💡 คลิกที่ส่วนของกราฟหรือเกรดดินเพื่อกรองดูแปลงทันที</span>
+        </div>
+      </div>
+
+      <div class="donut-row" *ngIf="suitabilityDonut().total > 0; else noSuitabilityChart">
+        <div class="donut-chart-wrapper">
+          <svg class="donut-chart" viewBox="0 0 36 36">
+            <circle
+              *ngFor="let seg of suitabilityDonut().segments"
+              cx="18"
+              cy="18"
+              r="15.9155"
+              fill="none"
+              [attr.stroke]="seg.color"
+              stroke-width="4"
+              [attr.stroke-dasharray]="seg.dasharray"
+              [attr.stroke-dashoffset]="seg.dashoffset"
+              class="donut-segment-interactive"
+              (click)="drillDownSuitability(seg.key)"
+            >
+              <title>{{ seg.label }}: {{ seg.value | number }} แปลง (คลิกเพื่อดูรายการ)</title>
+            </circle>
+            <text x="18" y="17.5" text-anchor="middle" class="donut-center-value">{{ suitabilityDonut().total | number }}</text>
+            <text x="18" y="21.5" text-anchor="middle" class="donut-center-label">แปลงทั้งหมด</text>
+          </svg>
+        </div>
+
+        <div class="donut-legend">
+          <div
+            class="legend-item clickable-legend"
+            *ngFor="let seg of suitabilityDonut().segments"
+            (click)="drillDownSuitability(seg.key)"
+            [title]="'คลิกเพื่อดูแปลงเกรด ' + seg.label"
+          >
+            <span class="legend-dot" [style.background]="seg.color"></span>
+            <span class="legend-label">{{ seg.label }}</span>
+            <span class="legend-value">{{ seg.value | number }} ({{ seg.pct | number:'1.0-1' }}%)</span>
+            <span class="legend-arrow">➔</span>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noSuitabilityChart>
+        <p class="empty-note">ไม่มีข้อมูล Suitability ตามตัวกรองที่เลือก</p>
+      </ng-template>
+
+      <div class="suit-note-box" *ngIf="sc.no_assessment / suitabilityTotal() > 0.5">
+        <span class="note-icon">📌</span>
+        <div class="note-text">
+          <strong>มีแปลงที่ยังไม่ได้ประเมินดิน {{ sc.no_assessment | number }} แปลง</strong>
+          <span>แนะนำให้เจ้าหน้าที่ลงพื้นที่ตรวจค่าดิน หรือ <a (click)="drillDownSuitability('UNASSESSED')" class="link-act">คลิกที่นี่เพื่อเปิดดูรายชื่อแปลง</a></span>
         </div>
       </div>
     </div>
-    <ng-template #noSuitabilityChart>
-      <p class="empty-note">ไม่มีข้อมูล Suitability ตามตัวกรองที่เลือก</p>
-    </ng-template>
-    <p class="suit-note" *ngIf="sc.no_assessment / suitabilityTotal() > 0.9">
-      หมายเหตุ: แปลงส่วนใหญ่ในระบบยังไม่มีการประเมิน Suitability (ข้อมูลจริงจากฐานข้อมูล ไม่ใช่ข้อผิดพลาด)
-    </p>
-  </div>
 
-  <!-- Agricultural Problems -->
-  <div class="section-card glass-panel" *ngIf="problems() as p">
-    <div class="section-header">
-      <h3>ปัญหาการเกษตร</h3>
-    </div>
-    <div class="hbar-chart">
-      <div class="hbar-row" *ngFor="let item of problemsChart()">
-        <span class="hbar-label">{{ item.label }}</span>
-        <div class="hbar-track">
-          <div class="hbar-fill" [style.width.%]="item.widthPct" [style.background]="item.color"></div>
+    <!-- Agricultural Problems (Clickable Bars) -->
+    <div class="section-card glass-panel" *ngIf="problems() as p">
+      <div class="section-header">
+        <div class="sh-title">
+          <h3>การเฝ้าระวังปัญหาและสุขภาพแปลง</h3>
+          <span class="interactive-hint">💡 คลิกที่แถบความเสี่ยงเพื่อกรองเฉพาะแปลงที่มีปัญหานั้นๆ</span>
         </div>
-        <span class="hbar-value">{{ item.value | number }} แปลง ({{ item.pct | number:'1.0-1' }}%)</span>
       </div>
-      <p class="empty-note" *ngIf="problemsChart().length === 0">ไม่มีข้อมูลตามตัวกรองที่เลือก</p>
+
+      <div class="hbar-chart">
+        <div
+          class="hbar-row clickable-bar"
+          *ngFor="let item of problemsChart()"
+          (click)="drillDownRisk(item.riskKey)"
+          [title]="'คลิกเพื่อดูแปลง ' + item.label"
+        >
+          <span class="hbar-label">{{ item.label }}</span>
+          <div class="hbar-track">
+            <div class="hbar-fill" [style.width.%]="item.widthPct" [style.background]="item.color"></div>
+          </div>
+          <span class="hbar-value">{{ item.value | number }} แปลง ({{ item.pct | number:'1.0-1' }}%)</span>
+          <span class="bar-arrow">➔</span>
+        </div>
+        <p class="empty-note" *ngIf="problemsChart().length === 0">ไม่มีข้อมูลตามตัวกรองที่เลือก</p>
+      </div>
     </div>
   </div>
-  </div>
 
-  <!-- Charts/Tables Section -->
+  <!-- ── 5. Yield by Zone & Zone Averages ──────────────────────────────── -->
   <div class="dashboard-sections">
     <!-- Yield by Zone -->
     <div class="section-card glass-panel flex-2">
       <div class="section-header">
-        <h3>ผลผลิตตามโซน (ตัน) — คลิกเพื่อดูแปลงในโซน</h3>
+        <div class="sh-title">
+          <h3>ผลผลิตตามโซนส่งเสริม (ตัน)</h3>
+          <span class="interactive-hint">💡 คลิกแท่งโซนเพื่อเปิดดูแปลงอ้อยในโซนนั้น</span>
+        </div>
       </div>
+
       <div class="chart-placeholder">
         <div class="bar-chart">
-          <div class="bar" *ngFor="let zone of zoneData()"
-               [style.height]="(maxYield() > 0 ? (zone.yield / maxYield()) * 100 : 0) + '%'"
-               [title]="zone.name + ': ' + (zone.yield | number:'1.0-0') + ' ตัน'"
-               (click)="drillIntoZone(zone.name)">
+          <div
+            class="bar clickable-zone-bar"
+            *ngFor="let zone of zoneData()"
+            [style.height]="(maxYield() > 0 ? (zone.yield / maxYield()) * 100 : 0) + '%'"
+            [title]="zone.name + ': ' + (zone.yield | number:'1.0-0') + ' ตัน (คลิกดูแปลง)'"
+            (click)="drillIntoZone(zone.name)"
+          >
             <span>{{ zone.name }}</span>
-            <div class="bar-tooltip">{{ zone.yield | number:'1.0-0' }}</div>
+            <div class="bar-tooltip">{{ zone.yield | number:'1.0-0' }} ตัน</div>
           </div>
         </div>
       </div>
     </div>
 
+    <!-- Average Yield by Zone -->
     <div class="section-card glass-panel flex-1">
       <div class="section-header">
-        <h3>ผลผลิตเฉลี่ยตามโซน</h3>
+        <div class="sh-title">
+          <h3>ผลผลิตเฉลี่ยตามโซน</h3>
+          <span class="interactive-hint">คลิกโซนเพื่อดูรายละเอียด</span>
+        </div>
       </div>
+
       <div class="activity-list">
-        <div class="activity-item" *ngFor="let zone of zoneData(); let i = index" (click)="drillIntoZone(zone.name)" style="cursor: pointer;">
+        <div
+          class="activity-item clickable-activity"
+          *ngFor="let zone of zoneData(); let i = index"
+          (click)="drillIntoZone(zone.name)"
+          [title]="'คลิกเพื่อดูแปลงใน ' + zone.name"
+        >
           <div class="act-dot" [ngClass]="{'warning': i > 1}"></div>
-          <div class="act-content" style="width: 100%; display: flex; justify-content: space-between; align-items: center;">
+          <div class="act-content">
             <div>
               <strong>{{ zone.name }}</strong>
               <span>{{ zone.area | number:'1.0-0' }} ไร่</span>
             </div>
-            <strong style="color: var(--primary-color);">{{ zone.avgYield | number:'1.0-2' }} ตัน/ไร่</strong>
+            <div class="yield-badge-group">
+              <strong class="yield-val">{{ zone.avgYield | number:'1.0-2' }} ตัน/ไร่</strong>
+              <span class="zone-arrow">➔</span>
+            </div>
           </div>
         </div>
         <p *ngIf="zoneData().length === 0" class="empty-note">ไม่มีข้อมูลตามตัวกรองที่เลือก</p>
@@ -217,11 +377,15 @@
     </div>
   </div>
 
-  <!-- Yield Trend -->
+  <!-- ── 6. Yield Trend Section ────────────────────────────────────────── -->
   <div class="section-card glass-panel" *ngIf="yieldTrend().length > 0">
     <div class="section-header">
-      <h3>แนวโน้มผลผลิตรายปี (เป้าหมาย vs ผลจริง)</h3>
+      <div class="sh-title">
+        <h3>แนวโน้มผลผลิตรายฤดูกาล (เป้าหมาย vs ผลจริง)</h3>
+        <span class="interactive-hint">ข้อมูลการส่งมอบอ้อยเข้าโรงงานน้ำตาลบุรีรัมย์</span>
+      </div>
     </div>
+
     <div class="grouped-bar-chart">
       <div class="grouped-bar-group" *ngFor="let t of yieldTrendChart()">
         <div class="grouped-bars">
@@ -231,10 +395,12 @@
         <span class="grouped-bar-label">{{ t.year }}</span>
       </div>
     </div>
+
     <div class="chart-legend-inline">
       <span class="legend-item"><span class="legend-dot" style="background:#1f6d45"></span> ผลผลิตจริง</span>
       <span class="legend-item"><span class="legend-dot" style="background:#cbd5e1"></span> เป้าหมาย</span>
     </div>
+
     <table class="yield-trend-table">
       <thead>
         <tr>
@@ -253,8 +419,5 @@
         </tr>
       </tbody>
     </table>
-    <p class="empty-note" *ngIf="yieldTrend().length === 1">
-      หมายเหตุ: ข้อมูลผลผลิตในระบบปัจจุบันมีเพียงฤดูกาลเดียว ({{ yieldTrend()[0].season_year }}) จึงยังไม่สามารถแสดงแนวโน้มหลายปีได้
-    </p>
   </div>
 </div>

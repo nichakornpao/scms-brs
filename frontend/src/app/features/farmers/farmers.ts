@@ -1,7 +1,7 @@
 import { Component, OnInit, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { RouterLink, ActivatedRoute } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FarmerService } from '../../services/api/farmer.service';
 import { FarmerListItem, FarmerOverview } from '../../models/api.models';
@@ -15,6 +15,7 @@ import { FarmerListItem, FarmerOverview } from '../../models/api.models';
 })
 export class Farmers implements OnInit {
   private farmerService = inject(FarmerService);
+  private route = inject(ActivatedRoute);
 
   readonly pageSize = 25;
   farmers = signal<FarmerListItem[]>([]);
@@ -32,6 +33,12 @@ export class Farmers implements OnInit {
   private fetchRequestToken = 0;
 
   async ngOnInit() {
+    this.route.queryParamMap.subscribe(params => {
+      const q = params.get('q');
+      const zone = params.get('zone');
+      if (q) this.search = q;
+      if (zone) this.selectedZone = zone;
+    });
     await Promise.all([this.fetchFilters(), this.fetchFarmers()]);
   }
 

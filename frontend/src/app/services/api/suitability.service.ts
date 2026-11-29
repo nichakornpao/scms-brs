@@ -6,11 +6,13 @@ import { RecommendationCalculateResult } from '../../models/api.models';
 
 export interface RecommendationCalculateInput {
   plot_id?: number;
-  ph_value?: number;
-  organic_matter?: number;
-  nitrogen?: number;
-  phosphorus?: number;
-  potassium?: number;
+  plot_ids?: number[];
+  ph_value?: number | null;
+  organic_matter?: number | null;
+  nitrogen?: number | null;
+  phosphorus?: number | null;
+  potassium?: number | null;
+  source?: string;
 }
 
 @Injectable({ providedIn: 'root' })

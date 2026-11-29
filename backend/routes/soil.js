@@ -7,6 +7,113 @@ const { requireRole, requirePlotOwnership, BURIRAM_PROVINCE } = require('../midd
 
 const router = express.Router();
 
+// ── BURIRAM SOIL SERIES DATA DICTIONARY (LDD AGRI-MAP) ─────────────────────
+const BURIRAM_SOIL_SERIES = [
+  {
+    id: 'Suk',
+    seriesName: 'ชุดดินสตึก (Satuk Series: Suk)',
+    soilGroup: 'กลุ่มชุดดินที่ 40',
+    texture: 'ดินร่วนปนทรายลึกมาก (Sandy Loam)',
+    matchKeywords: ['โนนขวาง', 'บ้านด่าน', 'วังเหนือ', 'คูเมือง', 'แคนดง', 'สตึก', 'พุทไธสง', 'ชุมแสง', 'นาโพธิ์'],
+    description: 'ดินร่วนปนทรายลึกมาก พบบ่อยที่สุดในเขตส่งเสริมอำเภอบ้านด่าน (ต.โนนขวาง, ต.วังเหนือ, ต.บ้านด่าน) และแคนดง คูเมือง สตึก การระบายน้ำดี',
+    defaults: {
+      ph_value: 5.8,
+      organic_matter: 1.15,
+      nitrogen: 15,
+      phosphorus: 12,
+      potassium: 45
+    },
+    recommendationHint: 'ดินร่วนปนทรายอุ้มน้ำปานกลาง แนะนำเสริมอินทรียวัตถุ (กากตะกอนหม้อกรอง Filter Cake หรือปุ๋ยคอก 2 ตัน/ไร่) เพื่อเพิ่มความชื้น',
+    source: 'กรมพัฒนาที่ดิน (LDD Agri-Map: ชุดดินสตึก)'
+  },
+  {
+    id: 'Br',
+    seriesName: 'ชุดดินบุรีรัมย์ (Buriram Series: Br)',
+    soilGroup: 'กลุ่มชุดดินที่ 1',
+    texture: 'ดินเหนียวสีคล้ำลึกมาก (ดินภูเขาไฟ)',
+    matchKeywords: ['เมือง', 'เมืองบุรีรัมย์', 'ปราสาท', 'ประโคนชัย', 'พลับพลาชัย', 'เฉลิมพระเกียรติ', 'ห้วยราช'],
+    description: 'ดินเหนียวสีคล้ำลึกมาก เกิดจากการผุพังของหินบะซอลต์ภูเขาไฟ พบแถบ อ.เมืองบุรีรัมย์, ต.ปราสาท, อ.ประโคนชัย ธาตุอาหารและความสมบูรณ์สูง',
+    defaults: {
+      ph_value: 6.8,
+      organic_matter: 1.85,
+      nitrogen: 22,
+      phosphorus: 18,
+      potassium: 65
+    },
+    recommendationHint: 'ดินมีความสมบูรณ์สูง เหมาะกับการทำแปลงพันธุ์และการสะสมน้ำตาล (CCS สูง) ระวังการระบายน้ำช่วงฝนชุก ควรยกร่องแปลงให้ชัดเจน',
+    source: 'กรมพัฒนาที่ดิน (LDD Agri-Map: ชุดดินบุรีรัมย์)'
+  },
+  {
+    id: 'Wn',
+    seriesName: 'ชุดดินวาริน (Warin Series: Wn)',
+    soilGroup: 'กลุ่มชุดดินที่ 40',
+    texture: 'ดินร่วนปนทรายสีน้ำตาลปนแดง',
+    matchKeywords: ['กระสัง', 'ลำดวน', 'ห้วยสำราญ', 'ลำปลายมาศ', 'หนองหงส์', 'ชำนิ'],
+    description: 'ดินร่วนปนทรายสีน้ำตาลปนแดง พบบ่อยในแถบ อ.กระสัง (ต.ลำดวน, ต.ห้วยสำราญ) และลำปลายมาศ ความอุดมสมบูรณ์ปานกลางค่อนข้างต่ำ',
+    defaults: {
+      ph_value: 5.5,
+      organic_matter: 0.95,
+      nitrogen: 12,
+      phosphorus: 10,
+      potassium: 35
+    },
+    recommendationHint: 'แนะนำใส่ปุ๋ยเคมีสูตร 20-5-20 หรือ 15-7-18 แบ่งใส่ 2 ครั้ง พร้อมรองก้นหลุมด้วยโดโลไมท์ปรับสภาพกรด',
+    source: 'กรมพัฒนาที่ดิน (LDD Agri-Map: ชุดดินวาริน)'
+  },
+  {
+    id: 'Ci',
+    seriesName: 'ชุดดินโชคชัย (Chok Chai Series: Ci)',
+    soilGroup: 'กลุ่มชุดดินที่ 35',
+    texture: 'ดินเหนียวสีแดงลึกมาก',
+    matchKeywords: ['นางรอง', 'ปะคำ', 'ละหานทราย', 'โนนสุวรรณ'],
+    description: 'ดินเหนียวสีน้ำตาลปนแดงลึกมาก เกิดจากหินบะซอลต์ โครงสร้างดินดี ระบายน้ำปานกลาง',
+    defaults: {
+      ph_value: 6.2,
+      organic_matter: 1.50,
+      nitrogen: 18,
+      phosphorus: 15,
+      potassium: 50
+    },
+    recommendationHint: 'เหมาะกับการปลูกอ้อยตอ (Ratoon) อายุยาว ใส่ปุ๋ยเคมีตามค่าผลผลิตเป้าหมาย 15 ตัน/ไร่',
+    source: 'กรมพัฒนาที่ดิน (LDD Agri-Map: ชุดดินโชคชัย)'
+  }
+];
+
+// GET /api/soil/buriram-series -> smart match by subdistrict & district
+router.get('/soil/buriram-series', (req, res) => {
+  const district = (req.query.district || '').trim();
+  const subdistrict = (req.query.subdistrict || '').trim();
+
+  let matchedSeries = BURIRAM_SOIL_SERIES[0]; // Default fallback: Suk (Satuk series)
+
+  // 1. Try matching by subdistrict first (most accurate)
+  if (subdistrict) {
+    const foundSub = BURIRAM_SOIL_SERIES.find(s =>
+      s.matchKeywords.some(kw => subdistrict.includes(kw) || kw.includes(subdistrict))
+    );
+    if (foundSub) matchedSeries = foundSub;
+  }
+  // 2. If subdistrict did not match, try matching by district
+  else if (district) {
+    const foundDist = BURIRAM_SOIL_SERIES.find(s =>
+      s.matchKeywords.some(kw => district.includes(kw) || kw.includes(district))
+    );
+    if (foundDist) matchedSeries = foundDist;
+  }
+
+  const locationLabel = [
+    subdistrict ? `ต.${subdistrict}` : '',
+    district ? `อ.${district}` : ''
+  ].filter(Boolean).join(' ') || 'จังหวัดบุรีรัมย์';
+
+  res.json({
+    suggestedId: matchedSeries.id,
+    matchedSeries,
+    locationLabel,
+    seriesList: BURIRAM_SOIL_SERIES
+  });
+});
+
 
 function requirePlotId(req) {
   const plotId = Number.parseInt(req.params.plot_id, 10);
