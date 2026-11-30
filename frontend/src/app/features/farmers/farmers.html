@@ -21,7 +21,13 @@
       <input [(ngModel)]="search" (keyup.enter)="fetchFarmers(true)" placeholder="เช่น 0000029174 หรือ ชื่อเกษตรกร">
     </label>
     <label>โซน
-      <select [(ngModel)]="selectedZone" (change)="fetchFarmers(true)"><option value="">ทุกโซน</option><option *ngFor="let zone of zones()" [value]="zone">{{ zone }}</option></select>
+      <select [(ngModel)]="selectedZone" (change)="onFilterCascade('zone')"><option value="">ทุกโซน</option><option *ngFor="let zone of zones()" [value]="zone">{{ zone }}</option></select>
+    </label>
+    <label>อำเภอ
+      <select [(ngModel)]="selectedDistrict" (change)="onFilterCascade('district')"><option value="">ทุกอำเภอ</option><option *ngFor="let d of districts()" [value]="d">{{ d }}</option></select>
+    </label>
+    <label>ตำบล
+      <select [(ngModel)]="selectedSubdistrict" (change)="fetchFarmers(true)"><option value="">ทุกตำบล</option><option *ngFor="let sd of subdistricts()" [value]="sd">{{ sd }}</option></select>
     </label>
     <label>ชนิดอ้อย
       <select [(ngModel)]="selectedCaneType" (change)="fetchFarmers(true)"><option value="">ทุกชนิดอ้อย</option><option *ngFor="let caneType of caneTypes()" [value]="caneType">{{ caneType }}</option></select>

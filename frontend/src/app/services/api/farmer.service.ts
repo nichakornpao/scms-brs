@@ -11,12 +11,14 @@ export class FarmerService {
   private http = inject(HttpClient);
   private base = environment.apiBaseUrl;
 
-  list(params: { page?: number; pageSize?: number; search?: string; zone?: string; caneType?: string }): Promise<FarmersResponse> {
+  list(params: { page?: number; pageSize?: number; search?: string; zone?: string; district?: string; subdistrict?: string; caneType?: string }): Promise<FarmersResponse> {
     let httpParams = new HttpParams();
     if (params.page) httpParams = httpParams.set('page', params.page);
     if (params.pageSize) httpParams = httpParams.set('pageSize', params.pageSize);
     if (params.search) httpParams = httpParams.set('search', params.search);
     if (params.zone) httpParams = httpParams.set('zone', params.zone);
+    if (params.district) httpParams = httpParams.set('district', params.district);
+    if (params.subdistrict) httpParams = httpParams.set('subdistrict', params.subdistrict);
     if (params.caneType) httpParams = httpParams.set('caneType', params.caneType);
     return firstValueFrom(this.http.get<FarmersResponse>(`${this.base}/farmers`, { params: httpParams }));
   }

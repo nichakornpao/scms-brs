@@ -16,6 +16,8 @@ router.get('/farmers', authRequired, requireRole('ADMIN', 'MANAGER', 'STAFF'), a
   const pageSize = Math.min(100, Math.max(10, Number.parseInt(req.query.pageSize, 10) || 25));
   const search = String(req.query.search || '').trim();
   const zone = String(req.query.zone || '').trim();
+  const district = String(req.query.district || '').trim();
+  const subdistrict = String(req.query.subdistrict || '').trim();
   const caneType = String(req.query.caneType || '').trim();
 
   const pool = await poolPromise;
@@ -30,6 +32,14 @@ router.get('/farmers', authRequired, requireRole('ADMIN', 'MANAGER', 'STAFF'), a
     request.input('zone', zone);
     filters.push('f.ZoneCode = @zone');
   }
+  if (district) {
+    request.input('district', district);
+    filters.push('ps.District = @district');
+  }
+  if (subdistrict) {
+    request.input('subdistrict', subdistrict);
+    filters.push('ps.Subdistrict = @subdistrict');
+  }
   if (caneType) {
     request.input('caneType', caneType);
     filters.push('(ps.TypeCode = @caneType OR ps.TypeName = @caneType)');
@@ -39,7 +49,7 @@ router.get('/farmers', authRequired, requireRole('ADMIN', 'MANAGER', 'STAFF'), a
   const result = await request.query(`
     ;WITH plot_summary AS (
       SELECT
-        p.PlotID, p.PlotCode, p.FarmerID, p.AreaRai,
+        p.PlotID, p.PlotCode, p.FarmerID, p.AreaRai, p.District, p.Subdistrict,
         lc.TargetTons, st.TypeCode, st.TypeName, v.VarietyName,
         yh.ActualTons
       FROM FARM_PLOTS p

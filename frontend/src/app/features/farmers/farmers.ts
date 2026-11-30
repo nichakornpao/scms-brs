@@ -20,6 +20,8 @@ export class Farmers implements OnInit {
   readonly pageSize = 25;
   farmers = signal<FarmerListItem[]>([]);
   zones = signal<string[]>([]);
+  districts = signal<string[]>([]);
+  subdistricts = signal<string[]>([]);
   caneTypes = signal<string[]>([]);
   total = signal(0);
   page = signal(1);
@@ -29,6 +31,8 @@ export class Farmers implements OnInit {
   isDetailLoading = signal(false);
   search = '';
   selectedZone = '';
+  selectedDistrict = '';
+  selectedSubdistrict = '';
   selectedCaneType = '';
   private fetchRequestToken = 0;
 
@@ -36,8 +40,12 @@ export class Farmers implements OnInit {
     this.route.queryParamMap.subscribe(params => {
       const q = params.get('q');
       const zone = params.get('zone');
+      const district = params.get('district');
+      const subdistrict = params.get('subdistrict');
       if (q) this.search = q;
       if (zone) this.selectedZone = zone;
+      if (district) this.selectedDistrict = district;
+      if (subdistrict) this.selectedSubdistrict = subdistrict;
     });
     await Promise.all([this.fetchFilters(), this.fetchFarmers()]);
   }
@@ -56,19 +64,34 @@ export class Farmers implements OnInit {
 
   async fetchFilters() {
     try {
-      const data = await this.farmerService.filters();
-      this.zones.set(data.zones || []);
+      const data = await this.farmerService.filters({
+        zone: this.selectedZone || undefined,
+        district: this.selectedDistrict || undefined,
+        subdistrict: this.selectedSubdistrict || undefined,
+      });
+      if (!this.selectedZone) this.zones.set(data.zones || []);
+      this.districts.set(data.districts || []);
+      this.subdistricts.set(data.subdistricts || []);
       this.caneTypes.set(data.caneTypes || []);
     } catch {
       // The list remains usable even when optional filter values cannot be loaded.
     }
   }
 
+  async onFilterCascade(level: 'zone' | 'district') {
+    if (level === 'zone') {
+      this.selectedDistrict = '';
+      this.selectedSubdistrict = '';
+    } else if (level === 'district') {
+      this.selectedSubdistrict = '';
+    }
+    await this.fetchFilters();
+    this.fetchFarmers(true);
+  }
+
   async fetchFarmers(resetPage = false) {
     if (resetPage) this.page.set(1);
-    // Phase 15 fix: guard against out-of-order responses — a slower request
-    // for a filter/page the user already changed away from could otherwise
-    // resolve after a newer one and overwrite the list with stale rows.
+    // Guard against out-of-order responses
     const requestToken = ++this.fetchRequestToken;
     this.isLoading.set(true);
     this.error.set(null);
@@ -79,6 +102,8 @@ export class Farmers implements OnInit {
         pageSize: this.pageSize,
         search: this.search.trim() || undefined,
         zone: this.selectedZone || undefined,
+        district: this.selectedDistrict || undefined,
+        subdistrict: this.selectedSubdistrict || undefined,
         caneType: this.selectedCaneType || undefined,
       });
       if (requestToken !== this.fetchRequestToken) return;
@@ -98,10 +123,13 @@ export class Farmers implements OnInit {
     this.fetchFarmers();
   }
 
-  resetFilters() {
+  async resetFilters() {
     this.search = '';
     this.selectedZone = '';
+    this.selectedDistrict = '';
+    this.selectedSubdistrict = '';
     this.selectedCaneType = '';
+    await this.fetchFilters();
     this.fetchFarmers(true);
   }
 
