@@ -1,0 +1,121 @@
+.harvest-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.head-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 20px 24px;
+
+  h1 { margin: 0; font-size: 1.35rem; color: #14532d; }
+  p { margin: 4px 0 0; font-size: 0.9rem; color: #64748b; }
+}
+
+.state-box {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 36px;
+  text-align: center;
+  color: #64748b;
+
+  &.error { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.kpi {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-top: 4px solid #1f6d45;
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  span { font-size: 0.82rem; font-weight: 600; color: #64748b; }
+  strong { font-size: 1.55rem; font-weight: 800; color: #0f172a; }
+  small { font-size: 0.78rem; color: #94a3b8; }
+}
+
+.table-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 18px 20px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    text-align: left;
+    font-size: 0.82rem;
+    color: #64748b;
+    padding: 10px 12px;
+    border-bottom: 2px solid #e2e8f0;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 12px;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.92rem;
+    color: #1e293b;
+    white-space: nowrap;
+  }
+}
+
+.plot-link {
+  color: #15803d;
+  font-weight: 700;
+  text-decoration: none;
+
+  &:hover { text-decoration: underline; }
+}
+
+.pill {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+
+  &[data-status='Completed'] { background: #dcfce7; color: #15803d; }
+  &[data-status='In Progress'] { background: #fef3c7; color: #b45309; }
+}
+
+.muted {
+  color: #64748b;
+  text-align: center;
+  margin: 16px 0;
+}
+
+@media (max-width: 860px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .head-card {
+    padding: 16px 18px;
+    h1 { font-size: 1.18rem; }
+    p { font-size: 0.84rem; }
+  }
+  .kpi {
+    padding: 14px;
+    strong { font-size: 1.3rem; }
+  }
+  .table-card { padding: 14px 12px; }
+}

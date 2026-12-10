@@ -4,6 +4,15 @@ const { asyncHandler } = require('../utils/asyncHandler');
 const { AppError } = require('../middleware/errorHandler');
 const { authRequired } = require('../middleware/authRequired');
 const { requireRole, assertOwnFarmerOrStaff, BURIRAM_PROVINCE } = require('../middleware/requireRole');
+const {
+  normalizeCitizenId,
+  isValidCitizenIdFormat,
+  isValidThaiChecksum,
+  getDefaultFarmerPassword,
+  formatCitizenId,
+  ensureCitizenIdSchema,
+  syncFarmerUserAccount,
+} = require('../utils/citizenId');
 
 const router = express.Router();
 
@@ -19,14 +28,18 @@ router.get('/farmers', authRequired, requireRole('ADMIN', 'MANAGER', 'STAFF'), a
   const district = String(req.query.district || '').trim();
   const subdistrict = String(req.query.subdistrict || '').trim();
   const caneType = String(req.query.caneType || '').trim();
+  const citizenStatus = String(req.query.citizenStatus || '').trim(); // 'registered' | 'unregistered'
 
   const pool = await poolPromise;
+  await ensureCitizenIdSchema(pool);
   const request = pool.request().input('offset', (page - 1) * pageSize).input('pageSize', pageSize).input('buriram', BURIRAM_PROVINCE);
   const filters = [];
 
   if (search) {
+    const cleanSearch = search.replace(/[\s\-]/g, '');
     request.input('search', `%${search}%`);
-    filters.push('(f.QuotaCode LIKE @search OR f.FullName LIKE @search OR ps.PlotCode LIKE @search)');
+    request.input('cleanSearch', `%${cleanSearch}%`);
+    filters.push('(f.QuotaCode LIKE @search OR f.FullName LIKE @search OR ps.PlotCode LIKE @search OR f.CitizenID LIKE @cleanSearch)');
   }
   if (zone) {
     request.input('zone', zone);
@@ -43,6 +56,11 @@ router.get('/farmers', authRequired, requireRole('ADMIN', 'MANAGER', 'STAFF'), a
   if (caneType) {
     request.input('caneType', caneType);
     filters.push('(ps.TypeCode = @caneType OR ps.TypeName = @caneType)');
+  }
+  if (citizenStatus === 'registered') {
+    filters.push('f.CitizenID IS NOT NULL');
+  } else if (citizenStatus === 'unregistered') {
+    filters.push('f.CitizenID IS NULL');
   }
   const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
 
@@ -61,7 +79,7 @@ router.get('/farmers', authRequired, requireRole('ADMIN', 'MANAGER', 'STAFF'), a
     ),
     farmer_summary AS (
       SELECT
-        f.FarmerID, f.QuotaCode, f.FullName, f.ZoneCode, f.SectionCode, f.RouteNo,
+        f.FarmerID, f.QuotaCode, f.CitizenID, f.FullName, f.ZoneCode, f.SectionCode, f.RouteNo,
         COUNT(DISTINCT ps.PlotID) AS PlotCount,
         COALESCE(SUM(ps.AreaRai), 0) AS TotalAreaRai,
         COALESCE(SUM(ps.TargetTons), 0) AS TargetTons,
@@ -75,18 +93,18 @@ router.get('/farmers', authRequired, requireRole('ADMIN', 'MANAGER', 'STAFF'), a
           SELECT DISTINCT ', ' + ps3.VarietyName
           FROM plot_summary ps3 WHERE ps3.FarmerID = f.FarmerID AND ps3.VarietyName IS NOT NULL
           FOR XML PATH(''), TYPE
-        ).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS Varieties
+        ).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS Varieties,
+        CAST(CASE WHEN EXISTS (
+          SELECT 1 FROM USERS u WHERE u.FarmerID = f.FarmerID AND u.IsActive = 1
+        ) THEN 1 ELSE 0 END AS BIT) AS HasActiveLogin
       FROM FARMERS f
-      -- Phase 15: INNER JOIN (not LEFT) — a farmer with zero Buriram plots
-      -- is out of this application's Buriram-only data scope entirely, not
-      -- shown with a PlotCount of 0.
       JOIN plot_summary ps ON ps.FarmerID = f.FarmerID
       ${where}
-      GROUP BY f.FarmerID, f.QuotaCode, f.FullName, f.ZoneCode, f.SectionCode, f.RouteNo
+      GROUP BY f.FarmerID, f.QuotaCode, f.CitizenID, f.FullName, f.ZoneCode, f.SectionCode, f.RouteNo
     )
     SELECT *, COUNT(*) OVER() AS TotalCount
     FROM farmer_summary
-    ORDER BY TotalAreaRai DESC, FullName
+    ORDER BY CASE WHEN CitizenID IS NOT NULL THEN 0 ELSE 1 END, TotalAreaRai DESC, FullName
     OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY
   `);
 
@@ -187,8 +205,9 @@ router.get('/farmers/:farmer_id/overview', authRequired, asyncHandler(async (req
   assertOwnFarmerOrStaff(req.user, farmerId);
 
   const pool = await poolPromise;
+  await ensureCitizenIdSchema(pool);
   const farmerResult = await pool.request().input('farmer_id', farmerId).input('buriram', BURIRAM_PROVINCE).query(`
-    SELECT FarmerID, QuotaCode, FullName, ZoneCode, SectionCode, RouteNo, NosCode, NosFarmerCode, TotalAreaRai
+    SELECT FarmerID, QuotaCode, CitizenID, FullName, ZoneCode, SectionCode, RouteNo, NosCode, NosFarmerCode, TotalAreaRai
     FROM FARMERS f WHERE FarmerID = @farmer_id
       AND EXISTS (SELECT 1 FROM FARM_PLOTS p WHERE p.FarmerID = f.FarmerID AND p.Province = @buriram)
   `);
@@ -202,7 +221,8 @@ router.get('/farmers/:farmer_id/overview', authRequired, asyncHandler(async (req
       st.TypeName AS CaneTypeName, v.VarietyName,
       sm.OrganicFertilizerType, sm.OrganicFertilizerRate, sm.DolomiteApplied, sm.DolomiteRate,
       h.ActualInputTons, h.FreshCaneTons, h.BurntCaneTons, h.CcsValue, h.ConfirmedTons,
-      fin.SubsidyApproved, fin.RentApproved, fin.ChemFertCost, fin.OrgFertCost, fin.PesticideCost, fin.DolomiteCost, fin.EquipmentCost
+      fin.SubsidyApproved, fin.RentApproved, fin.ChemFertCost, fin.OrgFertCost, fin.PesticideCost, fin.DolomiteCost, fin.EquipmentCost,
+      sa.SuitabilityLevel, sa.TotalScore AS SuitabilityScore, sa.AssessmentDate
     FROM FARM_PLOTS p
     OUTER APPLY (SELECT TOP 1 * FROM CULTIVATIONS c WHERE c.PlotID = p.PlotID ORDER BY c.SeasonYear DESC, c.CultivationID DESC) lc
     LEFT JOIN SUGARCANE_TYPES st ON st.SugarcaneTypeID = lc.SugarcaneTypeID
@@ -210,6 +230,7 @@ router.get('/farmers/:farmer_id/overview', authRequired, asyncHandler(async (req
     OUTER APPLY (SELECT TOP 1 * FROM SOIL_MANAGEMENT sm WHERE sm.PlotID = p.PlotID ORDER BY sm.SoilManagementID DESC) sm
     OUTER APPLY (SELECT TOP 1 * FROM HARVEST_RECORDS h WHERE h.PlotID = p.PlotID ORDER BY h.HarvestID DESC) h
     OUTER APPLY (SELECT TOP 1 * FROM PLOT_FINANCIALS fin WHERE fin.PlotID = p.PlotID ORDER BY fin.FinanceID DESC) fin
+    OUTER APPLY (SELECT TOP 1 SuitabilityLevel, TotalScore, AssessmentDate FROM SUITABILITY_ASSESSMENTS sa WHERE sa.PlotID = p.PlotID ORDER BY sa.AssessmentDate DESC, sa.AssessmentID DESC) sa
     WHERE p.FarmerID = @farmer_id AND p.Province = @buriram
     ORDER BY p.AreaRai DESC, p.PlotCode
   `);
@@ -217,26 +238,173 @@ router.get('/farmers/:farmer_id/overview', authRequired, asyncHandler(async (req
   res.json({ farmer: farmerResult.recordset[0], plots: plotsResult.recordset });
 }));
 
-// GET /api/farmers/quota/:code -> farmer lookup by quota code (Farmer Wizard step 1)
+// GET /api/farmers/quota/:code -> farmer lookup by quota code or 13-digit CitizenID (Farmer Wizard step 1 / Settings)
 router.get('/farmers/quota/:code', authRequired, asyncHandler(async (req, res) => {
   const pool = await poolPromise;
+  await ensureCitizenIdSchema(pool);
   const rawCode = String(req.params.code || '').trim();
+  const cleanDigits = normalizeCitizenId(rawCode) || rawCode;
   const paddedCode = /^\d+$/.test(rawCode) ? rawCode.padStart(10, '0') : rawCode;
 
   const result = await pool.request()
     .input('quota_code', rawCode)
     .input('padded_code', paddedCode)
+    .input('citizen_id', cleanDigits)
     .input('buriram', BURIRAM_PROVINCE)
     .query(`
-      SELECT FarmerID, QuotaCode, FullName, ZoneCode, SectionCode, NosCode, TotalAreaRai
+      SELECT FarmerID, QuotaCode, CitizenID, FullName, ZoneCode, SectionCode, NosCode, TotalAreaRai
       FROM FARMERS f
-      WHERE (QuotaCode = @quota_code OR QuotaCode = @padded_code OR QuotaCode LIKE '%' + @quota_code)
+      WHERE (QuotaCode = @quota_code OR QuotaCode = @padded_code OR QuotaCode LIKE '%' + @quota_code OR CitizenID = @citizen_id)
         AND EXISTS (SELECT 1 FROM FARM_PLOTS p WHERE p.FarmerID = f.FarmerID AND p.Province = @buriram)
       ORDER BY TotalAreaRai DESC
     `);
   if (!result.recordset.length) throw new AppError('Farmer not found', 404);
   assertOwnFarmerOrStaff(req.user, result.recordset[0].FarmerID);
   res.json(result.recordset[0]);
+}));
+
+// PUT /api/farmers/:farmer_id/citizen-id -> register or update a BRR farmer's 13-digit National ID
+// and automatically provision/update their FARMER login account:
+//   Username = 13-digit CitizenID
+//   Password = last 5 digits of CitizenID
+router.put('/farmers/:farmer_id/citizen-id', authRequired, requireRole('ADMIN', 'MANAGER', 'STAFF'), asyncHandler(async (req, res) => {
+  const farmerId = Number.parseInt(req.params.farmer_id, 10);
+  if (!Number.isInteger(farmerId)) throw new AppError('Invalid farmer id', 400);
+
+  const normalized = normalizeCitizenId(req.body?.citizenId);
+  if (!isValidCitizenIdFormat(normalized)) {
+    throw new AppError('กรุณากรอกเลขบัตรประชาชนเป็นตัวเลข 13 หลักให้ครบถ้วน', 400);
+  }
+  const phone = req.body?.phone ? String(req.body.phone).trim().slice(0, 20) : null;
+
+  const pool = await poolPromise;
+  await ensureCitizenIdSchema(pool);
+
+  const farmerRes = await pool.request().input('farmerId', farmerId).query(`
+    SELECT FarmerID, QuotaCode, FullName, CitizenID, ZoneCode
+    FROM FARMERS
+    WHERE FarmerID = @farmerId
+  `);
+  if (!farmerRes.recordset.length) throw new AppError('ไม่พบข้อมูลเกษตรกรในระบบ', 404);
+  const farmer = farmerRes.recordset[0];
+
+  // Check duplicate CitizenID on any other farmer
+  const dupRes = await pool.request()
+    .input('citizenId', normalized)
+    .input('farmerId', farmerId)
+    .query(`SELECT TOP 1 FarmerID, QuotaCode, FullName FROM FARMERS WHERE CitizenID = @citizenId AND FarmerID <> @farmerId`);
+  if (dupRes.recordset.length) {
+    const dup = dupRes.recordset[0];
+    throw new AppError(`เลขบัตรประชาชนนี้ลงทะเบียนไว้แล้วกับ ${dup.FullName || 'เกษตรกรท่านอื่น'} (โควตา ${dup.QuotaCode})`, 409);
+  }
+
+  await pool.request()
+    .input('farmerId', farmerId)
+    .input('citizenId', normalized)
+    .query(`UPDATE FARMERS SET CitizenID = @citizenId, UpdatedAt = SYSUTCDATETIME() WHERE FarmerID = @farmerId`);
+
+  const synced = await syncFarmerUserAccount(pool, {
+    farmerId,
+    citizenId: normalized,
+    fullName: farmer.FullName,
+    phone,
+  });
+
+  res.json({
+    farmerId,
+    quotaCode: farmer.QuotaCode,
+    fullName: farmer.FullName,
+    citizenId: normalized,
+    formattedCitizenId: formatCitizenId(normalized),
+    checksumValid: isValidThaiChecksum(normalized),
+    username: synced.username,
+    defaultPasswordLast5: getDefaultFarmerPassword(normalized),
+    userId: synced.userId,
+    accountCreated: synced.created,
+    accountUpdated: synced.updated,
+  });
+}));
+
+// POST /api/farmers/register-citizen -> link CitizenID by QuotaCode (or create new BRR farmer) and activate login
+router.post('/farmers/register-citizen', authRequired, requireRole('ADMIN', 'MANAGER', 'STAFF'), asyncHandler(async (req, res) => {
+  const rawQuota = String(req.body?.quotaCode || '').trim();
+  const normalized = normalizeCitizenId(req.body?.citizenId);
+  const fullName = String(req.body?.fullName || '').trim();
+  const phone = req.body?.phone ? String(req.body.phone).trim().slice(0, 20) : null;
+
+  if (!rawQuota) throw new AppError('กรุณาระบุรหัสโควตาเกษตรกร BRR', 400);
+  if (!isValidCitizenIdFormat(normalized)) {
+    throw new AppError('กรุณากรอกเลขบัตรประชาชนเป็นตัวเลข 13 หลักให้ครบถ้วน', 400);
+  }
+
+  const pool = await poolPromise;
+  await ensureCitizenIdSchema(pool);
+
+  const paddedQuota = /^\d+$/.test(rawQuota) ? rawQuota.padStart(10, '0') : rawQuota;
+  const farmerRes = await pool.request()
+    .input('rawQuota', rawQuota)
+    .input('paddedQuota', paddedQuota)
+    .query(`
+      SELECT TOP 1 FarmerID, QuotaCode, FullName, CitizenID, ZoneCode
+      FROM FARMERS
+      WHERE QuotaCode = @rawQuota OR QuotaCode = @paddedQuota
+    `);
+
+  let farmer = farmerRes.recordset[0];
+  let farmerId;
+
+  if (!farmer) {
+    if (!fullName) {
+      throw new AppError('ไม่พบรหัสโควตานี้ในระบบ กรุณาระบุชื่อ-นามสกุลเกษตรกรเพื่อลงทะเบียนใหม่', 404);
+    }
+    const insertFarmer = await pool.request()
+      .input('quotaCode', paddedQuota)
+      .input('citizenId', normalized)
+      .input('fullName', fullName)
+      .input('zoneCode', req.body?.zoneCode ? String(req.body.zoneCode).trim() : null)
+      .query(`
+        INSERT INTO FARMERS (QuotaCode, CitizenID, FullName, ZoneCode)
+        OUTPUT INSERTED.FarmerID, INSERTED.QuotaCode, INSERTED.FullName, INSERTED.CitizenID
+        VALUES (@quotaCode, @citizenId, @fullName, @zoneCode)
+      `);
+    farmer = insertFarmer.recordset[0];
+    farmerId = Number(farmer.FarmerID);
+  } else {
+    farmerId = Number(farmer.FarmerID);
+    const dupRes = await pool.request()
+      .input('citizenId', normalized)
+      .input('farmerId', farmerId)
+      .query(`SELECT TOP 1 FarmerID, QuotaCode, FullName FROM FARMERS WHERE CitizenID = @citizenId AND FarmerID <> @farmerId`);
+    if (dupRes.recordset.length) {
+      const dup = dupRes.recordset[0];
+      throw new AppError(`เลขบัตรประชาชนนี้ลงทะเบียนไว้แล้วกับ ${dup.FullName || 'เกษตรกรท่านอื่น'} (โควตา ${dup.QuotaCode})`, 409);
+    }
+    await pool.request()
+      .input('farmerId', farmerId)
+      .input('citizenId', normalized)
+      .query(`UPDATE FARMERS SET CitizenID = @citizenId, UpdatedAt = SYSUTCDATETIME() WHERE FarmerID = @farmerId`);
+  }
+
+  const synced = await syncFarmerUserAccount(pool, {
+    farmerId,
+    citizenId: normalized,
+    fullName: farmer.FullName || fullName,
+    phone,
+  });
+
+  res.status(201).json({
+    farmerId,
+    quotaCode: farmer.QuotaCode,
+    fullName: farmer.FullName || fullName,
+    citizenId: normalized,
+    formattedCitizenId: formatCitizenId(normalized),
+    checksumValid: isValidThaiChecksum(normalized),
+    username: synced.username,
+    defaultPasswordLast5: getDefaultFarmerPassword(normalized),
+    userId: synced.userId,
+    accountCreated: synced.created,
+    accountUpdated: synced.updated,
+  });
 }));
 
 // GET /api/farmers/:farmer_id/plots -> plots for a farmer (Farmer Wizard step 2)
@@ -255,12 +423,14 @@ router.get('/farmers/:farmer_id/plots', authRequired, asyncHandler(async (req, r
       p.Subdistrict, p.District, p.Province, p.Latitude, p.Longitude,
       lc.SeasonYear, lc.PlantingDate, lc.CaneAgeDays,
       st.TypeName AS CaneTypeName, v.VarietyName,
-      y.ActualTons, y.CcsValue
+      y.ActualTons, y.CcsValue,
+      sa.SuitabilityLevel, sa.TotalScore AS SuitabilityScore
     FROM FARM_PLOTS p
     OUTER APPLY (SELECT TOP 1 * FROM CULTIVATIONS c WHERE c.PlotID = p.PlotID ORDER BY c.SeasonYear DESC, c.CultivationID DESC) lc
     LEFT JOIN SUGARCANE_TYPES st ON st.SugarcaneTypeID = lc.SugarcaneTypeID
     LEFT JOIN SUGARCANE_VARIETIES v ON v.VarietyID = lc.VarietyID
     OUTER APPLY (SELECT TOP 1 ActualTons, CcsValue FROM YIELD_HISTORY yh WHERE yh.PlotID = p.PlotID ORDER BY yh.SeasonYear DESC, yh.YieldHistoryID DESC) y
+    OUTER APPLY (SELECT TOP 1 SuitabilityLevel, TotalScore FROM SUITABILITY_ASSESSMENTS sa WHERE sa.PlotID = p.PlotID ORDER BY sa.AssessmentDate DESC, sa.AssessmentID DESC) sa
     WHERE p.FarmerID = @farmer_id AND p.Province = @buriram
   `);
   res.json(result.recordset);

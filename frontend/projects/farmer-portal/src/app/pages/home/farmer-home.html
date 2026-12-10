@@ -1,0 +1,128 @@
+<div class="home-wrap">
+  <div class="loading-box" *ngIf="isLoading()">
+    <div class="spinner"></div>
+    <p>กำลังโหลดข้อมูลแปลงอ้อยของคุณ...</p>
+  </div>
+
+  <div class="error-box" *ngIf="error() && !isLoading()">
+    <p>⚠️ {{ error() }}</p>
+  </div>
+
+  <ng-container *ngIf="!isLoading() && !error() && farmer() as f">
+    <!-- Farmer Welcome Hero -->
+    <section class="hero-card">
+      <div class="hero-left">
+        <span class="hero-tag">👨‍🌾 เกษตรกรคู่สัญญา BRR</span>
+        <h1>สวัสดีคุณ {{ f.FullName }}</h1>
+        <div class="hero-meta">
+          <span>รหัสโควตา: <strong>{{ f.QuotaCode }}</strong></span>
+          <span>โซน <strong>{{ f.ZoneCode || '-' }}</strong> · ส่วน <strong>{{ f.SectionCode || '-' }}</strong></span>
+          <span *ngIf="f.CitizenID">บัตรประชาชน: <strong>{{ formatCitizenId(f.CitizenID) }}</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Summary KPI Strip -->
+    <section class="kpi-strip">
+      <article class="kpi-item">
+        <span>จำนวนแปลงทั้งหมด</span>
+        <strong>{{ totals().plotCount | number }}</strong>
+        <small>แปลงในเขต จ.บุรีรัมย์</small>
+      </article>
+      <article class="kpi-item">
+        <span>พื้นที่ปลูกรวม</span>
+        <strong>{{ totals().totalArea | number:'1.0-2' }}</strong>
+        <small>ไร่</small>
+      </article>
+      <article class="kpi-item">
+        <span>เป้าหมายผลผลิต</span>
+        <strong>{{ totals().targetTons | number:'1.0-1' }}</strong>
+        <small>ตันอ้อย</small>
+      </article>
+      <article class="kpi-item accent">
+        <span>ผลผลิตเข้าหีบจริง</span>
+        <strong>{{ totals().actualTons | number:'1.0-1' }}</strong>
+        <small>ตันอ้อย</small>
+      </article>
+    </section>
+
+    <!-- Plots Section -->
+    <section class="plots-section">
+      <div class="section-head">
+        <div>
+          <h2>🌱 รายการแปลงอ้อยของฉัน ({{ filteredPlots().length }} แปลง)</h2>
+          <p>คลิกที่แปลงเพื่อดูรายละเอียด ผลวิเคราะห์ดิน คำแนะนำปรับปรุงดิน และข้อมูลเงินส่งเสริม</p>
+        </div>
+        <input
+          type="text"
+          class="search-input"
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)"
+          placeholder="🔍 ค้นหารหัสแปลง / ตำบล / พันธุ์อ้อย..."
+        />
+      </div>
+
+      <div class="plots-grid" *ngIf="filteredPlots().length; else noPlots">
+        <a
+          class="plot-card"
+          *ngFor="let p of filteredPlots()"
+          [routerLink]="['/plots', p.PlotID]"
+        >
+          <div class="plot-top">
+            <strong class="plot-code">{{ p.PlotCode }}</strong>
+            <div class="top-badges">
+              <span
+                class="suit-pill"
+                *ngIf="p.SuitabilityLevel"
+                [attr.data-level]="p.SuitabilityLevel"
+                title="ผลการประเมินความเหมาะสมดินล่าสุด"
+              >
+                🧪 {{ p.SuitabilityLevel }}<ng-container *ngIf="p.SuitabilityScore != null"> ({{ p.SuitabilityScore | number:'1.0-0' }})</ng-container>
+              </span>
+              <span
+                class="status-badge"
+                [class.normal]="p.PlotStatus === 'แปลงปกติ'"
+                [class.warn]="p.PlotStatus && p.PlotStatus !== 'แปลงปกติ'"
+              >
+                {{ p.PlotStatus || 'ไม่ระบุสถานะ' }}
+              </span>
+            </div>
+          </div>
+
+          <div class="plot-location">
+            📍 ต.{{ p.Subdistrict || '-' }} อ.{{ p.District || '-' }} จ.{{ p.Province || 'บุรีรัมย์' }}
+          </div>
+
+          <div class="plot-metrics">
+            <div>
+              <span>พื้นที่แปลง</span>
+              <strong>{{ p.AreaRai | number:'1.0-2' }} ไร่</strong>
+            </div>
+            <div>
+              <span>พันธุ์อ้อย</span>
+              <strong>{{ p.VarietyName || '-' }}</strong>
+            </div>
+            <div>
+              <span>ประเภทอ้อย</span>
+              <strong>{{ p.CaneTypeName || '-' }}</strong>
+            </div>
+            <div>
+              <span>เป้าหมาย / เข้าหีบ</span>
+              <strong>{{ p.TargetTons ? (p.TargetTons | number:'1.0-1') : '-' }} / {{ p.ActualInputTons ? (p.ActualInputTons | number:'1.0-1') : '-' }} ตัน</strong>
+            </div>
+          </div>
+
+          <div class="plot-foot">
+            <span *ngIf="p.CcsValue">🍬 ความหวาน {{ p.CcsValue | number:'1.1-2' }} CCS</span>
+            <span *ngIf="!p.CcsValue">📅 ปลูก {{ p.PlantingDate ? (p.PlantingDate | date:'dd/MM/yyyy') : '-' }}</span>
+            <span class="cta">ดูรายละเอียด & ผลตรวจดิน →</span>
+          </div>
+        </a>
+      </div>
+
+      <ng-template #noPlots>
+        <div class="empty-box">ไม่พบแปลงอ้อยตามคำค้นหา</div>
+      </ng-template>
+    </section>
+  </ng-container>
+</div>

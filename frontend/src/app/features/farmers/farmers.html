@@ -4,7 +4,7 @@
       <div class="icon-box">👥</div>
       <div>
         <h1 class="gradient-text">ข้อมูลเกษตรกรผู้ปลูกอ้อย</h1>
-        <p>ข้อมูลจริงจากทะเบียนเกษตรกรและแปลงปลูกอ้อย พร้อมชนิดอ้อย พันธุ์ และผลผลิต</p>
+        <p>ทะเบียนเกษตรกรคู่สัญญา BRR พร้อมจัดการเลขบัตรประชาชนสำหรับเข้าสู่ระบบชาวไร่ (ชื่อผู้ใช้: บัตรประชาชน / รหัสผ่าน: เลขท้าย 5 ตัว)</p>
       </div>
     </div>
     <button class="btn-glow" (click)="fetchFarmers()"><span>↻</span> รีเฟรชข้อมูล</button>
@@ -17,8 +17,8 @@
   </section>
 
   <section class="filters glass-panel">
-    <label>ค้นหาชื่อ / รหัสโควตา / รหัสแปลง
-      <input [(ngModel)]="search" (keyup.enter)="fetchFarmers(true)" placeholder="เช่น 0000029174 หรือ ชื่อเกษตรกร">
+    <label>ค้นหาชื่อ / รหัสโควตา / เลขบัตรประชาชน / รหัสแปลง
+      <input [(ngModel)]="search" (keyup.enter)="fetchFarmers(true)" placeholder="เช่น 1310100123452, 0000029174 หรือ ชื่อเกษตรกร">
     </label>
     <label>โซน
       <select [(ngModel)]="selectedZone" (change)="onFilterCascade('zone')"><option value="">ทุกโซน</option><option *ngFor="let zone of zones()" [value]="zone">{{ zone }}</option></select>
@@ -32,6 +32,13 @@
     <label>ชนิดอ้อย
       <select [(ngModel)]="selectedCaneType" (change)="fetchFarmers(true)"><option value="">ทุกชนิดอ้อย</option><option *ngFor="let caneType of caneTypes()" [value]="caneType">{{ caneType }}</option></select>
     </label>
+    <label>สถานะบัตรประชาชน (เข้าระบบ)
+      <select [(ngModel)]="selectedCitizenStatus" (change)="fetchFarmers(true)">
+        <option value="">ทั้งหมด</option>
+        <option value="registered">ลงทะเบียนบัตรประชาชนแล้ว</option>
+        <option value="unregistered">ยังไม่ลงทะเบียนบัตรประชาชน</option>
+      </select>
+    </label>
     <div class="filter-actions"><button class="btn-glow" (click)="fetchFarmers(true)">ค้นหา</button><button class="btn-outline" (click)="resetFilters()">ล้าง</button></div>
   </section>
 
@@ -41,18 +48,48 @@
 
     <div class="table-responsive" *ngIf="!isLoading() && !error() && farmers().length">
       <table class="modern-table">
-        <thead><tr><th>เกษตรกร</th><th>โซน / ส่วน</th><th>ปลูกอ้อยอะไร</th><th>พันธุ์อ้อย</th><th>แปลง</th><th>พื้นที่</th><th>เป้าหมาย</th><th>ผลผลิตจริง</th><th></th></tr></thead>
+        <thead>
+          <tr>
+            <th>เกษตรกร</th>
+            <th>บัตรประชาชน / สิทธิ์เข้าระบบ</th>
+            <th>โซน / ส่วน</th>
+            <th>ปลูกอ้อยอะไร</th>
+            <th>พันธุ์อ้อย</th>
+            <th>แปลง</th>
+            <th>พื้นที่</th>
+            <th>ผลผลิตจริง</th>
+            <th>จัดการ</th>
+          </tr>
+        </thead>
         <tbody>
           <tr *ngFor="let farmer of farmers()" class="table-row">
-            <td><strong class="fw-bold">{{ farmer.FullName }}</strong><span class="sub-text">โควตา {{ farmer.QuotaCode }} · Route {{ farmer.RouteNo || '-' }}</span></td>
+            <td>
+              <strong class="fw-bold">{{ farmer.FullName }}</strong>
+              <span class="sub-text">โควตา {{ farmer.QuotaCode }} · Route {{ farmer.RouteNo || '-' }}</span>
+            </td>
+            <td>
+              <div class="citizen-cell" *ngIf="farmer.CitizenID; else noCitizen">
+                <span class="citizen-number">🪪 {{ formatCitizenId(farmer.CitizenID) }}</span>
+                <span class="citizen-login-pill">✓ เข้าระบบได้ (รหัสท้าย 5 ตัว)</span>
+              </div>
+              <ng-template #noCitizen>
+                <span class="citizen-missing">ยังไม่ลงทะเบียนบัตรฯ</span>
+              </ng-template>
+            </td>
             <td><span class="badge badge-zone">{{ farmer.ZoneCode || '-' }}</span><span class="sub-text">ส่วน {{ farmer.SectionCode || '-' }}</span></td>
             <td><span class="cane-tag">{{ farmer.CaneTypes || 'ไม่ระบุ' }}</span></td>
             <td>{{ farmer.Varieties || 'ไม่ระบุ' }}</td>
             <td><strong>{{ farmer.PlotCount | number }}</strong> แปลง</td>
             <td><strong class="highlight-area">{{ farmer.TotalAreaRai | number:'1.0-2' }}</strong><span class="sub-text">ไร่</span></td>
-            <td>{{ farmer.TargetTons | number:'1.0-1' }} ตัน</td>
             <td>{{ farmer.ActualTons ? (farmer.ActualTons | number:'1.0-1') + ' ตัน' : 'ยังไม่เก็บเกี่ยว' }}</td>
-            <td><button class="detail-button" (click)="openFarmer(farmer)">รายละเอียด</button></td>
+            <td>
+              <div class="row-actions">
+                <button class="citizen-button" (click)="openCitizenModal(farmer)" [title]="farmer.CitizenID ? 'แก้ไขเลขบัตรประชาชน' : 'ลงทะเบียนเลขบัตรประชาชนเพื่อเปิดสิทธิ์เข้าระบบ'">
+                  {{ farmer.CitizenID ? '✏️ บัตรฯ' : '🪪 ลงทะเบียนบัตรฯ' }}
+                </button>
+                <button class="detail-button" (click)="openFarmer(farmer)">รายละเอียด</button>
+              </div>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -61,8 +98,90 @@
     <div *ngIf="!isLoading() && !error() && !farmers().length" class="empty-state"><div class="icon">📭</div><p>ไม่พบข้อมูลตามตัวกรองที่เลือก</p></div>
   </section>
 
+  <!-- Citizen ID Registration Modal -->
+  <div class="modal-backdrop" *ngIf="citizenModalFarmer() as f" (click)="closeCitizenModal()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>🪪 บันทึกเลขบัตรประชาชนเกษตรกร (BRR)</h3>
+          <p class="modal-sub">{{ f.FullName }} · โควตา {{ f.QuotaCode }} (โซน {{ f.ZoneCode || '-' }})</p>
+        </div>
+        <button class="modal-close" (click)="closeCitizenModal()">✕</button>
+      </div>
+
+      <ng-container *ngIf="!citizenSuccess(); else citizenDone">
+        <div class="modal-body">
+          <label class="modal-field">
+            <span>เลขประจำตัวประชาชน 13 หลัก *</span>
+            <input
+              type="text"
+              inputmode="numeric"
+              maxlength="17"
+              [(ngModel)]="citizenIdInput"
+              placeholder="กรอกเลข 13 หลัก เช่น 1310100123452"
+              (keyup.enter)="saveCitizenId()"
+            >
+            <small class="field-hint">
+              กรอกแล้ว {{ cleanCitizenDigits.length }} / 13 หลัก
+              <span *ngIf="cleanCitizenDigits.length === 13 && isThaiChecksumValid" class="checksum-ok"> · ✓ ถูกต้องตามหลักกรมการปกครอง</span>
+              <span *ngIf="cleanCitizenDigits.length === 13 && !isThaiChecksumValid" class="checksum-warn"> · ℹ️ ครบ 13 หลัก (ใช้ทดสอบได้)</span>
+            </small>
+          </label>
+
+          <label class="modal-field">
+            <span>เบอร์โทรศัพท์เกษตรกร (ไม่บังคับ)</span>
+            <input
+              type="tel"
+              maxlength="20"
+              [(ngModel)]="phoneInput"
+              placeholder="เช่น 081-234-5678"
+            >
+          </label>
+
+          <div class="credential-preview">
+            <div class="preview-title">🔑 สิทธิ์เข้าสู่ระบบที่จะเปิดให้ชาวไร่อัตโนมัติ</div>
+            <div class="preview-row">
+              <span>ชื่อผู้ใช้ (Username):</span>
+              <strong>{{ cleanCitizenDigits.length === 13 ? cleanCitizenDigits : 'รอระบุเลขบัตร 13 หลัก' }}</strong>
+            </div>
+            <div class="preview-row">
+              <span>รหัสผ่าน (เลขท้าย 5 ตัว):</span>
+              <strong class="pw-highlight">{{ previewPasswordLast5 }}</strong>
+            </div>
+          </div>
+
+          <div class="modal-error" *ngIf="citizenError()">⚠️ {{ citizenError() }}</div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn-outline" (click)="closeCitizenModal()" [disabled]="isSavingCitizen()">ยกเลิก</button>
+          <button class="btn-glow" (click)="saveCitizenId()" [disabled]="isSavingCitizen() || cleanCitizenDigits.length !== 13">
+            {{ isSavingCitizen() ? 'กำลังบันทึก...' : '💾 บันทึกและเปิดบัญชีชาวไร่' }}
+          </button>
+        </div>
+      </ng-container>
+
+      <ng-template #citizenDone>
+        <div class="modal-body success-box" *ngIf="citizenSuccess() as res">
+          <div class="success-icon">✅</div>
+          <h4>ลงทะเบียนบัตรประชาชนและเปิดสิทธิ์เรียบร้อยแล้ว!</h4>
+          <p>เกษตรกรสามารถนำข้อมูลด้านล่างเข้าสู่ระบบที่หน้า Login ได้ทันที:</p>
+          <div class="credential-preview done">
+            <div class="preview-row"><span>ชื่อเกษตรกร:</span><strong>{{ res.fullName }} (โควตา {{ res.quotaCode }})</strong></div>
+            <div class="preview-row"><span>เลขบัตรประชาชน:</span><strong>{{ res.formattedCitizenId }}</strong></div>
+            <div class="preview-row"><span>ชื่อผู้ใช้ (Username):</span><strong>{{ res.username }}</strong></div>
+            <div class="preview-row"><span>รหัสผ่าน (เลขท้าย 5 ตัว):</span><strong class="pw-highlight">{{ res.defaultPasswordLast5 }}</strong></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-glow" (click)="closeCitizenModal()">เสร็จสิ้น</button>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+
   <section class="detail-panel glass-panel" *ngIf="isDetailLoading() || selectedFarmer()">
-    <div class="detail-heading"><div><h2>รายละเอียดผู้ปลูกอ้อย</h2><p *ngIf="selectedFarmer()">{{ selectedFarmer()!.farmer.FullName }} · โควตา {{ selectedFarmer()!.farmer.QuotaCode }}</p></div><button class="btn-outline" (click)="closeDetail()">ปิด</button></div>
+    <div class="detail-heading"><div><h2>รายละเอียดผู้ปลูกอ้อย</h2><p *ngIf="selectedFarmer()">{{ selectedFarmer()!.farmer.FullName }} · โควตา {{ selectedFarmer()!.farmer.QuotaCode }} <span *ngIf="selectedFarmer()!.farmer.CitizenID">· บัตรประชาชน {{ formatCitizenId(selectedFarmer()!.farmer.CitizenID) }}</span></p></div><button class="btn-outline" (click)="closeDetail()">ปิด</button></div>
     <div *ngIf="isDetailLoading()" class="loading-state compact"><div class="spinner"></div><p>กำลังโหลดรายละเอียดแปลง...</p></div>
     <div *ngIf="selectedFarmer() as detail" class="plot-details">
       <div class="detail-stats"><span>โซน {{ detail.farmer.ZoneCode || '-' }}</span><span>ส่วน {{ detail.farmer.SectionCode || '-' }}</span><span>พื้นที่รวม {{ detail.farmer.TotalAreaRai | number:'1.0-2' }} ไร่</span><span>{{ detail.plots.length }} แปลง</span></div>

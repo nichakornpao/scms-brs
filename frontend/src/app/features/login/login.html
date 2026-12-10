@@ -7,17 +7,24 @@
     <div class="content-wrapper">
       <div id="title">
         SCMS-BRS
-        <div class="subtitle"><span>Sugarcane Cultivation Management System – Buriram Sugar</span></div>
+        <div class="subtitle"><span>Staff & Factory Management Portal – Buriram Sugar</span></div>
       </div>
       
       <div class="login-form">
+        <div class="portal-badge">🏭 ระบบสำหรับเจ้าหน้าที่โรงงานน้ำตาลบุรีรัมย์ (Port 4200)</div>
+
         <div class="input-group">
-          <input type="text" placeholder="Username" [(ngModel)]="username" (keyup.enter)="login()">
+          <input
+            type="text"
+            placeholder="ชื่อผู้ใช้เจ้าหน้าที่ (Username)"
+            [(ngModel)]="username"
+            (keyup.enter)="login()"
+          >
         </div>
         <div class="input-group">
           <input
             [type]="passwordVisible() ? 'text' : 'password'"
-            placeholder="Password"
+            placeholder="รหัสผ่าน (Password)"
             [(ngModel)]="password"
             (keyup.enter)="login()"
           >
@@ -41,7 +48,7 @@
         </div>
         <div class="error-message" *ngIf="errorMessage()">{{ errorMessage() }}</div>
         <button class="btn-login" (click)="login()" [disabled]="isLoading()">
-          <span class="icon">🔓</span> {{ isLoading() ? 'กำลังเข้าสู่ระบบ...' : 'Login' }}
+          <span class="icon">🔓</span> {{ isLoading() ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบเจ้าหน้าที่' }}
         </button>
       </div>
     </div>

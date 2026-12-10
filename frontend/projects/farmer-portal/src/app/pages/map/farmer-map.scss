@@ -1,0 +1,242 @@
+.map-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.map-header {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 18px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  h1 { margin: 0; font-size: 1.35rem; color: #14532d; }
+  p { margin: 4px 0 0; font-size: 0.88rem; color: #64748b; }
+}
+
+.plot-count-pill {
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  color: #166534;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+}
+
+/* 🛰️ Satellite Analysis Mode Bar (Clean Light Segmented Card) */
+.view-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+
+  .mode-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #14532d;
+
+    .mode-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+    }
+  }
+
+  .mode-buttons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    background: #f1f5f9;
+    padding: 5px;
+    border-radius: 13px;
+    border: 1px solid #e2e8f0;
+  }
+
+  .mode-btn {
+    padding: 8px 15px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #475569;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.8);
+      color: #0f172a;
+    }
+
+    &.active {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: #ffffff;
+      border-color: #15803d;
+      box-shadow: 0 4px 12px rgba(21, 128, 61, 0.25);
+
+      &.ndvi {
+        background: linear-gradient(135deg, #059669, #10b981);
+        border-color: #059669;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+      }
+
+      &.water {
+        background: linear-gradient(135deg, #0284c7, #0ea5e9);
+        border-color: #0284c7;
+        box-shadow: 0 4px 12px rgba(14, 165, 233, 0.28);
+      }
+    }
+  }
+}
+
+.error-banner {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+
+.map-box {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+  height: 560px;
+  min-height: 430px;
+  background: #e2e8f0;
+}
+
+.leaflet-canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 430px;
+}
+
+.loading-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.78);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: #14532d;
+  z-index: 500;
+}
+
+/* Dynamic Legend */
+.map-legend {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  .legend-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .legend-items {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 0.85rem;
+    color: #334155;
+  }
+
+  .legend-entry {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+  }
+
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 2px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.12);
+
+    &.normal { background: #16a34a; }
+    &.abnormal { background: #f59e0b; }
+    &.ndvi-high { background: #10b981; }
+    &.ndvi-mid { background: #84cc16; }
+    &.ndvi-low { background: #f59e0b; }
+    &.ndvi-critical { background: #ef4444; }
+    &.water-good { background: #0ea5e9; }
+    &.water-mid { background: #eab308; }
+    &.water-dry { background: #f97316; }
+  }
+
+  .legend-hint {
+    margin-left: auto;
+    font-size: 0.78rem;
+    color: #64748b;
+  }
+}
+
+@media (max-width: 640px) {
+  .map-header {
+    padding: 14px 16px;
+    h1 { font-size: 1.18rem; }
+    p { font-size: 0.82rem; }
+  }
+
+  .view-mode-bar {
+    padding: 12px 14px;
+    gap: 10px;
+    .mode-buttons {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+    .mode-btn { text-align: center; padding: 9px 12px; font-size: 0.82rem; }
+  }
+
+  .map-box {
+    height: 420px;
+    min-height: 360px;
+    border-radius: 16px;
+  }
+
+  .leaflet-canvas {
+    min-height: 360px;
+  }
+
+  .map-legend {
+    padding: 12px 14px;
+    .legend-hint {
+      margin-left: 0;
+      width: 100%;
+    }
+  }
+}

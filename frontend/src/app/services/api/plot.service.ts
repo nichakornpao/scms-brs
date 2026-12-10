@@ -22,4 +22,29 @@ export class PlotService {
   detail(plotId: number): Promise<PlotDetailResponse> {
     return firstValueFrom(this.http.get<PlotDetailResponse>(`${this.base}/plots/${plotId}`));
   }
+
+  satellitePoint(lat: number, lng: number): Promise<any> {
+    const params = new HttpParams().set('lat', lat).set('lng', lng);
+    return firstValueFrom(this.http.get<any>(`${this.base}/satellite/point`, { params }));
+  }
+
+  satelliteBatch(plots: { plot_id: number; lat: number; lng: number }[]): Promise<{
+    data: Record<string, any>;
+    count: number;
+    meta?: { satelliteDate?: string; satellitePlatform?: string; cloudCoverPct?: number; weatherTime?: string };
+  }> {
+    return firstValueFrom(this.http.post<any>(`${this.base}/satellite/batch`, { plots }));
+  }
+
+  latestSatelliteLayer(): Promise<{
+    tileUrl: string;
+    latestDate?: string | null;
+    platform?: string;
+    cloudCoverPct?: number | null;
+    minZoom?: number;
+    maxNativeZoom?: number;
+    maxZoom?: number;
+  }> {
+    return firstValueFrom(this.http.get<any>(`${this.base}/satellite/latest-layer`));
+  }
 }

@@ -1,0 +1,57 @@
+<router-outlet *ngIf="isLoginPage()"></router-outlet>
+
+<div class="portal-shell" *ngIf="!isLoginPage()">
+  <header class="portal-header">
+    <div class="header-inner">
+      <a routerLink="/home" class="brand">
+        <span class="brand-badge">🌱</span>
+        <div class="brand-text">
+          <strong>BRR Farmer Portal</strong>
+          <span>ระบบข้อมูลชาวไร่อ้อย น้ำตาลบุรีรัมย์</span>
+        </div>
+      </a>
+
+      <nav class="portal-nav">
+        <a routerLink="/home" routerLinkActive="active">🏠 แปลงของฉัน</a>
+        <a routerLink="/map" routerLinkActive="active">🗺️ แผนที่แปลง</a>
+        <a routerLink="/suitability" routerLinkActive="active">🧪 ประเมินดิน</a>
+        <a routerLink="/harvesting" routerLinkActive="active">🚜 คิวตัดอ้อย</a>
+      </nav>
+
+      <div class="user-box" *ngIf="auth.currentUser() as u">
+        <div class="user-info">
+          <strong>{{ u.fullName }}</strong>
+          <span>โควตา {{ u.quotaCode || '-' }}</span>
+        </div>
+        <button type="button" class="btn-logout" (click)="logout()">ออกจากระบบ</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-main">
+    <router-outlet></router-outlet>
+  </main>
+
+  <nav class="mobile-bottom-nav">
+    <a routerLink="/home" routerLinkActive="active">
+      <span>🏠</span>
+      <small>แปลงของฉัน</small>
+    </a>
+    <a routerLink="/map" routerLinkActive="active">
+      <span>🗺️</span>
+      <small>แผนที่</small>
+    </a>
+    <a routerLink="/suitability" routerLinkActive="active">
+      <span>🧪</span>
+      <small>ประเมินดิน</small>
+    </a>
+    <a routerLink="/harvesting" routerLinkActive="active">
+      <span>🚜</span>
+      <small>คิวตัดอ้อย</small>
+    </a>
+    <button type="button" (click)="logout()">
+      <span>🚪</span>
+      <small>ออกระบบ</small>
+    </button>
+  </nav>
+</div>

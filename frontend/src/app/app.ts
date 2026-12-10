@@ -59,6 +59,7 @@ export class App implements OnInit {
   ngOnInit() {
     this.currentUser.set(this.auth.getStoredUser());
     this.currentUrl.set(this.router.url);
+    this.isLoginPage.set(this.router.url.includes('/login'));
 
     this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
@@ -88,8 +89,10 @@ export class App implements OnInit {
     this.filterBridge.navigateToPlotsWithFilter({ searchTerm: term });
   }
 
-  logout() {
+  async logout() {
     this.auth.logout();
     this.currentUser.set(null);
+    this.isSidebarOpen.set(false);
+    await this.router.navigate(['/login'], { replaceUrl: true });
   }
 }

@@ -1,4 +1,4 @@
-﻿/* ============================================================================
+/* ============================================================================
    02_CreateTables.sql
    SCMS-BRS — Table creation (PRIMARY KEY only; FK/UNIQUE/CHECK in 03,
    indexes in 04). Run against SCMS_BRS_DEV.
@@ -345,6 +345,7 @@ GO
 CREATE TABLE dbo.FARMERS (
     FarmerID        INT IDENTITY(1,1) NOT NULL,
     QuotaCode       NVARCHAR(20)  NOT NULL,          -- เลขโควตา
+    CitizenID       NVARCHAR(13)  NULL,              -- เลขบัตรประชาชน 13 หลัก (ใช้เป็น Username เข้าระบบ)
     FullName        NVARCHAR(200) NULL,              -- ชื่อ
     ZoneCode        NVARCHAR(10)  NULL,              -- โซน
     SectionCode     NVARCHAR(10)  NULL,              -- ส่วน

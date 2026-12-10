@@ -11,6 +11,8 @@
 export interface FarmerListItem {
   FarmerID: number;
   QuotaCode: string;
+  CitizenID: string | null;
+  HasActiveLogin?: boolean;
   FullName: string;
   ZoneCode: string;
   SectionCode: string;
@@ -41,6 +43,7 @@ export interface FarmerFilters {
 export interface FarmerQuotaResult {
   FarmerID: number;
   QuotaCode: string;
+  CitizenID?: string | null;
   FullName: string;
   ZoneCode: string;
   SectionCode: string;
@@ -94,6 +97,7 @@ export interface FarmerOverview {
   farmer: {
     FarmerID: number;
     QuotaCode: string;
+    CitizenID?: string | null;
     FullName: string;
     ZoneCode: string;
     SectionCode: string;
@@ -355,10 +359,33 @@ export interface RecommendationCalculateResult {
   method?: string;
 }
 
+export interface CitizenRegistrationResponse {
+  farmerId: number;
+  quotaCode: string;
+  fullName: string;
+  citizenId: string;
+  formattedCitizenId: string;
+  checksumValid: boolean;
+  username: string;
+  defaultPasswordLast5: string;
+  userId: number;
+  accountCreated: boolean;
+  accountUpdated: boolean;
+}
+
 // ── Auth ───────────────────────────────────────────────────────────────
 export interface LoginResponse {
   token: string;
-  user: { userId: number; username: string; fullName: string; role: string; roleName: string };
+  user: {
+    userId: number;
+    username: string;
+    fullName: string;
+    role: string;
+    roleName: string;
+    farmerId?: number | null;
+    quotaCode?: string | null;
+    citizenId?: string | null;
+  };
 }
 
 export interface CurrentUser {
@@ -366,6 +393,10 @@ export interface CurrentUser {
   Username: string;
   FullName: string;
   Email: string | null;
+  Phone?: string | null;
+  FarmerID?: number | null;
+  QuotaCode?: string | null;
+  CitizenID?: string | null;
   RoleCode: string;
   RoleName: string;
 }
@@ -379,6 +410,8 @@ export interface ManagedUser {
   Phone: string | null;
   IsActive: boolean;
   FarmerID: number | null;
+  QuotaCode?: string | null;
+  CitizenID?: string | null;
   CreatedAt: string;
   UpdatedAt: string | null;
   RoleID: number;

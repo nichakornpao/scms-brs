@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/api/auth.service';
 import { UserService } from '../../services/api/user.service';
-import { ManagedUser, RoleOption } from '../../models/api.models';
+import { FarmerService } from '../../services/api/farmer.service';
+import { FarmerQuotaResult, ManagedUser, RoleOption } from '../../models/api.models';
 
 @Component({
   imports: [CommonModule, FormsModule],
@@ -15,6 +16,7 @@ import { ManagedUser, RoleOption } from '../../models/api.models';
 export class Settings implements OnInit {
   private authService = inject(AuthService);
   private userService = inject(UserService);
+  private farmerService = inject(FarmerService);
 
   isSaving = signal<boolean>(false);
   saveSuccess = signal<boolean>(false);
@@ -41,6 +43,18 @@ export class Settings implements OnInit {
 
   toasts = signal<{ id: number; type: 'success' | 'error'; text: string }[]>([]);
   private toastSeq = 0;
+
+  // Register BRR Farmer by Citizen ID modal (ADMIN)
+  showFarmerRegModal = signal(false);
+  regQuotaCode = '';
+  regCitizenId = '';
+  regFullName = '';
+  regPhone = '';
+  regFoundFarmer = signal<FarmerQuotaResult | null>(null);
+  regLookingUp = signal(false);
+  regSaving = signal(false);
+  regError = signal<string | null>(null);
+  resettingUserId = signal<number | null>(null);
 
   settings = {
     profile: {
@@ -148,6 +162,90 @@ export class Settings implements OnInit {
 
   dismissToast(id: number) {
     this.toasts.update((list) => list.filter((t) => t.id !== id));
+  }
+
+  get cleanRegCitizenDigits(): string {
+    return this.regCitizenId.replace(/\D/g, '').slice(0, 13);
+  }
+
+  get regPreviewPassword(): string {
+    const d = this.cleanRegCitizenDigits;
+    return d.length === 13 ? d.slice(-5) : '-----';
+  }
+
+  openFarmerRegModal() {
+    this.showFarmerRegModal.set(true);
+    this.regQuotaCode = '';
+    this.regCitizenId = '';
+    this.regFullName = '';
+    this.regPhone = '';
+    this.regFoundFarmer.set(null);
+    this.regError.set(null);
+  }
+
+  closeFarmerRegModal() {
+    this.showFarmerRegModal.set(false);
+    this.regError.set(null);
+  }
+
+  async lookupQuotaForReg() {
+    const code = this.regQuotaCode.trim();
+    if (!code) return;
+    this.regLookingUp.set(true);
+    this.regError.set(null);
+    this.regFoundFarmer.set(null);
+    try {
+      const f = await this.farmerService.byQuotaCode(code);
+      this.regFoundFarmer.set(f);
+      this.regFullName = f.FullName || '';
+      if (f.CitizenID) this.regCitizenId = f.CitizenID;
+    } catch {
+      this.regError.set('ไม่พบรหัสโควตานี้ในทะเบียนเดิม (สามารถกรอกชื่อ-นามสกุลเพื่อลงทะเบียนใหม่ได้)');
+    } finally {
+      this.regLookingUp.set(false);
+    }
+  }
+
+  async submitFarmerRegistration() {
+    const quota = this.regQuotaCode.trim();
+    const digits = this.cleanRegCitizenDigits;
+    if (!quota) {
+      this.regError.set('กรุณาระบุรหัสโควตาเกษตรกร BRR');
+      return;
+    }
+    if (digits.length !== 13) {
+      this.regError.set('กรุณากรอกเลขบัตรประชาชนเป็นตัวเลข 13 หลักให้ครบถ้วน');
+      return;
+    }
+    this.regSaving.set(true);
+    this.regError.set(null);
+    try {
+      const res = await this.farmerService.registerCitizen({
+        quotaCode: quota,
+        citizenId: digits,
+        fullName: this.regFullName.trim() || undefined,
+        phone: this.regPhone.trim() || undefined,
+      });
+      this.pushToast('success', `เปิดบัญชีชาวไร่ ${res.fullName} แล้ว (ชื่อผู้ใช้: ${res.username} / รหัสผ่าน: ${res.defaultPasswordLast5})`);
+      this.closeFarmerRegModal();
+      await this.loadUsers();
+    } catch (err: any) {
+      this.regError.set(err?.error?.error || 'ไม่สามารถลงทะเบียนบัญชีเกษตรกรได้');
+    } finally {
+      this.regSaving.set(false);
+    }
+  }
+
+  async resetFarmerPassword(user: ManagedUser) {
+    this.resettingUserId.set(user.UserID);
+    try {
+      const res = await this.userService.resetFarmerPassword(user.UserID);
+      this.pushToast('success', `${res.message} (รหัสผ่าน: ${res.defaultPasswordLast5})`);
+    } catch (err: any) {
+      this.pushToast('error', err?.error?.error || 'ไม่สามารถรีเซ็ตรหัสผ่านได้');
+    } finally {
+      this.resettingUserId.set(null);
+    }
   }
 
   saveSettings() {

@@ -30,6 +30,121 @@ router.get('/plots/:plot_id/suitability', authRequired, requirePlotOwnership, as
   res.json({ assessment, recommendations: recommendationsRes.recordset });
 }));
 
+// GET /api/suitability/my-history -> suitability assessment history for the logged-in farmer's own plots
+router.get('/suitability/my-history', authRequired, asyncHandler(async (req, res) => {
+  const farmerId = req.user.roleCode === 'FARMER'
+    ? Number(req.user.farmerId)
+    : Number.parseInt(req.query.farmerId, 10);
+
+  if (!Number.isInteger(farmerId)) {
+    return res.json([]);
+  }
+
+  const pool = await poolPromise;
+  const result = await pool.request()
+    .input('farmerId', farmerId)
+    .input('buriram', BURIRAM_PROVINCE)
+    .query(`
+      SELECT TOP 100
+        sa.AssessmentID,
+        sa.PlotID,
+        p.PlotCode,
+        p.AreaRai,
+        p.Subdistrict,
+        p.District,
+        sa.SuitabilityLevel,
+        sa.TotalScore,
+        sa.AssessmentDate,
+        sa.CreatedAt,
+        st.PH,
+        st.OM,
+        st.NitrogenN,
+        st.PhosphorusP,
+        st.PotassiumK,
+        st.Source AS SoilSource,
+        yp.PredictedYieldPerRai,
+        yp.PredictedTons
+      FROM SUITABILITY_ASSESSMENTS sa
+      JOIN FARM_PLOTS p ON p.PlotID = sa.PlotID AND p.Province = @buriram
+      OUTER APPLY (
+        SELECT TOP 1 PH, OM, NitrogenN, PhosphorusP, PotassiumK, Source
+        FROM SOIL_TESTS s
+        WHERE s.PlotID = sa.PlotID AND s.CreatedAt <= DATEADD(MINUTE, 5, sa.CreatedAt)
+        ORDER BY s.CreatedAt DESC, s.SoilTestID DESC
+      ) st
+      OUTER APPLY (
+        SELECT TOP 1 PredictedYieldPerRai, PredictedTons
+        FROM YIELD_PREDICTIONS y
+        WHERE y.SuitabilityAssessmentID = sa.AssessmentID
+        ORDER BY y.PredictionID DESC
+      ) yp
+      WHERE p.FarmerID = @farmerId
+      ORDER BY sa.CreatedAt DESC, sa.AssessmentID DESC
+    `);
+
+  const rows = result.recordset;
+  if (!rows.length) return res.json([]);
+
+  // Fetch recommendations for these assessments in one clean query
+  const ids = rows.map(r => Number(r.AssessmentID)).filter(Number.isInteger);
+  let recMap = new Map();
+  if (ids.length) {
+    const recRes = await pool.request().query(`
+      SELECT SuitabilityAssessmentID, RecommendationType, RecommendationText, Priority
+      FROM RECOMMENDATIONS
+      WHERE SuitabilityAssessmentID IN (${ids.join(',')})
+      ORDER BY Priority ASC, RecommendationID ASC
+    `);
+    for (const r of recRes.recordset) {
+      const key = Number(r.SuitabilityAssessmentID);
+      if (!recMap.has(key)) recMap.set(key, []);
+      recMap.get(key).push({
+        type: r.RecommendationType,
+        text: r.RecommendationText,
+        priority: r.Priority,
+      });
+    }
+  }
+
+  res.json(rows.map(row => ({
+    ...row,
+    recommendations: recMap.get(Number(row.AssessmentID)) || [],
+  })));
+}));
+
+// DELETE /api/suitability/:assessment_id -> delete a suitability assessment record (and its child recommendations/predictions)
+router.delete('/suitability/:assessment_id', authRequired, asyncHandler(async (req, res) => {
+  const assessmentId = Number.parseInt(req.params.assessment_id, 10);
+  if (!Number.isInteger(assessmentId)) throw new AppError('Invalid assessment id', 400);
+
+  const pool = await poolPromise;
+  const checkRes = await pool.request()
+    .input('id', assessmentId)
+    .query(`
+      SELECT sa.AssessmentID, sa.PlotID, p.FarmerID
+      FROM SUITABILITY_ASSESSMENTS sa
+      JOIN FARM_PLOTS p ON p.PlotID = sa.PlotID
+      WHERE sa.AssessmentID = @id
+    `);
+
+  if (!checkRes.recordset.length) {
+    throw new AppError('ไม่พบประวัติการประเมินที่ต้องการลบ', 404);
+  }
+
+  const record = checkRes.recordset[0];
+  if (req.user.roleCode === 'FARMER' && Number(record.FarmerID) !== Number(req.user.farmerId)) {
+    throw new AppError('คุณสามารถลบได้เฉพาะประวัติการประเมินแปลงของตนเองเท่านั้น', 403);
+  }
+
+  await pool.request().input('id', assessmentId).query(`
+    DELETE FROM RECOMMENDATIONS WHERE SuitabilityAssessmentID = @id;
+    DELETE FROM YIELD_PREDICTIONS WHERE SuitabilityAssessmentID = @id;
+    DELETE FROM SUITABILITY_ASSESSMENTS WHERE AssessmentID = @id;
+  `);
+
+  res.json({ deleted: true, assessmentId });
+}));
+
 // POST /api/recommendation/calculate — legacy URL preserved from server.js.
 // SQL and logic rewired to the normalized schema (STEP 15):
 //   SOIL_TESTS + SUITABILITY_RULES + CULTIVATIONS + plot data -> suitabilityEngine
@@ -48,10 +163,14 @@ router.post('/recommendation/calculate', authRequired, asyncHandler(async (req, 
 
   if (targetPlotIds.length > 0) {
     for (const pid of targetPlotIds) {
-      const plotRes = await pool.request().input('plot_id', pid).input('buriram', BURIRAM_PROVINCE).query('SELECT AreaRai FROM FARM_PLOTS WHERE PlotID = @plot_id AND Province = @buriram');
+      const plotRes = await pool.request().input('plot_id', pid).input('buriram', BURIRAM_PROVINCE).query('SELECT AreaRai, FarmerID FROM FARM_PLOTS WHERE PlotID = @plot_id AND Province = @buriram');
       if (plotRes.recordset.length) {
+        if (req.user?.roleCode === 'FARMER' && Number(plotRes.recordset[0].FarmerID) !== Number(req.user.farmerId)) {
+          throw new AppError('คุณสามารถประเมินความเหมาะสมได้เฉพาะแปลงอ้อยของตนเองเท่านั้น', 403);
+        }
         totalAreaRai += plotRes.recordset[0].AreaRai || 0;
-        // Persist real SOIL_TESTS row for each selected plot
+        // Persist real SOIL_TESTS row for each selected plot (Source is NVARCHAR(50))
+        const safeSource = String(source || 'Farmer Wizard Manual Entry').trim().slice(0, 50);
         await pool.request()
           .input('plot_id', pid)
           .input('ph', ph_value ?? null)
@@ -59,7 +178,7 @@ router.post('/recommendation/calculate', authRequired, asyncHandler(async (req, 
           .input('n', nitrogen ?? null)
           .input('p', phosphorus ?? null)
           .input('k', potassium ?? null)
-          .input('source', source || 'Farmer Wizard Manual Entry')
+          .input('source', safeSource)
           .query(`
             INSERT INTO SOIL_TESTS (PlotID, PH, OM, NitrogenN, PhosphorusP, PotassiumK, Source)
             VALUES (@plot_id, @ph, @om, @n, @p, @k, @source)

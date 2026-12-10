@@ -27,23 +27,28 @@ export class Login {
   }
 
   async login() {
-    if (!this.username || !this.password) {
+    const cleanUser = this.username.trim();
+    const cleanPass = this.password.trim();
+
+    if (!cleanUser || !cleanPass) {
       this.errorMessage.set('กรุณากรอกชื่อผู้ใช้และรหัสผ่าน');
       return;
     }
+
     this.errorMessage.set('');
     this.isLoading.set(true);
     try {
-      const res = await this.auth.login(this.username, this.password);
-      // Dashboard/Farmers are ADMIN/MANAGER/STAFF-only on the backend; a
-      // FARMER account landing there would see nothing but 403s, so it goes
-      // to Map (their own plots) instead. Every other role keeps the
-      // existing Dashboard landing page.
-      const landingRoute = res.user.role === 'FARMER' ? '/map' : '/dashboard';
-      await this.router.navigate([landingRoute]);
+      await this.auth.login(cleanUser, cleanPass, 'staff');
+      await this.router.navigate(['/dashboard'], { replaceUrl: true });
     } catch (err) {
-      if (err instanceof HttpErrorResponse && err.status === 401) {
-        this.errorMessage.set('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+      if (err instanceof HttpErrorResponse) {
+        if (err.status === 403 && err.error?.error) {
+          this.errorMessage.set(err.error.error);
+        } else if (err.status === 401) {
+          this.errorMessage.set('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+        } else {
+          this.errorMessage.set('ไม่สามารถเชื่อมต่อระบบได้ กรุณาลองใหม่อีกครั้ง');
+        }
       } else {
         this.errorMessage.set('ไม่สามารถเชื่อมต่อระบบได้ กรุณาลองใหม่อีกครั้ง');
       }

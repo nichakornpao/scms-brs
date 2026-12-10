@@ -23,23 +23,17 @@ const app = express();
 // /api calls per frontend/src/environments/environment.ts, so same-origin
 // requests need no CORS entry at all). CORS_ORIGINS lets a staging deploy
 // add its real origin via env var without another code change.
-const defaultOrigins = ['http://localhost:4200'];
+const defaultOrigins = ['http://localhost:4200', 'http://localhost:4201'];
 const configuredOrigins = (process.env.CORS_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean);
 const allowedOrigins = configuredOrigins.length ? configuredOrigins : defaultOrigins;
+const isLocalNetworkPortalOrigin = (origin) =>
+  /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):(4200|4201)$/.test(origin);
 
 app.use(cors({
   origin(origin, callback) {
-    // No Origin header (curl, same-origin requests, server-to-server) is allowed through;
-    // a browser cross-origin request must match the whitelist. A disallowed
-    // origin resolves as callback(null, false) rather than an Error (Phase
-    // 10 hardening fix): the `cors` package previously turned a thrown
-    // Error into an unhandled 500, logging every blocked cross-origin
-    // attempt as if it were a genuine server fault. `false` just omits the
-    // Access-Control-Allow-Origin header — the browser still refuses to let
-    // that origin's JS read the response, which is CORS's actual
-    // enforcement point; it was never a substitute for the authRequired/
-    // RBAC checks that already gate every route regardless of Origin.
-    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    if (!origin || allowedOrigins.includes(origin) || (!configuredOrigins.length && isLocalNetworkPortalOrigin(origin))) {
+      return callback(null, true);
+    }
     callback(null, false);
   },
 }));
@@ -65,6 +59,7 @@ app.use('/api', require('./routes/reports'));
 app.use('/api', require('./routes/auth'));
 app.use('/api', require('./routes/users'));
 app.use('/api', require('./routes/import'));
+app.use('/api', require('./routes/satellite'));
 
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 

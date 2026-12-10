@@ -1,0 +1,577 @@
+<div class="wizard-page fade-in">
+  <div class="page-header">
+    <div class="icon-box">🧪</div>
+    <div>
+      <h1>ประเมินความเหมาะสมของดินและคำแนะนำ</h1>
+      <p>เลือกแปลงอ้อยของคุณ กรอกค่าวิเคราะห์ดิน (หรือใช้ค่ามาตรฐานชุดดินบุรีรัมย์ LDD) เพื่อดูแผนปรับปรุงดินและสายพันธุ์อ้อยที่เหมาะสม</p>
+    </div>
+  </div>
+
+  <div class="wizard-container">
+    <!-- Progress Header (Steps 1-3 + clickable "วิเคราะห์แล้ว" right after 3) -->
+    <div class="wizard-header">
+      <div class="stepper">
+        <div
+          class="step clickable"
+          [class.active]="currentStep() >= 1 && currentStep() <= 3"
+          [class.completed]="currentStep() > 1 && currentStep() <= 3"
+          (click)="goToSelectPlots()"
+          title="กลับไปเลือกแปลงอ้อย"
+        >
+          <div class="step-circle">
+            <span *ngIf="currentStep() <= 1 || currentStep() === 4">1</span>
+            <span class="check" *ngIf="currentStep() > 1 && currentStep() <= 3">✓</span>
+          </div>
+          <span class="step-label">เลือกแปลงอ้อย</span>
+        </div>
+        <div class="step-line" [class.active]="currentStep() >= 2 && currentStep() <= 3"></div>
+        <div class="step" [class.active]="currentStep() >= 2 && currentStep() <= 3" [class.completed]="currentStep() === 3">
+          <div class="step-circle">
+            <span *ngIf="currentStep() !== 3">2</span>
+            <span class="check" *ngIf="currentStep() === 3">✓</span>
+          </div>
+          <span class="step-label">ข้อมูลดิน</span>
+        </div>
+        <div class="step-line" [class.active]="currentStep() === 3"></div>
+        <div class="step" [class.active]="currentStep() === 3">
+          <div class="step-circle">3</div>
+          <span class="step-label">ผลประเมิน</span>
+        </div>
+
+        <div class="step-divider"></div>
+
+        <button
+          type="button"
+          class="step history-step"
+          [class.active]="currentStep() === 4"
+          (click)="openHistoryTab()"
+          title="ดูประวัติย้อนหลังของแปลงที่วิเคราะห์แล้ว"
+        >
+          <div class="step-circle history-circle">
+            <span>✓</span>
+          </div>
+          <span class="step-label">
+            วิเคราะห์แล้ว
+            <span class="history-count" *ngIf="history().length > 0">{{ history().length }}</span>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <div class="wizard-content">
+      <!-- Step 1: Select Own Plots -->
+      <div class="step-panel" *ngIf="currentStep() === 1">
+        <div class="step-header-actions">
+          <div>
+            <h3>เลือกแปลงอ้อยของฉัน</h3>
+            <p class="subtitle">
+              เกษตรกร: <strong>{{ currentUser?.fullName }}</strong> (โควตา {{ currentUser?.quotaCode || '-' }}) — เลือกแปลงเดี่ยวหรือหลายแปลงพร้อมกันเพื่อประเมิน
+            </p>
+          </div>
+          <div class="selection-tools">
+            <span class="selection-badge">
+              เลือกแล้ว {{ selectedPlots().length }} แปลง ({{ totalSelectedArea() }} ไร่)
+            </span>
+            <button type="button" class="btn-tool" (click)="selectAllPlots(true)">
+              ✓ เลือกทั้งหมด ({{ plots().length }})
+            </button>
+            <button type="button" class="btn-tool muted" (click)="selectAllPlots(false)">
+              ✕ ล้างการเลือก
+            </button>
+          </div>
+        </div>
+
+        <div class="loading" *ngIf="isLoadingPlots()">กำลังโหลดแปลงอ้อยของคุณ...</div>
+        <div class="error-msg" *ngIf="loadError() && !isLoadingPlots()">⚠️ {{ loadError() }}</div>
+
+        <div class="plots-grid" *ngIf="!isLoadingPlots() && !loadError()">
+          <div
+            class="plot-card"
+            *ngFor="let p of plots()"
+            [class.selected]="p.selected"
+            (click)="togglePlot(p)"
+          >
+            <div class="plot-code">
+              รหัสแปลง: {{ p.PlotCode }}
+              <span class="assessed-mini-badge" *ngIf="p.SuitabilityLevel" [attr.data-level]="p.SuitabilityLevel">
+                ✓ วิเคราะห์แล้ว ({{ p.SuitabilityLevel }})
+              </span>
+              <span class="unassessed-mini-badge" *ngIf="!p.SuitabilityLevel">
+                ยังไม่วิเคราะห์
+              </span>
+            </div>
+            <div class="plot-details">
+              <div><i class="icon">📍</i> ต.{{ p.Subdistrict || '-' }} อ.{{ p.District || '-' }}</div>
+              <div><i class="icon">🌾</i> {{ p.CaneTypeName || 'ไม่ระบุ' }} · {{ p.VarietyName || '-' }}</div>
+              <div><i class="icon">📏</i> {{ p.AreaRai }} ไร่</div>
+              <div><i class="icon">⚖️</i> {{ p.ActualTons ? (p.ActualTons | number:'1.0-2') + ' ตัน' : 'ยังไม่มีประวัติ' }}</div>
+              <div><i class="icon">🧪</i> CCS: {{ p.CcsValue || '-' }}</div>
+            </div>
+            <div class="check-circle"></div>
+          </div>
+          <div class="no-data" *ngIf="plots().length === 0">ไม่พบแปลงอ้อยในโควตาของคุณ</div>
+        </div>
+      </div>
+
+      <!-- Step 2: Per-Plot Soil Data Input -->
+      <div class="step-panel" *ngIf="currentStep() === 2">
+        <div class="step-header-actions">
+          <div>
+            <h3>ข้อมูลค่าการวิเคราะห์ดิน (แยกตามแต่ละแปลง)</h3>
+            <p class="subtitle">
+              เลือกทั้งหมด <strong>{{ plotSoilEntries().length }} แปลง</strong> (พื้นที่รวม {{ totalSelectedArea() }} ไร่)
+            </p>
+          </div>
+          <div class="status-summary-pills" *ngIf="!isLoadingSoil()">
+            <span class="pill-done" *ngIf="assessedSelectedCount() > 0">✓ เคยวิเคราะห์แล้ว {{ assessedSelectedCount() }} แปลง</span>
+            <span class="pill-pending" *ngIf="unassessedSelectedCount() > 0">⏳ ยังไม่เคยวิเคราะห์ {{ unassessedSelectedCount() }} แปลง</span>
+          </div>
+        </div>
+
+        <div class="loading" *ngIf="isLoadingSoil()">กำลังตรวจสอบประวัติผลตรวจดินของแต่ละแปลง...</div>
+
+        <div class="per-plot-list" *ngIf="!isLoadingSoil()">
+          <article
+            class="plot-soil-card"
+            *ngFor="let entry of plotSoilEntries(); let i = index"
+            [class.is-assessed]="entry.isAlreadyAssessed"
+          >
+            <div class="plot-soil-head">
+              <div class="plot-soil-title">
+                <span class="plot-idx">{{ i + 1 }}</span>
+                <div>
+                  <strong>แปลง {{ entry.plot.PlotCode }}</strong>
+                  <span class="plot-sub-meta">📍 {{ entry.locationLabel }} · {{ entry.plot.AreaRai | number:'1.0-2' }} ไร่</span>
+                </div>
+              </div>
+
+              <div class="plot-soil-badges">
+                <span
+                  class="status-tag assessed"
+                  *ngIf="entry.isAlreadyAssessed"
+                >
+                  ✓ วิเคราะห์แปลงนี้แล้ว<ng-container *ngIf="entry.previousLevel"> ({{ entry.previousLevel }})</ng-container>
+                </span>
+                <span
+                  class="status-tag unassessed"
+                  *ngIf="!entry.isAlreadyAssessed"
+                >
+                  ⏳ แปลงนี้ยังไม่เคยวิเคราะห์
+                </span>
+              </div>
+            </div>
+
+            <!-- Real Soil Test Notice for this plot -->
+            <div class="soil-banner real-data" *ngIf="entry.existingSoilTest">
+              <span class="banner-icon">🟢</span>
+              <strong>มีผลตรวจดินเดิมของแปลงนี้แล้ว</strong>
+              (วันที่ {{ formatThaiDateTime(entry.existingSoilTest.TestDate) }} · แหล่งข้อมูล: {{ entry.existingSoilTest.Source }}) — สามารถใช้ค่าเดิมหรือแก้ไขเพื่อวิเคราะห์ใหม่ได้
+            </div>
+
+            <!-- Smart Geo-Soil Series Action Box for this plot -->
+            <div class="soil-series-card" *ngIf="!entry.existingSoilTest && entry.matchedSeries">
+              <div class="series-info">
+                <div class="series-title-row">
+                  <span class="pin">📍</span>
+                  <strong>{{ entry.matchedSeries.seriesName }}</strong>
+                  <span class="loc-pill">พื้นที่: {{ entry.locationLabel }}</span>
+                  <span *ngIf="entry.appliedSeries" class="used-pill">✓ ดึงค่าอัตโนมัติแล้ว</span>
+                </div>
+                <p class="series-desc">
+                  {{ entry.matchedSeries.texture }} (ค่า LDD: pH {{ entry.matchedSeries.defaults.ph_value }}, OM {{ entry.matchedSeries.defaults.organic_matter }}%, N {{ entry.matchedSeries.defaults.nitrogen }}, P {{ entry.matchedSeries.defaults.phosphorus }}, K {{ entry.matchedSeries.defaults.potassium }})
+                </p>
+              </div>
+              <div class="series-actions">
+                <button
+                  type="button"
+                  class="btn-apply-series"
+                  *ngIf="!entry.appliedSeries"
+                  (click)="applySeriesToPlot(entry)"
+                >
+                  📍 ดึงค่าชุดดิน
+                </button>
+                <button
+                  type="button"
+                  class="btn-clear-series"
+                  *ngIf="entry.appliedSeries"
+                  (click)="clearPlotSoil(entry)"
+                >
+                  ✕ ล้างค่ากรอกเอง
+                </button>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label>🍋 ดินเปรี้ยว-ด่าง (pH)</label>
+                <input type="number" [(ngModel)]="entry.soil.ph_value" (ngModelChange)="onSoilFieldChange()" step="0.1" placeholder="5.5 - 7.0">
+              </div>
+              <div class="form-group">
+                <label>🍂 ความร่วนซุย (OM %)</label>
+                <input type="number" [(ngModel)]="entry.soil.organic_matter" (ngModelChange)="onSoilFieldChange()" step="0.1" placeholder="1.5 - 3.0">
+              </div>
+              <div class="form-group">
+                <label>🌿 เร่งโต-ใบเขียว (N)</label>
+                <input type="number" [(ngModel)]="entry.soil.nitrogen" (ngModelChange)="onSoilFieldChange()" placeholder="10 - 30">
+              </div>
+              <div class="form-group">
+                <label>🌱 เร่งราก-แตกกอ (P)</label>
+                <input type="number" [(ngModel)]="entry.soil.phosphorus" (ngModelChange)="onSoilFieldChange()" placeholder="15 - 45">
+              </div>
+              <div class="form-group">
+                <label>🍬 เพิ่มน้ำหนัก-หวาน (K)</label>
+                <input type="number" [(ngModel)]="entry.soil.potassium" (ngModelChange)="onSoilFieldChange()" placeholder="30 - 90">
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Step 3: Per-Plot Analysis Result -->
+      <div class="step-panel" *ngIf="currentStep() === 3">
+        <div class="step-header-actions">
+          <div>
+            <h3>ผลการวิเคราะห์และคำแนะนำการเพาะปลูก</h3>
+            <p class="subtitle" *ngIf="activeAnalysis() as active">
+              แปลง: <strong>{{ active.entry.plot.PlotCode }}</strong> ({{ active.entry.plot.AreaRai | number:'1.0-2' }} ไร่ · {{ active.entry.locationLabel }})
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn-print-pdf"
+            *ngIf="activeAnalysis() && !isLoadingAnalysis()"
+            (click)="printCurrentReport()"
+          >
+            🖨️ พิมพ์ / บันทึก PDF แปลงนี้
+          </button>
+        </div>
+
+        <!-- Per-plot result switcher tabs when multiple plots were evaluated -->
+        <div class="result-plot-tabs" *ngIf="analysisResults().length > 1 && !isLoadingAnalysis()">
+          <button
+            type="button"
+            class="result-tab"
+            *ngFor="let item of analysisResults(); let idx = index"
+            [class.active]="activeResultIndex() === idx"
+            (click)="activeResultIndex.set(idx)"
+          >
+            <span>แปลง {{ item.entry.plot.PlotCode }}</span>
+            <strong class="tab-lvl" [attr.data-level]="item.result.suitability_class">{{ item.result.suitability_class }}</strong>
+          </button>
+        </div>
+
+        <div class="loading" *ngIf="isLoadingAnalysis()">กำลังวิเคราะห์ข้อมูลความเหมาะสมของดินแต่ละแปลง...</div>
+        <div class="error-msg" *ngIf="analysisError() && !isLoadingAnalysis()">⚠️ {{ analysisError() }}</div>
+
+        <div class="results-dashboard slide-up" *ngIf="activeAnalysis()?.result as rec">
+          <div class="score-card main-score" [attr.data-class]="rec.suitability_class">
+            <div class="score-title">คะแนนความเหมาะสมของพื้นที่ (Suitability Score)</div>
+            <div class="score-value">{{ rec.suitability_score }} <span class="unit">/ 100</span></div>
+            <div class="score-class">ระดับ: {{ rec.suitability_class }}</div>
+          </div>
+
+          <div class="metric-card full-card" *ngIf="rec.insufficientData">
+            <div class="m-title">ผลผลิต/เศรษฐศาสตร์คาดการณ์</div>
+            <p class="muted-note">ℹ️ {{ rec.reason || 'ยังไม่มีข้อมูลผลผลิตย้อนหลังของแปลงนี้เพียงพอสำหรับการคาดการณ์' }}</p>
+            <p class="muted-note">ต้นทุนปรับปรุงดินประเมินได้: {{ rec.total_cost | number }} บาท/ไร่ (รวมทั้งแปลง {{ rec.total_plot_cost | number }} บาท)</p>
+          </div>
+
+          <div class="metrics-grid" *ngIf="!rec.insufficientData">
+            <div class="metric-card">
+              <div class="m-title">ผลผลิตคาดการณ์</div>
+              <div class="m-value">{{ rec.predicted_yield }}</div>
+              <div class="m-unit">ตัน / ไร่ (รวม {{ rec.predicted_tons | number:'1.0-2' }} ตัน)</div>
+            </div>
+            <div class="metric-card">
+              <div class="m-title">รายได้คาดการณ์</div>
+              <div class="m-value highlight-green">{{ rec.predicted_revenue | number:'1.0-0' }}</div>
+              <div class="m-unit">บาท / ไร่ (รวม {{ rec.total_predicted_revenue | number:'1.0-0' }} บาท)</div>
+            </div>
+            <div class="metric-card">
+              <div class="m-title">ต้นทุนปรับปรุงดินประเมิน</div>
+              <div class="m-value highlight-red">{{ rec.total_cost | number:'1.0-0' }}</div>
+              <div class="m-unit">บาท / ไร่ (รวม {{ rec.total_plot_cost | number:'1.0-0' }} บาท)</div>
+            </div>
+            <div class="metric-card">
+              <div class="m-title">กำไรสุทธิคาดการณ์</div>
+              <div class="m-value highlight-green">{{ rec.net_profit | number:'1.0-0' }}</div>
+              <div class="m-unit">บาท / ไร่</div>
+            </div>
+            <div class="metric-card">
+              <div class="m-title">ROI (ผลตอบแทนการลงทุน)</div>
+              <div class="m-value">{{ rec.roi_pct }}%</div>
+            </div>
+            <div class="metric-card">
+              <div class="m-title">จุดคุ้มทุน (Break-even Yield)</div>
+              <div class="m-value">{{ rec.break_even_yield }}</div>
+              <div class="m-unit">ตัน / ไร่</div>
+            </div>
+          </div>
+
+          <div class="recommendation-box" *ngIf="rec.verdict">
+            <h4>💡 {{ rec.verdict.headline }}</h4>
+            <p class="verdict-detail">{{ rec.verdict.detail }}</p>
+
+            <h5>📋 แผนปรับปรุงดินที่แนะนำ (ตามหลักวิชาการลำดับที่ถูกต้อง):</h5>
+            <ul *ngIf="rec.improvement_steps?.length; else noSteps">
+              <li *ngFor="let step of rec.improvement_steps">
+                <strong>{{ step.title }}</strong><br />
+                <span class="step-sub">เหตุผล: {{ step.why }}</span><br />
+                <span class="step-sub">วิธีทำ: {{ step.how }}</span><br />
+                <span class="step-cost" *ngIf="step.cost > 0">
+                  ประเมินค่าใช้จ่ายรวม: {{ step.cost | number }} บาท (สำหรับพื้นที่รวม)
+                </span>
+              </li>
+            </ul>
+            <ng-template #noSteps>
+              <p>✅ ดินอยู่ในเกณฑ์ดี ไม่ต้องปรับปรุงเพิ่ม</p>
+            </ng-template>
+          </div>
+
+          <!-- 🧬 Buriram R&D Variety Recommendations Section -->
+          <div class="rnd-section slide-up" *ngIf="rec.recommended_varieties?.length">
+            <div class="section-header-rnd">
+              <div class="icon-circle">🧬</div>
+              <div>
+                <h4>สายพันธุ์อ้อยแนะนำเฉพาะแปลง (ศูนย์วิจัยและพัฒนาอ้อย บุรีรัมย์)</h4>
+                <p class="subtitle-rnd">ประมวลผลจับคู่คุณสมบัติดิน (pH, OM, K, Texture) กับฐานข้อมูลสายพันธุ์เพื่อผลผลิตตันและค่า CCS สูงสุด</p>
+              </div>
+            </div>
+
+            <div class="variety-grid">
+              <div
+                class="variety-card"
+                *ngFor="let v of rec.recommended_varieties; let i = index"
+                [class.best-match]="i === 0"
+                [class.is-rnd]="v.isRnd"
+              >
+                <div>
+                  <div class="variety-badge-row">
+                    <span class="rank-tag" *ngIf="i === 0">🏆 แนะนำอันดับ 1 (Best Match)</span>
+                    <span class="rank-tag secondary" *ngIf="i > 0">ทางเลือกอันดับ {{ i + 1 }}</span>
+                    <span class="rnd-tag" *ngIf="v.isRnd">🔬 พันธุ์วิจัย BRS</span>
+                    <span class="match-score-badge">{{ v.matchScore }}% แมตช์</span>
+                  </div>
+
+                  <div class="variety-title">{{ v.title }}</div>
+                  <div class="variety-cat">{{ v.category }}</div>
+
+                  <div class="variety-stats-grid">
+                    <div class="v-stat">
+                      <span class="v-lbl">ผลผลิตคาดการณ์</span>
+                      <span class="v-val">{{ v.expectedYield }}</span>
+                    </div>
+                    <div class="v-stat">
+                      <span class="v-lbl">ค่าความหวาน (CCS)</span>
+                      <span class="v-val highlight-ccs">{{ v.expectedCcs }}</span>
+                    </div>
+                    <div class="v-stat">
+                      <span class="v-lbl">ความทนแล้ง</span>
+                      <span class="v-val">{{ v.droughtTolerance }}</span>
+                    </div>
+                  </div>
+
+                  <div class="variety-content">
+                    <div class="v-subtitle">✨ จุดเด่นประจำสายพันธุ์:</div>
+                    <ul class="v-list">
+                      <li *ngFor="let s of v.strengths">{{ s }}</li>
+                    </ul>
+
+                    <div class="v-subtitle advice-lbl">💡 คำแนะนำการจัดการเฉพาะแปลงนี้:</div>
+                    <p class="v-advice">{{ v.managementAdvice }}</p>
+                  </div>
+                </div>
+
+                <div class="variety-footer">
+                  <span class="v-status-pill">🌱 พร้อมสนับสนุนท่อนพันธุ์ผ่านศูนย์วิจัยฯ</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4: Assessed History ("วิเคราะห์แล้ว") -->
+      <div class="step-panel" *ngIf="currentStep() === 4">
+        <div class="step-header-actions">
+          <div>
+            <h3>📋 ประวัติแปลงที่วิเคราะห์แล้ว ({{ filteredHistory().length }} รายการ)</h3>
+            <p class="subtitle">บันทึกผลการประเมินความเหมาะสมของดินย้อนหลังแต่ละแปลงของคุณ พร้อมคำแนะนำปรับปรุงดิน</p>
+          </div>
+          <input
+            type="text"
+            class="history-search"
+            [ngModel]="historySearch()"
+            (ngModelChange)="historySearch.set($event)"
+            placeholder="🔍 ค้นหารหัสแปลง / ตำบล / ระดับ (S1-N)..."
+          />
+        </div>
+
+        <div class="loading" *ngIf="isLoadingHistory()">กำลังโหลดประวัติการวิเคราะห์ดิน...</div>
+
+        <div class="history-bulk-bar" *ngIf="!isLoadingHistory() && filteredHistory().length">
+          <label class="bulk-select-all">
+            <input
+              type="checkbox"
+              [checked]="allFilteredHistorySelected()"
+              (change)="toggleSelectAllHistory()"
+            />
+            <span>เลือกทั้งหมด ({{ filteredHistory().length }} รายการ)</span>
+          </label>
+
+          <div class="bulk-actions">
+            <span class="bulk-count" *ngIf="selectedHistoryIds().length > 0">
+              เลือกแล้ว {{ selectedHistoryIds().length }} รายการ
+            </span>
+            <button
+              type="button"
+              class="btn-bulk-clear"
+              *ngIf="selectedHistoryIds().length > 0"
+              [disabled]="isBulkDeleting()"
+              (click)="clearHistorySelection()"
+            >
+              ยกเลิกที่เลือก
+            </button>
+            <button
+              type="button"
+              class="btn-bulk-delete"
+              [disabled]="selectedHistoryIds().length === 0 || isBulkDeleting()"
+              (click)="deleteSelectedHistory()"
+            >
+              {{ isBulkDeleting() ? 'กำลังลบ...' : '🗑️ ลบที่เลือก (' + selectedHistoryIds().length + ')' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="history-list" *ngIf="!isLoadingHistory() && filteredHistory().length; else emptyHistory">
+          <article
+            class="history-card"
+            *ngFor="let h of filteredHistory()"
+            [class.selected-for-delete]="isHistorySelected(+h.AssessmentID)"
+          >
+            <div class="history-top">
+              <div class="history-plot-wrap">
+                <label class="history-checkbox" (click)="$event.stopPropagation()">
+                  <input
+                    type="checkbox"
+                    [checked]="isHistorySelected(+h.AssessmentID)"
+                    (change)="toggleHistorySelection(+h.AssessmentID)"
+                  />
+                </label>
+                <div class="history-plot">
+                  <strong>แปลง {{ h.PlotCode }}</strong>
+                  <span class="history-loc">📍 ต.{{ h.Subdistrict || '-' }} อ.{{ h.District || '-' }} · {{ h.AreaRai | number:'1.0-2' }} ไร่</span>
+                </div>
+              </div>
+              <div class="history-score-wrap">
+                <span class="history-level" [attr.data-level]="h.SuitabilityLevel">
+                  ระดับ {{ h.SuitabilityLevel }}
+                  <ng-container *ngIf="h.TotalScore != null"> ({{ h.TotalScore | number:'1.0-1' }}/100)</ng-container>
+                </span>
+                <small class="history-date">🕒 {{ formatThaiDateTime(h.CreatedAt || h.AssessmentDate) }}</small>
+              </div>
+            </div>
+
+            <div class="history-metrics">
+              <div class="hm-tile">
+                <span>ค่ากรด-ด่าง (pH)</span>
+                <strong>{{ h.PH ?? '-' }}</strong>
+              </div>
+              <div class="hm-tile">
+                <span>ความร่วนซุย (OM)</span>
+                <strong>{{ h.OM != null ? h.OM + '%' : '-' }}</strong>
+              </div>
+              <div class="hm-tile">
+                <span>ธาตุอาหาร (N/P/K)</span>
+                <strong>{{ h.NitrogenN ?? '-' }} / {{ h.PhosphorusP ?? '-' }} / {{ h.PotassiumK ?? '-' }}</strong>
+              </div>
+              <div class="hm-tile">
+                <span>ผลผลิตคาดการณ์</span>
+                <strong>
+                  {{ h.PredictedYieldPerRai != null ? (h.PredictedYieldPerRai | number:'1.0-2') + ' ตัน/ไร่' : 'ไม่มีประวัติ' }}
+                </strong>
+              </div>
+            </div>
+
+            <div class="history-recs" *ngIf="h.recommendations?.length">
+              <div class="recs-title">คำแนะนำการดูแลดิน</div>
+              <ul class="friendly-rec-list">
+                <li *ngFor="let rec of h.recommendations">
+                  <ng-container *ngIf="friendlyAdvice(rec.type, rec.text) as adv">
+                    <span class="rec-tag">{{ adv.label }}</span>
+                    <span class="rec-desc">{{ adv.simpleAdvice }}</span>
+                  </ng-container>
+                </li>
+              </ul>
+            </div>
+
+            <div class="history-foot">
+              <span class="history-source" *ngIf="h.SoilSource">แหล่งข้อมูล: {{ h.SoilSource }}</span>
+              <div class="history-foot-actions">
+                <button type="button" class="btn-history-print" (click)="printHistoryItem(h)">
+                  พิมพ์ / PDF
+                </button>
+                <button
+                  type="button"
+                  class="btn-history-delete"
+                  [disabled]="deletingId() === +h.AssessmentID"
+                  (click)="deleteHistoryItem(h)"
+                >
+                  {{ deletingId() === +h.AssessmentID ? 'กำลังลบ...' : 'ลบรายการ' }}
+                </button>
+                <a [routerLink]="['/plots', h.PlotID]" class="history-detail-link">ดูรายละเอียดแปลง →</a>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <ng-template #emptyHistory>
+          <div class="no-data" *ngIf="!isLoadingHistory()">
+            ยังไม่มีประวัติการวิเคราะห์ดิน — คลิกปุ่ม <strong>"เริ่มประเมินแปลงใหม่"</strong> ด้านล่างเพื่อเริ่มประเมินได้เลยครับ
+          </div>
+        </ng-template>
+      </div>
+    </div>
+
+    <div class="wizard-footer">
+      <button class="btn btn-secondary" *ngIf="currentStep() > 1 && currentStep() < 3" (click)="prevStep()">ย้อนกลับ</button>
+
+      <button class="btn btn-primary" *ngIf="currentStep() === 1" [disabled]="selectedPlots().length === 0" (click)="nextStep()">
+        ถัดไป ({{ selectedPlots().length }} แปลง)
+      </button>
+      <button
+        class="btn btn-primary"
+        *ngIf="currentStep() === 2"
+        [disabled]="!canRunAnalysis() || isLoadingSoil()"
+        (click)="nextStep()"
+      >
+        เริ่มการวิเคราะห์ ({{ plotSoilEntries().length }} แปลง)
+      </button>
+      <button
+        type="button"
+        class="btn btn-print"
+        *ngIf="currentStep() === 3 && activeAnalysis()"
+        (click)="printCurrentReport()"
+      >
+        🖨️ พิมพ์ / บันทึก PDF
+      </button>
+      <button class="btn btn-secondary" *ngIf="currentStep() === 3" (click)="openHistoryTab()">
+        📋 ดูรายการที่วิเคราะห์แล้ว ({{ history().length }})
+      </button>
+      <a
+        class="btn btn-secondary"
+        *ngIf="currentStep() === 3 && activeAnalysis()"
+        [routerLink]="['/plots', activeAnalysis()?.entry?.plot?.PlotID]"
+        style="text-decoration: none;"
+      >
+        📄 ดูประวัติที่บันทึกไว้ในแปลงนี้
+      </a>
+      <button class="btn btn-primary" *ngIf="currentStep() === 3" (click)="resetWizard()">
+        🔁 วิเคราะห์แปลงอื่น
+      </button>
+      <button class="btn btn-primary" *ngIf="currentStep() === 4" (click)="goToSelectPlots()">
+        เริ่มประเมินแปลงใหม่
+      </button>
+    </div>
+  </div>
+</div>

@@ -214,9 +214,9 @@ export class FarmerWizard {
 
     let source = 'Farmer Wizard Manual Entry';
     if (this.existingSoilTest()) {
-      source = this.existingSoilTest()?.Source || 'Lab Test Record';
+      source = String(this.existingSoilTest()?.Source || 'Lab Test Record').slice(0, 50);
     } else if (this.appliedSeries()) {
-      source = `LDD Soil Series: ${this.appliedSeries()?.seriesName}`;
+      source = `LDD: ${this.appliedSeries()?.seriesName || ''}`.slice(0, 50);
     }
 
     try {

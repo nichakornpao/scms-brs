@@ -1,9 +1,15 @@
 const express = require('express');
+const bcrypt = require('bcryptjs');
 const { poolPromise } = require('../db');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { AppError } = require('../middleware/errorHandler');
 const { authRequired } = require('../middleware/authRequired');
 const { requireRole } = require('../middleware/requireRole');
+const {
+  ensureCitizenIdSchema,
+  getDefaultFarmerPassword,
+  isValidCitizenIdFormat,
+} = require('../utils/citizenId');
 
 const router = express.Router();
 
@@ -12,14 +18,17 @@ const router = express.Router();
 // business data, so MANAGER/STAFF/FARMER get the same 403 as an
 // unauthenticated caller would from requireRole.
 
-// GET /api/users — real USERS joined to ROLES, no invented fields.
+// GET /api/users — real USERS joined to ROLES + optional FARMERS (QuotaCode/CitizenID).
 router.get('/users', authRequired, requireRole('ADMIN'), asyncHandler(async (req, res) => {
   const pool = await poolPromise;
+  await ensureCitizenIdSchema(pool);
   const result = await pool.request().query(`
     SELECT u.UserID, u.Username, u.FullName, u.Email, u.Phone, u.IsActive,
-           u.FarmerID, u.CreatedAt, u.UpdatedAt, r.RoleID, r.RoleCode, r.RoleName
+           u.FarmerID, u.CreatedAt, u.UpdatedAt, r.RoleID, r.RoleCode, r.RoleName,
+           f.QuotaCode, f.CitizenID
     FROM USERS u
     JOIN ROLES r ON r.RoleID = u.RoleID
+    LEFT JOIN FARMERS f ON f.FarmerID = u.FarmerID
     ORDER BY u.UserID
   `);
   res.json(result.recordset);
@@ -33,19 +42,11 @@ router.get('/roles', authRequired, requireRole('ADMIN'), asyncHandler(async (req
   res.json(result.recordset);
 }));
 
-// PATCH /api/users/:id — role and/or active-status change only (no
-// username/password reset here — out of the requested scope). Self-edits
-// are rejected so an admin can never lock themselves out mid-session by
-// demoting or deactivating their own account; this must be done by another
-// admin.
+// PATCH /api/users/:id — role and/or active-status change only.
 router.patch('/users/:id', authRequired, requireRole('ADMIN'), asyncHandler(async (req, res) => {
   const userId = Number.parseInt(req.params.id, 10);
   if (!Number.isInteger(userId)) throw new AppError('Invalid user id');
 
-  // Number() coercion: the SQL driver returns USERS.UserID as a string, so
-  // the JWT's userId claim (set from it at login) is a string too, while
-  // this route's userId is parsed from the URL as a number — the same
-  // driver quirk documented in middleware/requireRole.js's FarmerID compare.
   if (Number(userId) === Number(req.user.userId)) {
     throw new AppError('You cannot change your own role or status. Ask another administrator.', 403);
   }
@@ -56,6 +57,7 @@ router.patch('/users/:id', authRequired, requireRole('ADMIN'), asyncHandler(asyn
   }
 
   const pool = await poolPromise;
+  await ensureCitizenIdSchema(pool);
 
   const existing = await pool.request().input('id', userId).query(
     'SELECT UserID, RoleID, IsActive FROM USERS WHERE UserID = @id'
@@ -75,8 +77,7 @@ router.patch('/users/:id', authRequired, requireRole('ADMIN'), asyncHandler(asyn
   let nextIsActive = current.IsActive;
   if (isActive !== undefined) nextIsActive = !!isActive;
 
-  // Guard against removing the last active ADMIN account (the system would
-  // then have no one able to manage users at all).
+  // Guard against removing the last active ADMIN account
   const wasAdmin = String(current.RoleID) === '1';
   const willStayAdmin = String(nextRoleId) === '1' && nextIsActive;
   if (wasAdmin && current.IsActive && !willStayAdmin) {
@@ -96,10 +97,59 @@ router.patch('/users/:id', authRequired, requireRole('ADMIN'), asyncHandler(asyn
 
   const updated = await pool.request().input('id', userId).query(`
     SELECT u.UserID, u.Username, u.FullName, u.Email, u.Phone, u.IsActive,
-           u.FarmerID, u.CreatedAt, u.UpdatedAt, r.RoleID, r.RoleCode, r.RoleName
-    FROM USERS u JOIN ROLES r ON r.RoleID = u.RoleID WHERE u.UserID = @id
+           u.FarmerID, u.CreatedAt, u.UpdatedAt, r.RoleID, r.RoleCode, r.RoleName,
+           f.QuotaCode, f.CitizenID
+    FROM USERS u
+    JOIN ROLES r ON r.RoleID = u.RoleID
+    LEFT JOIN FARMERS f ON f.FarmerID = u.FarmerID
+    WHERE u.UserID = @id
   `);
   res.json(updated.recordset[0]);
+}));
+
+// POST /api/users/:id/reset-farmer-password — resets a FARMER user's password
+// back to the last 5 digits of their registered 13-digit CitizenID.
+router.post('/users/:id/reset-farmer-password', authRequired, requireRole('ADMIN'), asyncHandler(async (req, res) => {
+  const userId = Number.parseInt(req.params.id, 10);
+  if (!Number.isInteger(userId)) throw new AppError('Invalid user id', 400);
+
+  const pool = await poolPromise;
+  await ensureCitizenIdSchema(pool);
+
+  const userRes = await pool.request().input('id', userId).query(`
+    SELECT u.UserID, u.Username, u.FarmerID, f.CitizenID, r.RoleCode
+    FROM USERS u
+    JOIN ROLES r ON r.RoleID = u.RoleID
+    LEFT JOIN FARMERS f ON f.FarmerID = u.FarmerID
+    WHERE u.UserID = @id
+  `);
+  if (!userRes.recordset.length) throw new AppError('User not found', 404);
+  const target = userRes.recordset[0];
+
+  const citizenId = target.CitizenID || (isValidCitizenIdFormat(target.Username) ? target.Username : null);
+  if (!citizenId) {
+    throw new AppError('บัญชีนี้ยังไม่ได้ผูกกับเลขบัตรประชาชน 13 หลัก', 400);
+  }
+
+  const last5 = getDefaultFarmerPassword(citizenId);
+  const passwordHash = bcrypt.hashSync(last5, 10);
+
+  await pool.request()
+    .input('id', userId)
+    .input('username', citizenId)
+    .input('passwordHash', passwordHash)
+    .query(`
+      UPDATE USERS
+      SET Username = @username, PasswordHash = @passwordHash, UpdatedAt = SYSUTCDATETIME()
+      WHERE UserID = @id
+    `);
+
+  res.json({
+    userId,
+    username: citizenId,
+    defaultPasswordLast5: last5,
+    message: 'รีเซ็ตรหัสผ่านเป็นเลขท้าย 5 หลักของบัตรประชาชนเรียบร้อยแล้ว',
+  });
 }));
 
 module.exports = router;

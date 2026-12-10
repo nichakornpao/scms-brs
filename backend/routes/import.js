@@ -4,6 +4,12 @@ const { poolPromise } = require('../db');
 const { authRequired } = require('../middleware/authRequired');
 const { requireRole } = require('../middleware/requireRole');
 const { asyncHandler } = require('../utils/asyncHandler');
+const {
+  normalizeCitizenId,
+  isValidCitizenIdFormat,
+  ensureCitizenIdSchema,
+  syncFarmerUserAccount,
+} = require('../utils/citizenId');
 
 const router = express.Router();
 
@@ -32,6 +38,7 @@ async function ensureImportLogsTable(pool) {
 // Column aliases mapping
 const ALIASES = {
   quota_code: ['เลขโควตา', 'โควตา', 'quotacode', 'quota_code', 'quota', 'รหัสโควตา'],
+  citizen_id: ['เลขบัตรประชาชน', 'บัตรประชาชน', 'รหัสบัตรประชาชน', 'เลขประจำตัวประชาชน', 'citizenid', 'citizen_id', 'national_id', 'idcard', 'id_card'],
   full_name: ['ชื่อเกษตรกร', 'ชื่อ', 'ชื่อ-สกุล', 'fullname', 'full_name', 'farmer_name', 'ชื่อชาวไร่'],
   plot_code: ['เลขแปลงintech', 'รหัสแปลง', 'เลขแปลง', 'plotcode', 'plot_code', 'intech_code'],
   zone_code: ['โซน', 'zone', 'zonecode', 'zone_code', 'เขต'],
@@ -108,6 +115,7 @@ router.get('/import/template', (req, res) => {
   const sampleData = [
     {
       'เลขโควตา': '0000344789',
+      'เลขบัตรประชาชน': '1310100998877',
       'ชื่อเกษตรกร': 'นางสาวยุพิน จำปาศรี',
       'เลขแปลงintech': '03-0000344789-9001',
       'โซน': '03',
@@ -131,6 +139,7 @@ router.get('/import/template', (req, res) => {
     },
     {
       'เลขโควตา': '0000173264',
+      'เลขบัตรประชาชน': '1310100887766',
       'ชื่อเกษตรกร': 'นายสุภัทร โพธิ์ทอง',
       'เลขแปลงintech': '02-0000173264-9004',
       'โซน': '02',
@@ -279,6 +288,7 @@ router.post('/import/execute', authRequired, requireRole('ADMIN', 'MANAGER', 'ST
 
   const pool = await poolPromise;
   await ensureImportLogsTable(pool);
+  await ensureCitizenIdSchema(pool);
 
   const buffer = Buffer.from(base64, 'base64');
   const wb = xlsx.read(buffer, { type: 'buffer' });
@@ -296,6 +306,7 @@ router.post('/import/execute', authRequired, requireRole('ADMIN', 'MANAGER', 'ST
 
   let insertedFarmers = 0;
   let updatedFarmers = 0;
+  let syncedFarmerAccounts = 0;
   let insertedPlots = 0;
   let updatedPlots = 0;
   let upsertedCultivations = 0;
@@ -319,8 +330,10 @@ router.post('/import/execute', authRequired, requireRole('ADMIN', 'MANAGER', 'ST
     if (!quotaCode || !plotCode) continue;
 
     if (!farmersMap.has(quotaCode)) {
+      const normalizedCid = normalizeCitizenId(norm.citizen_id);
       farmersMap.set(quotaCode, {
         quotaCode,
+        citizenId: isValidCitizenIdFormat(normalizedCid) ? normalizedCid : null,
         fullName: norm.full_name ? String(norm.full_name).trim() : 'เกษตรกรชาวไร่',
         zoneCode: norm.zone_code ? String(norm.zone_code).trim() : null,
         sectionCode: norm.section_code ? String(norm.section_code).trim() : null,
@@ -349,16 +362,32 @@ router.post('/import/execute', authRequired, requireRole('ADMIN', 'MANAGER', 'ST
     });
   }
 
-  // 1. Process FARMERS
+  // 1. Process FARMERS (+ optional CitizenID & auto-sync FARMER login account)
   for (const farmer of farmersMap.values()) {
     const checkF = await pool.request()
       .input('quota', farmer.quotaCode)
       .query('SELECT FarmerID FROM FARMERS WHERE QuotaCode = @quota');
 
+    let activeFarmerId = null;
+
+    // Only apply CitizenID if not already claimed by a different farmer
+    let safeCitizenId = farmer.citizenId;
+    if (safeCitizenId) {
+      const existingCid = await pool.request()
+        .input('cid', safeCitizenId)
+        .input('quota', farmer.quotaCode)
+        .query('SELECT TOP 1 FarmerID FROM FARMERS WHERE CitizenID = @cid AND QuotaCode <> @quota');
+      if (existingCid.recordset.length > 0) {
+        safeCitizenId = null;
+      }
+    }
+
     if (checkF.recordset.length > 0) {
+      activeFarmerId = Number(checkF.recordset[0].FarmerID);
       if (mode === 'upsert') {
         await pool.request()
           .input('quota', farmer.quotaCode)
+          .input('citizenId', safeCitizenId)
           .input('name', farmer.fullName)
           .input('zone', farmer.zoneCode)
           .input('section', farmer.sectionCode)
@@ -366,6 +395,7 @@ router.post('/import/execute', authRequired, requireRole('ADMIN', 'MANAGER', 'ST
           .query(`
             UPDATE FARMERS
             SET FullName = COALESCE(@name, FullName),
+                CitizenID = COALESCE(@citizenId, CitizenID),
                 ZoneCode = COALESCE(@zone, ZoneCode),
                 SectionCode = COALESCE(@section, SectionCode),
                 RouteNo = COALESCE(@route, RouteNo),
@@ -375,17 +405,33 @@ router.post('/import/execute', authRequired, requireRole('ADMIN', 'MANAGER', 'ST
         updatedFarmers++;
       }
     } else {
-      await pool.request()
+      const insRes = await pool.request()
         .input('quota', farmer.quotaCode)
+        .input('citizenId', safeCitizenId)
         .input('name', farmer.fullName)
         .input('zone', farmer.zoneCode)
         .input('section', farmer.sectionCode)
         .input('route', farmer.routeNo)
         .query(`
-          INSERT INTO FARMERS (QuotaCode, FullName, ZoneCode, SectionCode, RouteNo, CreatedAt)
-          VALUES (@quota, @name, @zone, @section, @route, SYSDATETIME())
+          INSERT INTO FARMERS (QuotaCode, CitizenID, FullName, ZoneCode, SectionCode, RouteNo, CreatedAt)
+          OUTPUT INSERTED.FarmerID
+          VALUES (@quota, @citizenId, @name, @zone, @section, @route, SYSDATETIME())
         `);
+      activeFarmerId = Number(insRes.recordset[0]?.FarmerID);
       insertedFarmers++;
+    }
+
+    if (activeFarmerId && safeCitizenId) {
+      try {
+        await syncFarmerUserAccount(pool, {
+          farmerId: activeFarmerId,
+          citizenId: safeCitizenId,
+          fullName: farmer.fullName,
+        });
+        syncedFarmerAccounts++;
+      } catch (e) {
+        console.warn(`Skipped farmer account sync for ${farmer.quotaCode}:`, e.message);
+      }
     }
   }
 
@@ -564,10 +610,11 @@ router.post('/import/execute', authRequired, requireRole('ADMIN', 'MANAGER', 'ST
     totalRows: rawRows.length,
     insertedFarmers,
     updatedFarmers,
+    syncedFarmerAccounts,
     insertedPlots,
     updatedPlots,
     upsertedCultivations,
-    message: `นำเข้าข้อมูลเรียบร้อยแล้ว: เกษตรกร (เพิ่ม ${insertedFarmers} / อัปเดต ${updatedFarmers}), แปลงอ้อย (เพิ่ม ${insertedPlots} / อัปเดต ${updatedPlots}), แผนเพาะปลูก ${upsertedCultivations} รายการ`
+    message: `นำเข้าข้อมูลเรียบร้อยแล้ว: เกษตรกร (เพิ่ม ${insertedFarmers} / อัปเดต ${updatedFarmers}${syncedFarmerAccounts ? ` / เปิดบัญชีบัตรประชาชน ${syncedFarmerAccounts} ราย` : ''}), แปลงอ้อย (เพิ่ม ${insertedPlots} / อัปเดต ${updatedPlots}), แผนเพาะปลูก ${upsertedCultivations} รายการ`
   });
 }));
 
@@ -575,6 +622,7 @@ router.post('/import/execute', authRequired, requireRole('ADMIN', 'MANAGER', 'ST
 router.get('/import/history', authRequired, asyncHandler(async (req, res) => {
   const pool = await poolPromise;
   await ensureImportLogsTable(pool);
+  await ensureCitizenIdSchema(pool);
 
   const result = await pool.request().query(`
     SELECT TOP 20

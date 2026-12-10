@@ -1,0 +1,128 @@
+<div class="farmer-login-page">
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <div class="login-shell">
+    <!-- Brand Showcase Panel (Left on Desktop, Curved Hero on Mobile) -->
+    <section class="brand-panel">
+      <div class="brand-top">
+        <div class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <rect width="48" height="48" rx="14" fill="url(#brrGrad)" />
+            <path d="M24 36V18" stroke="#fff" stroke-width="3" stroke-linecap="round" />
+            <path d="M24 27C18 26 14 21.5 14 15.5C19.5 15.5 23.5 19.5 24 25" fill="#fef08a" />
+            <path d="M24 23C30 22 34 17.5 34 11.5C28.5 11.5 24.5 15.5 24 21" fill="#bbf7d0" />
+            <path d="M16 36H32" stroke="#fde68a" stroke-width="2.5" stroke-linecap="round" />
+            <defs>
+              <linearGradient id="brrGrad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#22c55e" />
+                <stop offset="1" stop-color="#14532d" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-name">
+          <span class="pill-tag">BURIRAM SUGAR · BRR</span>
+          <h1>BRR Farmer Portal</h1>
+        </div>
+      </div>
+
+      <div class="brand-copy">
+        <h2>บริหารจัดการไร่อ้อยอัจฉริยะ<br />เพื่อผลผลิตที่ยั่งยืน</h2>
+        <p>ระบบสารสนเทศสำหรับเกษตรกรคู่สัญญา เพื่อติดตามศักยภาพแปลง วิเคราะห์ความเหมาะสมของดิน และวางแผนการเก็บเกี่ยวอย่างแม่นยำ</p>
+      </div>
+
+      <div class="brand-foot-note">
+        <span>SCMS-BRS · Smart Sugarcane Cultivation</span>
+      </div>
+    </section>
+
+    <!-- Login Form Panel -->
+    <section class="form-panel">
+      <div class="form-head">
+        <h2>เข้าสู่ระบบเกษตรกร</h2>
+        <p>สำหรับชาวไร่อ้อยคู่สัญญา โรงงานน้ำตาลบุรีรัมย์</p>
+      </div>
+
+      <form class="login-form" (ngSubmit)="submit()">
+        <div class="field-group">
+          <label for="citizen-id">เลขบัตรประชาชน 13 หลัก</label>
+          <div class="input-wrap">
+            <span class="input-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="3" />
+                <circle cx="8.5" cy="11.5" r="2" />
+                <path d="M5.5 16c.8-1.3 2-2 3-2s2.2.7 3 2" />
+                <line x1="14" y1="10" x2="19" y2="10" />
+                <line x1="14" y1="14" x2="18" y2="14" />
+              </svg>
+            </span>
+            <input
+              id="citizen-id"
+              name="citizenId"
+              type="text"
+              inputmode="numeric"
+              maxlength="17"
+              [(ngModel)]="citizenId"
+              placeholder="กรอกเลขบัตรประชาชน 13 หลัก"
+              autocomplete="username"
+            />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="citizen-pass">รหัสผ่าน (เลขท้าย 5 ตัวบัตรประชาชน)</label>
+          <div class="input-wrap has-toggle">
+            <span class="input-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </span>
+            <input
+              id="citizen-pass"
+              name="password"
+              [type]="passwordVisible() ? 'text' : 'password'"
+              inputmode="numeric"
+              maxlength="20"
+              [(ngModel)]="password"
+              placeholder="กรอกเลขท้าย 5 ตัวของบัตรประชาชน"
+              autocomplete="current-password"
+            />
+            <button
+              type="button"
+              class="toggle-eye"
+              (click)="togglePassword()"
+              [attr.aria-label]="passwordVisible() ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'"
+            >
+              <svg *ngIf="!passwordVisible()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <svg *ngIf="passwordVisible()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3l18 18" />
+                <path d="M10.6 6.2A10.4 10.4 0 0 1 12 6c6.5 0 10 6 10 6a17.5 17.5 0 0 1-3.3 3.9" />
+                <path d="M6.1 6.1A17.5 17.5 0 0 0 2 12s3.5 6 10 6c1.5 0 2.8-.4 4-1" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="error-box" *ngIf="errorMessage()">⚠️ {{ errorMessage() }}</div>
+
+        <button type="submit" class="btn-submit" [disabled]="isLoading()">
+          <span>{{ isLoading() ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบชาวไร่' }}</span>
+          <svg *ngIf="!isLoading()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14" />
+            <path d="m13 5 7 7-7 7" />
+          </svg>
+        </button>
+      </form>
+
+      <div class="portal-footer">
+        <span>บริษัท น้ำตาลบุรีรัมย์ จำกัด (มหาชน)</span>
+      </div>
+    </section>
+  </div>
+</div>

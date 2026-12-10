@@ -24,9 +24,14 @@
        enforces this with a real 403 for any other role; this *ngIf only
        controls whether the panel renders in this browser session. -->
   <div class="settings-card glass-panel user-mgmt-card" *ngIf="isAdmin">
-    <div class="card-header">
-      <h2>🛡️ จัดการผู้ใช้งานระบบ (User Management)</h2>
-      <p>ดูรายชื่อผู้ใช้งาน บทบาท และสถานะ พร้อมจัดการสิทธิ์ — เฉพาะผู้ดูแลระบบ (ADMIN)</p>
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+      <div>
+        <h2>🛡️ จัดการผู้ใช้งานระบบ (User Management)</h2>
+        <p>ดูรายชื่อผู้ใช้งาน บทบาท และสถานะ พร้อมลงทะเบียนบัญชีชาวไร่ BRR ด้วยเลขบัตรประชาชน — เฉพาะผู้ดูแลระบบ (ADMIN)</p>
+      </div>
+      <button type="button" class="btn-primary-solid" (click)="openFarmerRegModal()">
+        🪪 ลงทะเบียนบัญชีชาวไร่ (บัตรประชาชน)
+      </button>
     </div>
 
     <div class="user-mgmt-message error" *ngIf="usersError()">{{ usersError() }}</div>
@@ -45,12 +50,24 @@
         </thead>
         <tbody>
           <tr *ngFor="let u of users()" [class.is-self]="u.UserID === currentUserId">
-            <td>{{ u.Username }}</td>
+            <td>
+              <strong>{{ u.Username }}</strong>
+              <div *ngIf="u.QuotaCode" style="font-size: 0.76rem; color: #64748b; margin-top: 2px;">โควตา BRR: {{ u.QuotaCode }}</div>
+            </td>
             <td>{{ u.FullName }}</td>
             <td><span class="role-badge" [attr.data-role]="u.RoleCode">{{ u.RoleName }}</span></td>
             <td><span class="status-badge" [class.active]="u.IsActive">{{ u.IsActive ? 'ใช้งานได้' : 'ปิดใช้งาน' }}</span></td>
             <td>{{ u.UpdatedAt ? (u.UpdatedAt | date:'d MMM y, HH:mm') : '-' }}</td>
-            <td>
+            <td style="display: flex; gap: 6px; justify-content: flex-end;">
+              <button
+                *ngIf="u.RoleCode === 'FARMER' && u.CitizenID"
+                class="edit-button"
+                [disabled]="resettingUserId() === u.UserID"
+                (click)="resetFarmerPassword(u)"
+                title="รีเซ็ตรหัสผ่านเป็นเลขท้าย 5 ตัวของบัตรประชาชน"
+              >
+                🔑 รีเซ็ต 5 ตัวท้าย
+              </button>
               <button class="edit-button" [disabled]="u.UserID === currentUserId" (click)="openEdit(u)" [title]="u.UserID === currentUserId ? 'ไม่สามารถแก้ไขบัญชีของตนเองได้' : 'แก้ไข'">
                 ✏️ แก้ไข
               </button>
@@ -119,6 +136,62 @@
           </button>
         </div>
       </ng-container>
+    </div>
+  </div>
+
+  <!-- Register BRR Farmer CitizenID modal -->
+  <div class="modal-backdrop" *ngIf="showFarmerRegModal()" (click)="closeFarmerRegModal()">
+    <div class="modal-panel" style="max-width: 480px;" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>🪪 ลงทะเบียนบัญชีชาวไร่ BRR</h3>
+        <button class="modal-close" (click)="closeFarmerRegModal()">✕</button>
+      </div>
+      <p class="modal-subject">ผูกเลขบัตรประชาชน 13 หลักกับรหัสโควตา ระบบจะสร้างชื่อผู้ใช้ (บัตรประชาชน) และรหัสผ่าน (เลขท้าย 5 ตัว) อัตโนมัติ</p>
+
+      <div class="form-group">
+        <label>รหัสโควตาเกษตรกร BRR *</label>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" [(ngModel)]="regQuotaCode" class="form-control" placeholder="เช่น 0000057245 หรือ 57245" (keyup.enter)="lookupQuotaForReg()">
+          <button type="button" class="edit-button" (click)="lookupQuotaForReg()" [disabled]="regLookingUp()" style="white-space: nowrap;">
+            {{ regLookingUp() ? 'ค้นหา...' : '🔍 ค้นหา' }}
+          </button>
+        </div>
+        <small *ngIf="regFoundFarmer() as rf" style="color: #15803d; display: block; margin-top: 4px; font-weight: 600;">
+          ✓ พบเกษตรกร: {{ rf.FullName }} (โซน {{ rf.ZoneCode || '-' }})
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label>ชื่อ-นามสกุลเกษตรกร</label>
+        <input type="text" [(ngModel)]="regFullName" class="form-control" placeholder="ระบุชื่อ-นามสกุล (กรอกอัตโนมัติเมื่อค้นพบโควตา)">
+      </div>
+
+      <div class="form-group">
+        <label>เลขประจำตัวประชาชน 13 หลัก *</label>
+        <input type="text" inputmode="numeric" maxlength="17" [(ngModel)]="regCitizenId" class="form-control" placeholder="กรอกเลข 13 หลัก เช่น 1310100123452">
+        <small style="color: #64748b; display: block; margin-top: 4px;">
+          กรอกแล้ว {{ cleanRegCitizenDigits.length }} / 13 หลัก
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label>เบอร์โทรศัพท์ (ไม่บังคับ)</label>
+        <input type="tel" [(ngModel)]="regPhone" class="form-control" placeholder="เช่น 081-234-5678">
+      </div>
+
+      <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 10px 14px; font-size: 0.86rem; color: #166534; margin-bottom: 12px;">
+        <div><strong>ชื่อผู้ใช้ (Username):</strong> <code style="font-size: 0.92rem;">{{ cleanRegCitizenDigits.length === 13 ? cleanRegCitizenDigits : 'รอระบุ 13 หลัก' }}</code></div>
+        <div style="margin-top: 4px;"><strong>รหัสผ่าน (เลขท้าย 5 ตัว):</strong> <code style="font-size: 0.92rem; background: #dcfce7; padding: 1px 6px; border-radius: 4px;">{{ regPreviewPassword }}</code></div>
+      </div>
+
+      <div class="user-mgmt-message error" *ngIf="regError()">{{ regError() }}</div>
+
+      <div class="modal-actions">
+        <button class="btn-outline" (click)="closeFarmerRegModal()" [disabled]="regSaving()">ยกเลิก</button>
+        <button class="btn-primary-solid" (click)="submitFarmerRegistration()" [disabled]="regSaving() || cleanRegCitizenDigits.length !== 13 || !regQuotaCode.trim()">
+          {{ regSaving() ? 'กำลังบันทึก...' : '💾 บันทึกและเปิดบัญชี' }}
+        </button>
+      </div>
     </div>
   </div>
 

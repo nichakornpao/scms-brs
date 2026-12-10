@@ -3,7 +3,12 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  FarmerFilters, FarmerOverview, FarmerQuotaResult, FarmerWizardPlot, FarmersResponse,
+  CitizenRegistrationResponse,
+  FarmerFilters,
+  FarmerOverview,
+  FarmerQuotaResult,
+  FarmerWizardPlot,
+  FarmersResponse,
 } from '../../models/api.models';
 
 @Injectable({ providedIn: 'root' })
@@ -11,7 +16,16 @@ export class FarmerService {
   private http = inject(HttpClient);
   private base = environment.apiBaseUrl;
 
-  list(params: { page?: number; pageSize?: number; search?: string; zone?: string; district?: string; subdistrict?: string; caneType?: string }): Promise<FarmersResponse> {
+  list(params: {
+    page?: number;
+    pageSize?: number;
+    search?: string;
+    zone?: string;
+    district?: string;
+    subdistrict?: string;
+    caneType?: string;
+    citizenStatus?: string;
+  }): Promise<FarmersResponse> {
     let httpParams = new HttpParams();
     if (params.page) httpParams = httpParams.set('page', params.page);
     if (params.pageSize) httpParams = httpParams.set('pageSize', params.pageSize);
@@ -20,15 +34,10 @@ export class FarmerService {
     if (params.district) httpParams = httpParams.set('district', params.district);
     if (params.subdistrict) httpParams = httpParams.set('subdistrict', params.subdistrict);
     if (params.caneType) httpParams = httpParams.set('caneType', params.caneType);
+    if (params.citizenStatus) httpParams = httpParams.set('citizenStatus', params.citizenStatus);
     return firstValueFrom(this.http.get<FarmersResponse>(`${this.base}/farmers`, { params: httpParams }));
   }
 
-  // Phase 16/19: zone/district/subdistrict are optional cascade params
-  // (same definition as DashboardService.filters()) — used by the Map page
-  // to scope its own District/Subdistrict/CaneType dropdowns. subdistrict
-  // additionally narrows caneTypes so a cane type that doesn't actually
-  // grow in the selected subdistrict never appears as a selectable-but-
-  // impossible option.
   filters(cascade?: { zone?: string; district?: string; subdistrict?: string }): Promise<FarmerFilters> {
     let httpParams = new HttpParams();
     if (cascade?.zone) httpParams = httpParams.set('zone', cascade.zone);
@@ -47,5 +56,23 @@ export class FarmerService {
 
   plotsForFarmer(farmerId: number): Promise<FarmerWizardPlot[]> {
     return firstValueFrom(this.http.get<FarmerWizardPlot[]>(`${this.base}/farmers/${farmerId}/plots`));
+  }
+
+  setCitizenId(farmerId: number, citizenId: string, phone?: string): Promise<CitizenRegistrationResponse> {
+    return firstValueFrom(
+      this.http.put<CitizenRegistrationResponse>(`${this.base}/farmers/${farmerId}/citizen-id`, { citizenId, phone })
+    );
+  }
+
+  registerCitizen(payload: {
+    quotaCode: string;
+    citizenId: string;
+    fullName?: string;
+    zoneCode?: string;
+    phone?: string;
+  }): Promise<CitizenRegistrationResponse> {
+    return firstValueFrom(
+      this.http.post<CitizenRegistrationResponse>(`${this.base}/farmers/register-citizen`, payload)
+    );
   }
 }

@@ -8,6 +8,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { PlotService } from '../../services/api/plot.service';
 import { FarmerService } from '../../services/api/farmer.service';
+import { AuthService } from '../../services/api/auth.service';
 import { MapPlot } from '../../models/api.models';
 
 declare const L: any;
@@ -28,6 +29,7 @@ export class MapView implements AfterViewInit, OnDestroy {
   private zone = inject(NgZone);
   private plotService = inject(PlotService);
   private farmerService = inject(FarmerService);
+  private authService = inject(AuthService);
   private route = inject(ActivatedRoute);
   private plotsRequestToken = 0;
   private filtersRequestToken = 0;
@@ -42,6 +44,15 @@ export class MapView implements AfterViewInit, OnDestroy {
   visibleCount = signal(0);
   skippedCount = signal(0);
   viewMode = signal<'standard' | 'ndvi' | 'water'>('standard');
+  isLoadingTelemetry = signal(false);
+  telemetryMap = signal<Record<string, any>>({});
+  telemetryMeta = signal<{
+    satelliteDate?: string;
+    satellitePlatform?: string;
+    cloudCoverPct?: number;
+    weatherTime?: string;
+  } | null>(null);
+  private telemetryBatchToken = 0;
 
   selectedProvince = 'บุรีรัมย์';
   selectedZone = '';
@@ -51,6 +62,7 @@ export class MapView implements AfterViewInit, OnDestroy {
 
   private map: any;
   private plotLayer: any;
+  private layerControl: any;
   private canvasRenderer: any;
   private resizeObserver?: ResizeObserver;
 
@@ -61,18 +73,19 @@ export class MapView implements AfterViewInit, OnDestroy {
       // zone filter before the initial plot fetch, using the same query
       // param the Map's own zone dropdown already sends to the backend.
       const zoneParam = this.route.snapshot.queryParamMap.get('zone');
+      const isFarmer = this.authService.getStoredUser()?.role === 'FARMER';
       if (zoneParam) {
         this.selectedZone = zoneParam;
-      } else {
-        // Default focus for a plain, un-drilled-down visit: Tambon บ้านด่าน
-        // (District บ้านด่าน / Subdistrict บ้านด่าน — real data, not an
-        // arbitrary pick). "ล้างตัวกรอง" still clears back to the full
-        // Buriram-wide view, same as before this default existed.
+      } else if (!isFarmer) {
+        // Default focus for staff plain visit: Tambon บ้านด่าน.
+        // FARMER users already get server-side scoped to their own plots,
+        // so leave district/subdistrict unfiltered to show ALL their plots immediately.
         this.selectedDistrict = 'บ้านด่าน';
         this.selectedSubdistrict = 'บ้านด่าน';
       }
 
       await this.initLeaflet();
+      this.attachLatestSentinel2BaseLayer();
       await Promise.all([this.fetchFilters(), this.fetchPlots()]);
     } catch (err) {
       this.error.set(err instanceof Error ? err.message : 'ไม่สามารถเริ่มต้นแผนที่ได้');
@@ -125,7 +138,7 @@ export class MapView implements AfterViewInit, OnDestroy {
     if (!el) throw new Error('ไม่พบพื้นที่แสดงแผนที่');
 
     this.zone.runOutsideAngular(() => {
-      this.map = L.map(el, { preferCanvas: true, zoomControl: true })
+      this.map = L.map(el, { preferCanvas: true, zoomControl: true, attributionControl: false })
         .setView([14.994, 103.103], 9);
 
       // CARTO's basemaps.cartocdn.com raster tiles (Voyager/Positron/Dark
@@ -149,12 +162,13 @@ export class MapView implements AfterViewInit, OnDestroy {
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
         {
           attribution: 'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
-          maxZoom: 19,
+          maxNativeZoom: 17,
+          maxZoom: 20,
         }
       );
 
-      L.control.layers(
-        { 'แผนที่ถนน': streetLayer, 'ภาพถ่ายดาวเทียม': satelliteLayer },
+      this.layerControl = L.control.layers(
+        { 'แผนที่ถนน': streetLayer, 'ภาพถ่ายดาวเทียมคมชัด (Esri)': satelliteLayer },
         undefined,
         { position: 'topright', collapsed: true }
       ).addTo(this.map);
@@ -217,6 +231,9 @@ export class MapView implements AfterViewInit, OnDestroy {
       const raw: MapPlot[] = result.data ?? [];
       this.plots.set(raw);
       this.renderMarkers(raw);
+      if (this.viewMode() !== 'standard') {
+        this.loadBatchTelemetry(this.normalize(raw));
+      }
     } catch (err) {
       if (requestToken !== this.plotsRequestToken) return;
       this.error.set(err instanceof HttpErrorResponse
@@ -269,31 +286,72 @@ export class MapView implements AfterViewInit, OnDestroy {
 
   setViewMode(mode: 'standard' | 'ndvi' | 'water') {
     this.viewMode.set(mode);
-    this.renderMarkers(this.plots());
+    const valid = this.normalize(this.plots());
+    this.renderMarkers(this.plots(), false);
+    if (mode !== 'standard') {
+      this.loadBatchTelemetry(valid);
+    }
   }
 
-  getPlotNdvi(plot: MapPlot): { ndvi: number; label: string; color: string } {
-    const isNormal = plot.plot_status?.includes('ปกติ');
-    const idNum = Number(plot.plot_id) || 1;
-    const seed = Math.abs(Math.sin(idNum * 12.9898) * 43758.5453) % 1;
-    const ndvi = isNormal ? 0.58 + seed * 0.24 : 0.22 + seed * 0.24;
-    const rounded = Number(ndvi.toFixed(2));
-
-    if (rounded >= 0.65) return { ndvi: rounded, label: 'สมบูรณ์ดีมาก', color: '#10b981' };
-    if (rounded >= 0.45) return { ndvi: rounded, label: 'ปานกลาง', color: '#84cc16' };
-    if (rounded >= 0.30) return { ndvi: rounded, label: 'เฝ้าระวัง/ขาดปุ๋ย', color: '#f59e0b' };
-    return { ndvi: rounded, label: 'วิกฤต/เสี่ยงโรคระบาด', color: '#ef4444' };
+  formatThaiDate(raw?: string | null): string {
+    if (!raw) return '-';
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return '-';
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const beYear = d.getFullYear() + 543;
+    return `${dd}/${mm}/${beYear}`;
   }
 
-  getPlotMoisture(plot: MapPlot): { moisture: number; label: string; color: string } {
-    const isNormal = plot.plot_status?.includes('ปกติ');
-    const idNum = Number(plot.plot_id) || 1;
-    const seed = Math.abs(Math.cos(idNum * 23.456) * 3758.54) % 1;
-    const moisture = Math.round(isNormal ? 58 + seed * 34 : 24 + seed * 28);
+  formatWeatherHour(raw?: string | null): string {
+    if (!raw) return '-';
+    const match = String(raw).match(/T(\d{2}:\d{2})/);
+    return match ? `${match[1]} น.` : raw;
+  }
 
-    if (moisture >= 70) return { moisture, label: 'ชุ่มชื้นดี', color: '#0ea5e9' };
-    if (moisture >= 45) return { moisture, label: 'ปานกลาง', color: '#eab308' };
-    return { moisture, label: 'เสี่ยงแล้ง/ขาดน้ำ', color: '#f97316' };
+  private async attachLatestSentinel2BaseLayer() {
+    try {
+      const cfg = await this.plotService.latestSatelliteLayer();
+      if (!cfg?.tileUrl || !this.map || !this.layerControl) return;
+
+      const dateTag = cfg.latestDate ? ` (${this.formatThaiDate(cfg.latestDate)})` : ' (อัปเดตทุก 5 วัน)';
+      const label = `🛰️ ดาวเทียมล่าสุด Sentinel-2${dateTag}`;
+
+      this.zone.runOutsideAngular(() => {
+        const sentinelRgb = L.tileLayer(cfg.tileUrl, {
+          minZoom: cfg.minZoom ?? 8,
+          maxNativeZoom: cfg.maxNativeZoom ?? 16,
+          maxZoom: cfg.maxZoom ?? 20,
+        });
+        this.layerControl.addBaseLayer(sentinelRgb, label);
+      });
+    } catch (e) {
+      console.warn('Could not attach latest Sentinel-2 RGB layer:', e);
+    }
+  }
+
+  private async loadBatchTelemetry(validPlots: MapPlot[]) {
+    const existing = this.telemetryMap();
+    const missing = validPlots
+      .filter((p) => !existing[String(p.plot_id)])
+      .slice(0, 40)
+      .map((p) => ({ plot_id: p.plot_id, lat: p.lat, lng: p.lng }));
+
+    if (!missing.length) return;
+
+    const token = ++this.telemetryBatchToken;
+    this.isLoadingTelemetry.set(true);
+    try {
+      const res = await this.plotService.satelliteBatch(missing);
+      if (token !== this.telemetryBatchToken) return;
+      this.telemetryMap.update((cur) => ({ ...cur, ...(res.data || {}) }));
+      if (res.meta) this.telemetryMeta.set(res.meta);
+      this.renderMarkers(this.plots(), false);
+    } catch (e) {
+      console.warn('Could not fetch live satellite telemetry:', e);
+    } finally {
+      if (token === this.telemetryBatchToken) this.isLoadingTelemetry.set(false);
+    }
   }
 
   /** แปลงเป็นตัวเลข + คัดพิกัดที่ใช้ไม่ได้ออก */
@@ -313,7 +371,7 @@ export class MapView implements AfterViewInit, OnDestroy {
     }, []);
   }
 
-  private renderMarkers(rawPlots: MapPlot[]) {
+  private renderMarkers(rawPlots: MapPlot[], shouldFitBounds = true) {
     if (!this.map || !this.plotLayer) return;
 
     const valid = this.normalize(rawPlots);
@@ -322,78 +380,129 @@ export class MapView implements AfterViewInit, OnDestroy {
 
     console.log(`[map] รับมา ${rawPlots.length} · ใช้ได้ ${valid.length} · ตกไป ${rawPlots.length - valid.length}`);
 
+    const tMap = this.telemetryMap();
     this.zone.runOutsideAngular(() => {
       this.plotLayer.clearLayers();
       const bounds: [number, number][] = [];
 
       valid.forEach(plot => {
+        const t = tMap[String(plot.plot_id)] || null;
         let color = '#10b981';
         const mode = this.viewMode();
         if (mode === 'standard') {
           const isNormal = plot.plot_status?.includes('ปกติ');
           color = isNormal ? '#10b981' : '#f59e0b';
         } else if (mode === 'ndvi') {
-          color = this.getPlotNdvi(plot).color;
+          color = t?.ndviColor || '#94a3b8';
         } else if (mode === 'water') {
-          color = this.getPlotMoisture(plot).color;
+          color = t?.moistureColor || '#94a3b8';
         }
 
-        L.circleMarker([plot.lat, plot.lng], {
+        const marker = L.circleMarker([plot.lat, plot.lng], {
           renderer: this.canvasRenderer,
           color,
           fillColor: color,
-          fillOpacity: 0.72,
+          fillOpacity: 0.78,
           weight: 1,
           radius: Math.max(6, Math.min(Math.sqrt(Number(plot.area_rai) || 1) + 2, 11)),
         })
-          .bindPopup(this.popupContent(plot), { maxWidth: 320 })
+          .bindPopup(this.popupContent(plot, t), { maxWidth: 320 })
           .addTo(this.plotLayer);
+
+        // Clicking ANY plot fetches real live Sentinel-2 + Open-Meteo data on demand
+        marker.on('popupopen', async () => {
+          const current = this.telemetryMap()[String(plot.plot_id)];
+          if (current) {
+            marker.setPopupContent(this.popupContent(plot, current));
+            return;
+          }
+          try {
+            const live = await this.plotService.satellitePoint(plot.lat, plot.lng);
+            this.telemetryMap.update((cur) => ({ ...cur, [String(plot.plot_id)]: live }));
+            if (live?.satelliteDate || live?.weatherTime) {
+              this.telemetryMeta.set({
+                satelliteDate: live.satelliteDate,
+                satellitePlatform: live.satellitePlatform,
+                cloudCoverPct: live.cloudCoverPct,
+                weatherTime: live.weatherTime,
+              });
+            }
+            marker.setPopupContent(this.popupContent(plot, live));
+            if (this.viewMode() === 'ndvi' && live.ndviColor) {
+              marker.setStyle({ color: live.ndviColor, fillColor: live.ndviColor });
+            } else if (this.viewMode() === 'water' && live.moistureColor) {
+              marker.setStyle({ color: live.moistureColor, fillColor: live.moistureColor });
+            }
+          } catch {
+            // Keep existing popup content on network failure
+          }
+        });
 
         bounds.push([plot.lat, plot.lng]);
       });
 
-      // Phase 16 fix: District used to be a camera-only shortcut, so
-      // fitBounds was skipped whenever it was set (to not fight a manual
-      // focus click). District is now a real data filter like Zone/
-      // Subdistrict, so the map must always re-fit to whatever the
-      // filtered result actually is — a stale/unfiltered extent was
-      // exactly the reported "doesn't move to the filtered dataset" bug.
-      // A single result still gets a sensible zoom via the maxZoom cap
-      // below (Leaflet's fitBounds handles a zero-area/single-point bound
-      // by zooming in to maxZoom, not infinitely).
-      if (bounds.length) {
+      if (shouldFitBounds && bounds.length) {
         this.map.fitBounds(bounds, { padding: [28, 28], maxZoom: 12 });
       }
       this.map.invalidateSize();
     });
   }
 
-  private popupContent(plot: MapPlot) {
+  private popupContent(plot: MapPlot, t: any | null) {
     const esc = (s: unknown) =>
       String(s ?? '').replace(/[&<>"']/g, c =>
         ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
     const v = (i: unknown) => (i === null || i === undefined || i === '' ? '-' : esc(i));
 
-    const ndviInfo = this.getPlotNdvi(plot);
-    const moistureInfo = this.getPlotMoisture(plot);
+    const satBadge = t?.satelliteDate
+      ? `🛰️ ${esc(t.satellitePlatform || 'Sentinel-2')} · ${this.formatThaiDate(t.satelliteDate)}`
+      : '🛰️ กำลังดึงข้อมูลจริง...';
+
+    const ndviHtml = t
+      ? t.ndvi != null
+        ? `<span style="color: ${t.ndviColor}; font-weight: 700;">${t.ndvi} (${esc(t.ndviLabel)})</span>`
+        : `<span style="color: #94a3b8;">ไม่พบข้อมูล</span>`
+      : `<span style="color: #64748b;">กำลังโหลดค่าจริง...</span>`;
+
+    const ndmiRow = t?.ndmi != null
+      ? `<div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 2px;">
+           <span style="color: #64748b;">ความชื้นใบ (NDMI):</span>
+           <span style="color: #0284c7; font-weight: 700;">${t.ndmi}</span>
+         </div>`
+      : '';
+
+    const moistureHtml = t
+      ? t.moisturePct != null
+        ? `<span style="color: ${t.moistureColor}; font-weight: 700;">${t.moisturePct}% (${esc(t.moistureLabel)})</span>`
+        : `<span style="color: #94a3b8;">ไม่พบข้อมูล</span>`
+      : `<span style="color: #64748b;">กำลังโหลดค่าจริง...</span>`;
+
+    const weatherExtra = t && (t.temperatureC != null || t.soilMoistureVwc != null)
+      ? `<div style="margin-top: 4px; padding-top: 4px; border-top: 1px dashed #cbd5e1; font-size: 0.72rem; color: #475569; display: flex; justify-content: space-between; gap: 6px;">
+           <span>🌡️ ${t.temperatureC ?? '-'}°C · 🌧️ ${t.precipitationMm ?? 0} มม.</span>
+           <span>ดิน: ${t.soilMoistureVwc ?? '-'} m³/m³</span>
+         </div>`
+      : '';
 
     return `
       <div class="plot-popup">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; flex-wrap: wrap;">
           <strong>${v(plot.plot_code)}</strong>
-          <span style="font-size: 0.7rem; background: rgba(14, 165, 233, 0.15); color: #0284c7; padding: 2px 6px; border-radius: 9999px; font-weight: 600;">🛰️ Sentinel-2</span>
+          <span style="font-size: 0.68rem; background: rgba(14, 165, 233, 0.15); color: #0284c7; padding: 2px 7px; border-radius: 9999px; font-weight: 600;">${satBadge}</span>
         </div>
         <span>${v(plot.full_name)} · โควตา ${v(plot.quota_code)}</span>
         <hr style="margin: 6px 0;">
         <div style="background: rgba(15, 23, 42, 0.04); padding: 6px 8px; border-radius: 8px; margin-bottom: 6px;">
           <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 2px;">
-            <span style="color: #64748b;">ดัชนีสุขภาพ (NDVI):</span>
-            <span style="color: ${ndviInfo.color}; font-weight: 700;">${ndviInfo.ndvi} (${ndviInfo.label})</span>
+            <span style="color: #64748b;">สุขภาพอ้อย (NDVI):</span>
+            ${ndviHtml}
           </div>
+          ${ndmiRow}
           <div style="display: flex; justify-content: space-between; font-size: 0.8rem;">
-            <span style="color: #64748b;">ดัชนีความชื้น:</span>
-            <span style="color: ${moistureInfo.color}; font-weight: 700;">${moistureInfo.moisture}% (${moistureInfo.label})</span>
+            <span style="color: #64748b;">ความชื้นดินจริง:</span>
+            ${moistureHtml}
           </div>
+          ${weatherExtra}
         </div>
         <div><b>ชนิดอ้อย:</b> ${v(plot.cane_type_name || plot.cane_type)}</div>
         <div><b>พันธุ์:</b> ${v(plot.variety_name)}</div>

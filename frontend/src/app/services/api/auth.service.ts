@@ -12,8 +12,8 @@ export class AuthService {
   private http = inject(HttpClient);
   private base = environment.apiBaseUrl;
 
-  async login(username: string, password: string): Promise<LoginResponse> {
-    const res = await firstValueFrom(this.http.post<LoginResponse>(`${this.base}/auth/login`, { username, password }));
+  async login(username: string, password: string, portal: 'staff' | 'farmer' = 'staff'): Promise<LoginResponse> {
+    const res = await firstValueFrom(this.http.post<LoginResponse>(`${this.base}/auth/login`, { username, password, portal }));
     localStorage.setItem(TOKEN_KEY, res.token);
     localStorage.setItem(USER_KEY, JSON.stringify(res.user));
     return res;

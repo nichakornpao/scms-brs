@@ -1,0 +1,370 @@
+.farmer-login-page {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 20px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(140deg, #072617 0%, #0f4429 48%, #165e39 82%, #1d7346 100%);
+}
+
+/* Decorative Atmospheric Orbs */
+.bg-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+.orb-1 {
+  width: 420px;
+  height: 420px;
+  top: -120px;
+  left: -90px;
+  background: radial-gradient(circle, #facc15 0%, rgba(250, 204, 21, 0) 70%);
+}
+
+.orb-2 {
+  width: 480px;
+  height: 480px;
+  bottom: -160px;
+  right: -120px;
+  background: radial-gradient(circle, #34d399 0%, rgba(52, 211, 153, 0) 70%);
+}
+
+.orb-3 {
+  width: 300px;
+  height: 300px;
+  top: 42%;
+  left: 46%;
+  background: radial-gradient(circle, #86efac 0%, rgba(134, 239, 172, 0) 70%);
+  opacity: 0.2;
+}
+
+/* Main Split Shell */
+.login-shell {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 960px;
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  border-radius: 28px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 32px 80px rgba(3, 20, 12, 0.48);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  animation: shellFade 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Left Brand Showcase Panel */
+.brand-panel {
+  padding: 46px 42px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(250, 204, 21, 0.18), transparent 45%),
+    linear-gradient(160deg, rgba(16, 75, 45, 0.88) 0%, rgba(8, 42, 25, 0.94) 100%);
+}
+
+.brand-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  .logo-mark {
+    width: 54px;
+    height: 54px;
+    flex-shrink: 0;
+    border-radius: 16px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  }
+
+  .brand-name {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .pill-tag {
+    align-self: flex-start;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    color: #fde68a;
+    background: rgba(250, 204, 21, 0.16);
+    border: 1px solid rgba(250, 204, 21, 0.34);
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+  }
+}
+
+.brand-copy {
+  h2 {
+    margin: 0 0 12px;
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1.28;
+    background: linear-gradient(120deg, #ffffff 10%, #d9f99d 95%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  p {
+    margin: 0;
+    color: #cbd5e1;
+    font-size: 0.96rem;
+    line-height: 1.65;
+  }
+}
+
+.brand-foot-note {
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  color: rgba(187, 247, 208, 0.75);
+}
+
+/* Right White Form Panel */
+.form-panel {
+  background: #ffffff;
+  padding: 46px 40px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.form-head {
+  margin-bottom: 28px;
+
+  h2 {
+    margin: 0 0 6px;
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: #0f3d26;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.92rem;
+    color: #64748b;
+  }
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  label {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #1e293b;
+  }
+}
+
+.input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  .input-icon {
+    position: absolute;
+    left: 15px;
+    width: 20px;
+    height: 20px;
+    color: #64748b;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+
+    svg { width: 20px; height: 20px; }
+  }
+
+  input {
+    width: 100%;
+    height: 52px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 14px;
+    padding: 0 16px 0 46px;
+    font-size: 16px; /* Prevents iOS Safari zoom on focus */
+    font-weight: 500;
+    color: #0f172a;
+    background: #f8fafc;
+    transition: all 0.2s ease;
+
+    &::placeholder { color: #94a3b8; }
+
+    &:focus {
+      outline: none;
+      border-color: #1f6d45;
+      background: #ffffff;
+      box-shadow: 0 0 0 4px rgba(31, 109, 69, 0.14);
+    }
+  }
+
+  &.has-toggle input {
+    padding-right: 52px;
+  }
+
+  .toggle-eye {
+    position: absolute;
+    right: 8px;
+    width: 38px;
+    height: 38px;
+    border: none;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    transition: all 0.18s ease;
+
+    svg { width: 20px; height: 20px; }
+
+    &:hover {
+      background: #eef2f6;
+      color: #0f3d26;
+    }
+  }
+}
+
+.error-box {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.btn-submit {
+  height: 54px;
+  border: none;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 55%, #14532d 100%);
+  color: #ffffff;
+  font-size: 1.08rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 12px 26px rgba(21, 128, 61, 0.34);
+  transition: all 0.22s ease;
+  margin-top: 4px;
+
+  svg {
+    width: 20px;
+    height: 20px;
+    transition: transform 0.2s ease;
+  }
+
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 32px rgba(21, 128, 61, 0.42);
+
+    svg { transform: translateX(3px); }
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+.portal-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f5f9;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+@keyframes shellFade {
+  from { opacity: 0; transform: translateY(16px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Tablet & Mobile Native App Layout */
+@media (max-width: 860px) {
+  .farmer-login-page {
+    padding: 0;
+    align-items: stretch;
+    background: #0f4429;
+  }
+
+  .login-shell {
+    max-width: 100%;
+    min-height: 100dvh;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .brand-panel {
+    padding: 32px 24px 36px;
+    gap: 16px;
+
+    .brand-copy {
+      h2 { font-size: 1.5rem; margin-bottom: 6px; }
+      p { font-size: 0.88rem; }
+    }
+
+    .brand-foot-note { display: none; }
+  }
+
+  .form-panel {
+    border-radius: 28px 28px 0 0;
+    padding: 30px 22px calc(28px + env(safe-area-inset-bottom));
+    justify-content: flex-start;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.16);
+  }
+
+  .form-head {
+    margin-bottom: 22px;
+    h2 { font-size: 1.4rem; }
+  }
+}
