@@ -14,7 +14,13 @@
       </div>
     </div>
     <div class="header-right" *ngIf="detail() as d">
-      <a routerLink="/map" [queryParams]="{ zone: d.plot.farmer.ZoneCode }" class="btn-action-map">🗺️ ดูตำแหน่งบนแผนที่ GIS</a>
+      <a routerLink="/map" [queryParams]="{ zone: d.plot.farmer.ZoneCode }" class="btn-action-map">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
+          <line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>
+        </svg>
+        <span>ดูตำแหน่งบนแผนที่ GIS</span>
+      </a>
     </div>
   </div>
 
@@ -24,7 +30,6 @@
   </div>
 
   <div class="error-state" *ngIf="forbidden() && !isLoading()">
-    <div class="icon">🔒</div>
     <p>คุณไม่มีสิทธิ์ดูข้อมูลแปลงนี้</p>
     <button class="btn-outline" (click)="back()">กลับ</button>
   </div>
@@ -39,7 +44,11 @@
       <!-- Farmer & Plot Overview Card -->
       <div class="overview-strip glass-panel">
         <div class="overview-item">
-          <span class="o-icon">👨‍🌾</span>
+          <span class="o-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+            </svg>
+          </span>
           <div class="o-text">
             <span class="o-label">เกษตรกรชาวไร่อ้อย</span>
             <strong class="o-val">{{ d.plot.farmer.FullName || '-' }}</strong>
@@ -48,7 +57,11 @@
         </div>
 
         <div class="overview-item">
-          <span class="o-icon">📍</span>
+          <span class="o-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+            </svg>
+          </span>
           <div class="o-text">
             <span class="o-label">เขตพื้นที่ส่งเสริม</span>
             <strong class="o-val">โซน {{ d.plot.farmer.ZoneCode || '-' }} (ส่วน {{ d.plot.farmer.SectionCode || '-' }})</strong>
@@ -57,7 +70,11 @@
         </div>
 
         <div class="overview-item">
-          <span class="o-icon">📐</span>
+          <span class="o-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/>
+            </svg>
+          </span>
           <div class="o-text">
             <span class="o-label">ขนาดพื้นที่แปลง</span>
             <strong class="o-val">{{ d.plot.AreaRai != null ? (d.plot.AreaRai | number:'1.0-2') + ' ไร่' : '-' }}</strong>
@@ -66,7 +83,12 @@
         </div>
 
         <div class="overview-item">
-          <span class="o-icon">🌾</span>
+          <span class="o-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+            </svg>
+          </span>
           <div class="o-text">
             <span class="o-label">พันธุ์และประเภทอ้อย</span>
             <strong class="o-val text-green">{{ d.cultivation?.VarietyName || 'ไม่ระบุสายพันธุ์' }}</strong>
@@ -78,13 +100,17 @@
       <!-- Section 1: Real Production & Harvest Record -->
       <div class="smart-harvest-panel glass-panel">
         <div class="panel-header">
-          <div class="header-tag">🚜 ข้อมูลการผลิตและการเก็บเกี่ยวจากฐานข้อมูล</div>
+          <div class="header-tag">ข้อมูลการผลิตและการเก็บเกี่ยวจากฐานข้อมูล</div>
           <h2>สรุปผลผลิตและสถานะการเข้าหีบของแปลง</h2>
         </div>
 
         <div class="kpi-grid">
           <div class="kpi-card ccs-card">
-            <div class="kpi-icon">🍬</div>
+            <div class="kpi-icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+              </svg>
+            </div>
             <div class="kpi-content">
               <span class="kpi-label">ค่าความหวาน (CCS ล่าสุด)</span>
               <div class="kpi-value text-sweet">
@@ -96,7 +122,11 @@
           </div>
 
           <div class="kpi-card yield-card">
-            <div class="kpi-icon">⚖️</div>
+            <div class="kpi-icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
+              </svg>
+            </div>
             <div class="kpi-content">
               <span class="kpi-label">ผลผลิตเป้าหมาย / เข้าหีบจริง</span>
               <div class="kpi-value">
@@ -111,7 +141,11 @@
           </div>
 
           <div class="kpi-card window-card">
-            <div class="kpi-icon">📅</div>
+            <div class="kpi-icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+            </div>
             <div class="kpi-content">
               <span class="kpi-label">วันปลูก / วันที่ยืนยันตัด</span>
               <div class="kpi-value text-blue" style="font-size: 1.15rem;">
@@ -124,7 +158,11 @@
           </div>
 
           <div class="kpi-card dispatch-card">
-            <div class="kpi-icon">🚛</div>
+            <div class="kpi-icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
+              </svg>
+            </div>
             <div class="kpi-content">
               <span class="kpi-label">สัดส่วนอ้อยสด / อ้อยไฟ</span>
               <div class="kpi-value" style="font-size: 1.1rem;">
@@ -146,7 +184,7 @@
           <!-- Real Soil & Suitability Assessment -->
           <section class="glass-panel">
             <div class="section-title">
-              <span class="sec-icon">🌱</span>
+              <span class="sec-accent"></span>
               <h3>ผลตรวจดินและการประเมินความเหมาะสม (Rule-based)</h3>
             </div>
 
@@ -177,7 +215,7 @@
                 </div>
 
                 <div class="advice-box" *ngIf="d.recommendations.length">
-                  <strong>💡 คำแนะนำการปรับปรุงดินจากระบบ:</strong>
+                  <strong>คำแนะนำการปรับปรุงดินจากระบบ</strong>
                   <ul style="margin: 0.5rem 0 0 1.25rem; padding: 0;">
                     <li *ngFor="let rec of d.recommendations" style="margin-bottom: 0.35rem;">
                       <strong>[{{ rec.RecommendationType }}]</strong> {{ rec.RecommendationText }}
@@ -188,9 +226,9 @@
 
               <ng-template #noSoilData>
                 <div class="advice-box">
-                  <strong>ℹ️ ยังไม่มีผลตรวจวิเคราะห์ดินสำหรับแปลงนี้</strong>
-                  <p style="margin-top: 0.4rem;">เจ้าหน้าที่สามารถบันทึกผลวิเคราะห์ดินและประเมินความเหมาะสม (S1–N) ได้ที่หน้าประเมินความเหมาะสมดิน</p>
-                  <a routerLink="/farmer-wizard" class="btn-outline" style="display: inline-block; margin-top: 0.5rem; text-decoration: none;">🧪 ไปหน้าประเมินความเหมาะสมดิน</a>
+                  <strong>ยังไม่มีผลตรวจวิเคราะห์ดินสำหรับแปลงนี้</strong>
+                  <p style="margin-top: 0.4rem;">เมื่อเกษตรกรประเมินดินผ่านพอร์ทัลชาวไร่ ข้อมูลผลวิเคราะห์และคำแนะนำจะแสดงที่หน้านี้อัตโนมัติ</p>
+                  <a routerLink="/farmer-wizard" class="btn-outline" style="display: inline-block; margin-top: 0.5rem; text-decoration: none;">ดูศูนย์ติดตามผลประเมินดิน</a>
                 </div>
               </ng-template>
             </div>
@@ -199,8 +237,8 @@
           <!-- Real Plot Financials (Subsidy & Costs) -->
           <section class="glass-panel">
             <div class="section-title">
-              <span class="sec-icon">💰</span>
-              <h3>ข้อมูลเงินส่งเสริมและต้นทุนแปลง (PLOT_FINANCIALS)</h3>
+              <span class="sec-accent"></span>
+              <h3>ข้อมูลเงินส่งเสริมและต้นทุนแปลง</h3>
             </div>
 
             <div class="card-detail-body">
@@ -241,7 +279,7 @@
           <!-- Fertilizer History -->
           <section class="glass-panel">
             <div class="section-title">
-              <span class="sec-icon">🧪</span>
+              <span class="sec-accent"></span>
               <h3>ประวัติการใส่ปุ๋ยและการบำรุงแปลง</h3>
             </div>
 
@@ -275,50 +313,50 @@
           <!-- Real Plant Protection: Diseases, Pests & Crop Losses -->
           <section class="glass-panel">
             <div class="section-title">
-              <span class="sec-icon">🛡️</span>
+              <span class="sec-accent"></span>
               <h3>การเฝ้าระวังโรคพืช แมลงศัตรูพืช และความเสียหาย</h3>
             </div>
 
             <div class="card-detail-body">
               <div class="health-checks-grid">
                 <div class="health-card" [ngClass]="s.activeDiseases.length ? 'warning' : 'safe'">
-                  <div class="h-icon">🌾</div>
+                  <div class="h-dot" [class.warn]="s.activeDiseases.length > 0"></div>
                   <div class="h-info">
-                    <strong>การสำรวจโรคพืช:</strong>
+                    <strong>การสำรวจโรคพืช</strong>
                     <div *ngIf="s.activeDiseases.length; else noDisease" class="h-status" style="color: #b45309;">
-                      ⚠️ พบ {{ s.activeDiseases.length }} รายการ:
+                      พบ {{ s.activeDiseases.length }} รายการ:
                       <span *ngFor="let dis of s.activeDiseases; let last = last">
                         {{ dis.DiseaseName || 'ไม่ระบุชื่อโรค' }}<ng-container *ngIf="dis.InfectionPct != null"> ({{ dis.InfectionPct }}%)</ng-container>{{ last ? '' : ', ' }}
                       </span>
                     </div>
                     <ng-template #noDisease>
-                      <div class="h-status text-green">{{ d.diseases.length ? '✔ ตรวจแล้ว ไม่พบการระบาดของโรคพืช' : 'ยังไม่มีประวัติการพบโรคพืช' }}</div>
+                      <div class="h-status text-green">{{ d.diseases.length ? 'ตรวจแล้ว ไม่พบการระบาดของโรคพืช' : 'ยังไม่มีประวัติการพบโรคพืช' }}</div>
                     </ng-template>
                   </div>
                 </div>
 
                 <div class="health-card" [ngClass]="s.activePests.length ? 'warning' : 'safe'">
-                  <div class="h-icon">🐛</div>
+                  <div class="h-dot" [class.warn]="s.activePests.length > 0"></div>
                   <div class="h-info">
-                    <strong>การสำรวจแมลงศัตรูพืช:</strong>
+                    <strong>การสำรวจแมลงศัตรูพืช</strong>
                     <div *ngIf="s.activePests.length; else noPest" class="h-status" style="color: #b45309;">
-                      ⚠️ พบ {{ s.activePests.length }} รายการ:
+                      พบ {{ s.activePests.length }} รายการ:
                       <span *ngFor="let pest of s.activePests; let last = last">
                         {{ pest.PestName || 'ไม่ระบุชนิดแมลง' }}<ng-container *ngIf="pest.InfestationPct != null"> ({{ pest.InfestationPct }}%)</ng-container>{{ last ? '' : ', ' }}
                       </span>
                     </div>
                     <ng-template #noPest>
-                      <div class="h-status text-green">{{ d.pests.length ? '✔ ตรวจแล้ว ไม่พบการระบาดของแมลง' : 'ยังไม่มีประวัติการพบแมลงศัตรูพืช' }}</div>
+                      <div class="h-status text-green">{{ d.pests.length ? 'ตรวจแล้ว ไม่พบการระบาดของแมลง' : 'ยังไม่มีประวัติการพบแมลงศัตรูพืช' }}</div>
                     </ng-template>
                   </div>
                 </div>
 
                 <div class="health-card" [ngClass]="d.cropLosses.length ? 'warning' : 'normal'">
-                  <div class="h-icon">📉</div>
+                  <div class="h-dot" [class.danger]="d.cropLosses.length > 0" [class.info]="d.cropLosses.length === 0"></div>
                   <div class="h-info">
-                    <strong>บันทึกความเสียหายของแปลง:</strong>
+                    <strong>บันทึกความเสียหายของแปลง</strong>
                     <div *ngIf="d.cropLosses.length; else noLoss" class="h-status" style="color: #b91c1c;">
-                      ⚠️ พบความเสียหาย {{ d.cropLosses.length }} รายการ (รวมพื้นที่เสียหาย {{ d.plot.DamagedAreaRai ?? 0 | number:'1.0-2' }} ไร่)
+                      พบความเสียหาย {{ d.cropLosses.length }} รายการ (รวมพื้นที่เสียหาย {{ d.plot.DamagedAreaRai ?? 0 | number:'1.0-2' }} ไร่)
                     </div>
                     <ng-template #noLoss>
                       <div class="h-status text-blue">ไม่มีบันทึกความเสียหายของพื้นที่เพาะปลูก</div>
@@ -332,7 +370,7 @@
           <!-- Technical Field Specs -->
           <section class="glass-panel">
             <div class="section-title">
-              <span class="sec-icon">📋</span>
+              <span class="sec-accent"></span>
               <h3>รายละเอียดทางเทคนิคแปลง (Field Metadata)</h3>
             </div>
 

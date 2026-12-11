@@ -4,7 +4,12 @@
   <header class="portal-header">
     <div class="header-inner">
       <a routerLink="/home" class="brand">
-        <span class="brand-badge">🌱</span>
+        <span class="brand-badge" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+          </svg>
+        </span>
         <div class="brand-text">
           <strong>BRR Farmer Portal</strong>
           <span>ระบบข้อมูลชาวไร่อ้อย น้ำตาลบุรีรัมย์</span>
@@ -12,10 +17,10 @@
       </a>
 
       <nav class="portal-nav">
-        <a routerLink="/home" routerLinkActive="active">🏠 แปลงของฉัน</a>
-        <a routerLink="/map" routerLinkActive="active">🗺️ แผนที่แปลง</a>
-        <a routerLink="/suitability" routerLinkActive="active">🧪 ประเมินดิน</a>
-        <a routerLink="/harvesting" routerLinkActive="active">🚜 คิวตัดอ้อย</a>
+        <a routerLink="/home" routerLinkActive="active">แปลงของฉัน</a>
+        <a routerLink="/map" routerLinkActive="active">แผนที่แปลง</a>
+        <a routerLink="/suitability" routerLinkActive="active">ประเมินดิน</a>
+        <a routerLink="/harvesting" routerLinkActive="active">คิวตัดอ้อย</a>
       </nav>
 
       <div class="user-box" *ngIf="auth.currentUser() as u">
@@ -34,23 +39,34 @@
 
   <nav class="mobile-bottom-nav">
     <a routerLink="/home" routerLinkActive="active">
-      <span>🏠</span>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
       <small>แปลงของฉัน</small>
     </a>
     <a routerLink="/map" routerLinkActive="active">
-      <span>🗺️</span>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>
+      </svg>
       <small>แผนที่</small>
     </a>
     <a routerLink="/suitability" routerLinkActive="active">
-      <span>🧪</span>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/>
+        <path d="M8.5 2h7"/><path d="M7 16h10"/>
+      </svg>
       <small>ประเมินดิน</small>
     </a>
     <a routerLink="/harvesting" routerLinkActive="active">
-      <span>🚜</span>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
+      </svg>
       <small>คิวตัดอ้อย</small>
     </a>
     <button type="button" (click)="logout()">
-      <span>🚪</span>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>
+      </svg>
       <small>ออกระบบ</small>
     </button>
   </nav>

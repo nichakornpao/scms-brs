@@ -8,6 +8,7 @@ export interface RequisitionItemLine {
   qty: string;
   unit: string;
   note?: string;
+  amount?: number | null;
 }
 
 export interface StaffRequisition {
@@ -32,6 +33,9 @@ export interface StaffRequisition {
   ReviewedAt: string | null;
   PickedUpAt?: string | null;
   PickedUpByName?: string | null;
+  TotalApprovedAmount: number;
+  ExpectedTons?: number;
+  ExpectedRevenue?: number;
   EmailDeliveryStatus: string | null;
   EmailRecipientCount: number;
   SuitabilityLevel: string | null;
@@ -53,10 +57,56 @@ export interface StaffRequisitionsResponse {
     approvedCount: number;
     pickedUpCount: number;
     rejectedCount: number;
+    totalApprovedAmount: number;
+    totalPickedUpAmount: number;
+    totalAwaitingPickupAmount: number;
   };
   zones: string[];
   myAssignedZones: string | null;
   data: StaffRequisition[];
+}
+
+export interface RequisitionDashboardSummary {
+  summary: {
+    totalRequests: number;
+    pendingCount: number;
+    approvedCount: number;
+    pickedUpCount: number;
+    rejectedCount: number;
+    totalApprovedBudget: number;
+    disbursedBudget: number;
+    awaitingPickupBudget: number;
+    totalExpectedRevenue: number;
+    netExpectedMargin: number;
+    avgCostToRevenuePct: number | null;
+  };
+  byZone: {
+    ZoneCode: string;
+    RequestCount: number;
+    ApprovedBudget: number;
+    DisbursedBudget: number;
+    AwaitingBudget: number;
+    ExpectedRevenue: number;
+    CostRatioPct: number | null;
+  }[];
+  byFarmer: {
+    FarmerID: number;
+    FarmerName: string;
+    QuotaCode: string;
+    ZoneCode: string;
+    RequestCount: number;
+    ApprovedCount: number;
+    PickedUpCount: number;
+    TotalBudgetOut: number;
+    DisbursedAmount: number;
+    AwaitingAmount: number;
+    ExpectedTons: number;
+    ExpectedRevenue: number;
+    NetMargin: number;
+    CostRatioPct: number | null;
+    Verdict: string;
+    VerdictTone: 'good' | 'ok' | 'warn' | 'danger' | 'neutral';
+  }[];
 }
 
 export interface StaffNotificationItem {
@@ -94,8 +144,39 @@ export class RequisitionService {
     return firstValueFrom(this.http.get<StaffRequisitionsResponse>(`${this.base}/requisitions`, { params }));
   }
 
-  review(requisitionId: number, payload: { status: 'APPROVED' | 'REJECTED'; adminNote?: string }): Promise<any> {
+  review(
+    requisitionId: number,
+    payload: {
+      status: 'APPROVED' | 'REJECTED';
+      adminNote?: string;
+      items?: RequisitionItemLine[];
+      totalApprovedAmount?: number;
+    }
+  ): Promise<any> {
     return firstValueFrom(this.http.patch<any>(`${this.base}/requisitions/${requisitionId}/review`, payload));
+  }
+
+  updatePricing(
+    requisitionId: number,
+    payload: { items: RequisitionItemLine[]; totalApprovedAmount?: number }
+  ): Promise<any> {
+    return firstValueFrom(this.http.patch<any>(`${this.base}/requisitions/${requisitionId}/pricing`, payload));
+  }
+
+  getDashboardSummary(filters: {
+    zone?: string;
+    district?: string;
+    subdistrict?: string;
+    section?: string;
+  } = {}): Promise<RequisitionDashboardSummary> {
+    let params = new HttpParams();
+    if (filters.zone) params = params.set('zone', filters.zone);
+    if (filters.district) params = params.set('district', filters.district);
+    if (filters.subdistrict) params = params.set('subdistrict', filters.subdistrict);
+    if (filters.section) params = params.set('section', filters.section);
+    return firstValueFrom(
+      this.http.get<RequisitionDashboardSummary>(`${this.base}/requisitions/dashboard-summary`, { params })
+    );
   }
 
   markPickedUp(requisitionId: number, pickedUp = true): Promise<any> {

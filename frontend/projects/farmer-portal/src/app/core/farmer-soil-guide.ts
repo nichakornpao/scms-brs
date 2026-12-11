@@ -5,16 +5,16 @@ export interface FriendlySoilAdvice {
 }
 
 const FACTOR_LABELS: Record<string, string> = {
-  ph: '🍋 ดินเปรี้ยว/ด่าง (pH)',
-  om: '🍂 ความร่วนซุย (OM)',
-  nitrogen: '🌿 เร่งโต-ใบเขียว (N)',
-  phosphorus: '🌱 เร่งราก-แตกกอ (P)',
-  potassium: '🍬 เพิ่มน้ำหนัก-หวาน (K)',
-  ec: '🧂 ดินเค็ม',
-  drainage: '💧 ระบายน้ำ',
-  depth: '⛏️ หน้าดิน',
-  slope: '⛰️ ความลาดชัน',
-  texture: '🪨 เนื้อดิน',
+  ph: 'ดินเปรี้ยว/ด่าง (pH)',
+  om: 'ความร่วนซุย (OM)',
+  nitrogen: 'เร่งโต-ใบเขียว (N)',
+  phosphorus: 'เร่งราก-แตกกอ (P)',
+  potassium: 'เพิ่มน้ำหนัก-หวาน (K)',
+  ec: 'ดินเค็ม',
+  drainage: 'การระบายน้ำ',
+  depth: 'ความลึกหน้าดิน',
+  slope: 'ความลาดชัน',
+  texture: 'เนื้อดิน',
 };
 
 const SIMPLE_ADVICE_BY_FACTOR: Record<string, string> = {
@@ -29,7 +29,7 @@ const SIMPLE_ADVICE_BY_FACTOR: Record<string, string> = {
 
 export function toFriendlySoilLabel(type: string | null | undefined): string {
   const key = String(type || '').trim().toLowerCase();
-  return FACTOR_LABELS[key] || (type ? `🌱 ${type}` : '🌱 ดูแลแปลง');
+  return FACTOR_LABELS[key] || (type ? String(type) : 'ดูแลแปลง');
 }
 
 export function toFriendlySoilAdvice(type: string | null | undefined, originalText?: string): FriendlySoilAdvice {

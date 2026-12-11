@@ -32,7 +32,7 @@ $text-light: #64748b;
   top: 12px;
   bottom: 12px;
   left: 12px;
-  z-index: 100;
+  z-index: 900;
   overflow: hidden;
   color: #eaf4ed;
   background:
@@ -321,6 +321,10 @@ $text-light: #64748b;
   &.sidebar-pinned {
     margin-left: 280px;
   }
+}
+
+.sidebar:hover ~ .main-content {
+  margin-left: 280px;
 }
 
 /* ── Top Header ──────────────────────────────────────────────────────── */

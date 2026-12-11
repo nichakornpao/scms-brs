@@ -21,15 +21,15 @@ $transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
 
   .icon-box {
-    width: 54px;
-    height: 54px;
+    width: 52px;
+    height: 52px;
     flex-shrink: 0;
-    border-radius: 15px;
+    border-radius: 14px;
     background: linear-gradient(135deg, #14532d, #1f6d45);
+    color: #ffffff;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.55rem;
     box-shadow: 0 8px 16px rgba(21, 128, 61, 0.22);
   }
 

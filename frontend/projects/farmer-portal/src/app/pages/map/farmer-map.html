@@ -1,16 +1,15 @@
 <div class="map-wrap">
   <div class="map-header">
     <div>
-      <h1>🗺️ แผนที่แปลงอ้อยของฉัน</h1>
+      <h1>แผนที่แปลงอ้อยของฉัน</h1>
       <p>แสดงเฉพาะพิกัดแปลงอ้อยในโควตาของคุณ (สลับภาพถ่ายดาวเทียมและแผนที่ถนนได้ที่มุมขวาบนของแผนที่)</p>
     </div>
-    <div class="plot-count-pill">📍 พบพิกัดทั้งหมด <strong>{{ plots().length }}</strong> แปลง</div>
+    <div class="plot-count-pill">พบพิกัดทั้งหมด <strong>{{ plots().length }}</strong> แปลง</div>
   </div>
 
-  <!-- 🛰️ Satellite Analysis Mode Bar (NDVI & Moisture) -->
+  <!-- Satellite Analysis Mode Bar (NDVI & Moisture) -->
   <div class="view-mode-bar">
     <div class="mode-label">
-      <span class="mode-icon">🛰️</span>
       <span>โหมดวิเคราะห์ภาพถ่ายดาวเทียม:</span>
     </div>
     <div class="mode-buttons">
@@ -20,7 +19,7 @@
         [class.active]="viewMode() === 'standard'"
         (click)="setViewMode('standard')"
       >
-        🌾 สถานะแปลงทั่วไป
+        สถานะแปลงทั่วไป
       </button>
       <button
         type="button"
@@ -28,7 +27,7 @@
         [class.active]="viewMode() === 'ndvi'"
         (click)="setViewMode('ndvi')"
       >
-        🌱 สุขภาพอ้อย (Sentinel-2 NDVI)
+        สุขภาพอ้อย (Sentinel-2 NDVI)
       </button>
       <button
         type="button"
@@ -36,12 +35,12 @@
         [class.active]="viewMode() === 'water'"
         (click)="setViewMode('water')"
       >
-        💧 ความชื้นแปลง / จุดเสี่ยงแล้ง
+        ความชื้นแปลง / จุดเสี่ยงแล้ง
       </button>
     </div>
   </div>
 
-  <div class="error-banner" *ngIf="error()">⚠️ {{ error() }}</div>
+  <div class="error-banner" *ngIf="error()">{{ error() }}</div>
 
   <div class="map-box">
     <div #mapEl class="leaflet-canvas"></div>
@@ -51,9 +50,9 @@
   <!-- Dynamic Map Legend -->
   <div class="map-legend">
     <div class="legend-header">
-      <span class="legend-title" *ngIf="viewMode() === 'standard'">🌾 คำอธิบายสัญลักษณ์ (สถานะแปลง)</span>
-      <span class="legend-title" *ngIf="viewMode() === 'ndvi'">🌱 ดัชนีพืชพรรณสุขภาพอ้อย (Sentinel-2 NDVI Index)</span>
-      <span class="legend-title" *ngIf="viewMode() === 'water'">💧 ดัชนีความชื้นในดินและพืชพรรณ (Moisture & Drought)</span>
+      <span class="legend-title" *ngIf="viewMode() === 'standard'">คำอธิบายสัญลักษณ์ (สถานะแปลง)</span>
+      <span class="legend-title" *ngIf="viewMode() === 'ndvi'">ดัชนีพืชพรรณสุขภาพอ้อย (Sentinel-2 NDVI Index)</span>
+      <span class="legend-title" *ngIf="viewMode() === 'water'">ดัชนีความชื้นในดินและพืชพรรณ (Moisture & Drought)</span>
     </div>
 
     <div class="legend-items" *ngIf="viewMode() === 'standard'">
@@ -67,9 +66,9 @@
       <span class="legend-entry"><span class="legend-dot ndvi-mid"></span> ปานกลาง (0.45 - 0.65)</span>
       <span class="legend-entry"><span class="legend-dot ndvi-low"></span> เฝ้าระวัง/ขาดปุ๋ย (0.30 - 0.45)</span>
       <span class="legend-entry"><span class="legend-dot ndvi-critical"></span> วิกฤต/ดินโล่ง (&lt;0.30)</span>
-      <span class="legend-hint" *ngIf="isLoadingTelemetry()">⏳ กำลังดึงค่าจริงจากดาวเทียม Sentinel-2...</span>
+      <span class="legend-hint" *ngIf="isLoadingTelemetry()">กำลังดึงค่าจริงจากดาวเทียม Sentinel-2...</span>
       <span class="legend-hint" *ngIf="!isLoadingTelemetry() && telemetryMeta()?.satelliteDate">
-        🛰️ ค่าจริง {{ telemetryMeta()?.satellitePlatform || 'Sentinel-2' }} ถ่ายเมื่อ {{ formatThaiDate(telemetryMeta()?.satelliteDate) }} (เมฆ {{ telemetryMeta()?.cloudCoverPct ?? '-' }}%)
+        ค่าจริง {{ telemetryMeta()?.satellitePlatform || 'Sentinel-2' }} ถ่ายเมื่อ {{ formatThaiDate(telemetryMeta()?.satelliteDate) }} (เมฆ {{ telemetryMeta()?.cloudCoverPct ?? '-' }}%)
       </span>
       <span class="legend-hint" *ngIf="!isLoadingTelemetry() && !telemetryMeta()?.satelliteDate">
         ข้อมูลจริงดาวเทียม ESA Sentinel-2 L2A (รอบโคจรทุก 5 วัน)
@@ -80,9 +79,9 @@
       <span class="legend-entry"><span class="legend-dot water-good"></span> ชุ่มชื้นดี (&gt;70%)</span>
       <span class="legend-entry"><span class="legend-dot water-mid"></span> ปานกลาง (45 - 70%)</span>
       <span class="legend-entry"><span class="legend-dot water-dry"></span> เสี่ยงขาดน้ำ (&lt;45%)</span>
-      <span class="legend-hint" *ngIf="isLoadingTelemetry()">⏳ กำลังดึงความชื้นดินจริงจาก Open-Meteo...</span>
+      <span class="legend-hint" *ngIf="isLoadingTelemetry()">กำลังดึงความชื้นดินจริงจาก Open-Meteo...</span>
       <span class="legend-hint" *ngIf="!isLoadingTelemetry() && telemetryMeta()?.weatherTime">
-        💧 ความชื้นดินระดับรากจริง (Open-Meteo อัปเดต {{ formatWeatherHour(telemetryMeta()?.weatherTime) }})
+        ความชื้นดินระดับรากจริง (Open-Meteo อัปเดต {{ formatWeatherHour(telemetryMeta()?.weatherTime) }})
       </span>
       <span class="legend-hint" *ngIf="!isLoadingTelemetry() && !telemetryMeta()?.weatherTime">
         ความชื้นดินระดับรากจริงรายชั่วโมงจาก Open-Meteo

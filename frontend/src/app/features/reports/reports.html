@@ -1,7 +1,11 @@
 <div class="reports-container fade-in">
   <div class="page-header">
     <div class="title-area">
-      <div class="icon-box">📊</div>
+      <div class="icon-box" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+      </div>
       <div>
         <h1 class="gradient-text">รายงานสรุปสำหรับผู้บริหารโรงงาน</h1>
         <p>รายงานข้อมูลจริงจากฐานข้อมูล: ผลประเมินความเหมาะสมดิน, ทะเบียนเกษตรกร, ผลผลิตตามโซน และสรุปเงินส่งเสริม</p>
@@ -13,7 +17,7 @@
     <button class="tab-btn" [class.active]="activeTab() === 'soil'" (click)="setTab('soil')">ผลตรวจดิน / Suitability</button>
     <button class="tab-btn" [class.active]="activeTab() === 'farmers'" (click)="setTab('farmers')">เกษตรกร (พื้นที่สูงสุด)</button>
     <button class="tab-btn" [class.active]="activeTab() === 'yield'" (click)="setTab('yield')">ผลผลิตตามโซน</button>
-    <button class="tab-btn" [class.active]="activeTab() === 'financials'" (click)="setTab('financials')">💰 เงินส่งเสริม & ต้นทุนตามโซน</button>
+    <button class="tab-btn" [class.active]="activeTab() === 'financials'" (click)="setTab('financials')">เงินส่งเสริม & ต้นทุนตามโซน</button>
   </div>
 
   <div class="loading-state" *ngIf="isLoading()">
@@ -30,28 +34,28 @@
   <ng-container *ngIf="!isLoading() && !error() && activeTab() === 'soil'">
     <div class="stats-grid">
       <div class="stat-card glass-panel s1">
-        <div class="s-icon">🌟</div>
+        <div class="s-badge">S1</div>
         <div class="s-info">
           <h3>ชั้นความเหมาะสม S1</h3>
           <div class="s-val">{{ stats().s1 }} <span>แปลง</span></div>
         </div>
       </div>
       <div class="stat-card glass-panel s2">
-        <div class="s-icon">👍</div>
+        <div class="s-badge">S2</div>
         <div class="s-info">
           <h3>ชั้นความเหมาะสม S2</h3>
           <div class="s-val">{{ stats().s2 }} <span>แปลง</span></div>
         </div>
       </div>
       <div class="stat-card glass-panel s3">
-        <div class="s-icon">⚠️</div>
+        <div class="s-badge">S3</div>
         <div class="s-info">
           <h3>ชั้นความเหมาะสม S3</h3>
           <div class="s-val">{{ stats().s3 }} <span>แปลง</span></div>
         </div>
       </div>
       <div class="stat-card glass-panel n">
-        <div class="s-icon">❌</div>
+        <div class="s-badge">N</div>
         <div class="s-info">
           <h3>ไม่เหมาะสม (N)</h3>
           <div class="s-val">{{ stats().n }} <span>แปลง</span></div>
@@ -62,10 +66,9 @@
     <div class="report-card glass-panel">
       <div class="toolbar">
         <div class="search-box">
-          <span class="icon">🔍</span>
           <input type="text" [(ngModel)]="searchTerm" (input)="filterData()" placeholder="ค้นหารหัสแปลง, เกษตรกร, หรือระดับ S1-N...">
         </div>
-        <button class="btn-glow" (click)="fetchReportsData()">🔄 โหลดข้อมูลใหม่</button>
+        <button class="btn-glow" (click)="fetchReportsData()">↻ โหลดข้อมูลใหม่</button>
       </div>
 
       <div class="table-responsive">
@@ -171,28 +174,24 @@
   <ng-container *ngIf="!isLoading() && !error() && activeTab() === 'financials'">
     <div class="stats-grid">
       <div class="stat-card glass-panel s1">
-        <div class="s-icon">📋</div>
         <div class="s-info">
           <h3>แปลงที่มีข้อมูลการเงิน</h3>
           <div class="s-val">{{ financialTotals().plots | number }} <span>แปลง</span></div>
         </div>
       </div>
       <div class="stat-card glass-panel s2">
-        <div class="s-icon">💰</div>
         <div class="s-info">
           <h3>เงินส่งเสริมที่อนุมัติรวม</h3>
           <div class="s-val">฿{{ financialTotals().subsidy | number:'1.0-0' }}</div>
         </div>
       </div>
       <div class="stat-card glass-panel s3">
-        <div class="s-icon">🏠</div>
         <div class="s-info">
           <h3>เงินค่าเช่าที่อนุมัติรวม</h3>
           <div class="s-val">฿{{ financialTotals().rent | number:'1.0-0' }}</div>
         </div>
       </div>
       <div class="stat-card glass-panel n">
-        <div class="s-icon">🧪</div>
         <div class="s-info">
           <h3>ต้นทุนปัจจัยการผลิตรวม</h3>
           <div class="s-val">฿{{ financialTotals().inputCost | number:'1.0-0' }}</div>

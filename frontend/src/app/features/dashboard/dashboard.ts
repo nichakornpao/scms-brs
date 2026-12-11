@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { DashboardService } from '../../services/api/dashboard.service';
+import { RequisitionService, RequisitionDashboardSummary } from '../../services/api/requisition.service';
 import { FilterBridgeService, PlotFilterCriteria } from '../../core/services/filter-bridge.service';
 import {
   ZoneYield,
@@ -33,8 +34,11 @@ export interface UrgentMissionItem {
 })
 export class Dashboard implements OnInit {
   private dashboardService = inject(DashboardService);
+  private requisitionService = inject(RequisitionService);
   private router = inject(Router);
   private filterBridge = inject(FilterBridgeService);
+
+  budgetOverview = signal<RequisitionDashboardSummary | null>(null);
 
   totalArea = signal(0);
   totalPlots = signal(0);
@@ -99,7 +103,7 @@ export class Dashboard implements OnInit {
         unit: 'แปลง',
         description: 'ตรวจวัดค่า pH, OM และวิเคราะห์ชุดดินเพื่อแนะนำสูตรปุ๋ยและเพิ่มผลผลิต',
         urgencyLevel: 'warning',
-        actionLabel: '📋 ตรวจสอบ & คีย์ผลดิน',
+        actionLabel: 'ตรวจสอบรายการแปลง',
         action: () => this.drillDownSuitability('UNASSESSED')
       });
     }
@@ -115,7 +119,7 @@ export class Dashboard implements OnInit {
         unit: 'แปลง',
         description: 'พบรายงานการระบาดของโรคพืช แมลงศัตรูพืช หรือความเสียหาย ควรเข้าตรวจสอบและควบคุม',
         urgencyLevel: 'critical',
-        actionLabel: '🛡️ จัดการแปลงเสี่ยงทันที',
+        actionLabel: 'จัดการแปลงเสี่ยงทันที',
         action: () => this.drillDownRisk('ALL')
       });
     }
@@ -131,7 +135,7 @@ export class Dashboard implements OnInit {
         unit: 'แปลง',
         description: 'ตรวจสอบผลกระทบต่อปริมาณวัตถุดิบและวางแผนการสนับสนุนเกษตรกรในพื้นที่',
         urgencyLevel: 'urgent',
-        actionLabel: '📉 ดูรายการแปลงเสียหาย',
+        actionLabel: 'ดูรายการแปลงเสียหาย',
         action: () => this.drillDownRisk('DROUGHT')
       });
     }
@@ -258,6 +262,27 @@ export class Dashboard implements OnInit {
     this.fetchFilterOptions();
     this.fetchDashboardData();
     this.fetchProblemsAndTrend();
+    this.fetchRequisitionBudget();
+  }
+
+  async fetchRequisitionBudget() {
+    try {
+      const res = await this.requisitionService.getDashboardSummary({
+        zone: this.filterZone() || undefined,
+        district: this.filterDistrict() || undefined,
+        subdistrict: this.filterSubdistrict() || undefined,
+        section: this.filterSection() || undefined,
+      });
+      this.budgetOverview.set(res);
+    } catch {
+      this.budgetOverview.set(null);
+    }
+  }
+
+  goToRequisitions(zone?: string) {
+    this.router.navigate(['/farmer-wizard'], {
+      queryParams: { tab: 'requests', zone: zone || undefined },
+    });
   }
 
   private currentQuery() {
@@ -355,6 +380,7 @@ export class Dashboard implements OnInit {
   applyFilters() {
     this.fetchDashboardData();
     this.fetchProblemsAndTrend();
+    this.fetchRequisitionBudget();
   }
 
   clearFilters() {
@@ -368,6 +394,7 @@ export class Dashboard implements OnInit {
     this.fetchFilterOptions();
     this.fetchDashboardData();
     this.fetchProblemsAndTrend();
+    this.fetchRequisitionBudget();
   }
 
   // ── Actionable Cross-Page Drill-downs via FilterBridgeService ─────────────

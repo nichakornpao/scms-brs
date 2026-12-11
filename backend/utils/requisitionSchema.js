@@ -35,6 +35,7 @@ async function ensureRequisitionSchema(pool) {
       PickedUpAt DATETIME2(0) NULL,
       PickedUpByUserID INT NULL,
       PickedUpByName NVARCHAR(150) NULL,
+      TotalApprovedAmount DECIMAL(14,2) NOT NULL DEFAULT 0,
       CreatedAt DATETIME2(0) NOT NULL DEFAULT SYSDATETIME(),
       UpdatedAt DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
     );
@@ -47,6 +48,9 @@ async function ensureRequisitionSchema(pool) {
 
     IF COL_LENGTH('dbo.MATERIAL_REQUISITIONS', 'PickedUpByName') IS NULL
       ALTER TABLE dbo.MATERIAL_REQUISITIONS ADD PickedUpByName NVARCHAR(150) NULL;
+
+    IF COL_LENGTH('dbo.MATERIAL_REQUISITIONS', 'TotalApprovedAmount') IS NULL
+      ALTER TABLE dbo.MATERIAL_REQUISITIONS ADD TotalApprovedAmount DECIMAL(14,2) NOT NULL CONSTRAINT DF_REQ_TotalApprovedAmount DEFAULT 0;
 
     IF OBJECT_ID('dbo.STAFF_NOTIFICATIONS', 'U') IS NULL
     CREATE TABLE dbo.STAFF_NOTIFICATIONS (

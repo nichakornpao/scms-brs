@@ -9,6 +9,15 @@ const { sendRequisitionAlertEmails } = require('../utils/mailer');
 
 const router = express.Router();
 
+const CANE_PRICE_PER_TON = 1000;
+
+function parseAmount(raw) {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const n = Number(String(raw).replace(/,/g, '').trim());
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n * 100) / 100;
+}
+
 function sanitizeItems(rawItems) {
   if (!Array.isArray(rawItems)) return [];
   return rawItems
@@ -17,8 +26,14 @@ function sanitizeItems(rawItems) {
       qty: String(it?.qty ?? '').trim().slice(0, 60),
       unit: String(it?.unit || '').trim().slice(0, 40),
       note: String(it?.note || '').trim().slice(0, 200),
+      amount: parseAmount(it?.amount),
     }))
     .filter((it) => it.name.length > 0);
+}
+
+function computeItemsTotal(items) {
+  const sum = (items || []).reduce((acc, it) => acc + (Number(it?.amount) || 0), 0);
+  return Math.round(sum * 100) / 100;
 }
 
 function parseItemsJson(raw) {
@@ -364,7 +379,8 @@ router.get('/requisitions', authRequired, asyncHandler(async (req, res) => {
         fu.Phone AS FarmerPhone,
         sa.SuitabilityLevel,
         sa.TotalScore,
-        st.PH, st.OM, st.NitrogenN, st.PhosphorusP, st.PotassiumK
+        st.PH, st.OM, st.NitrogenN, st.PhosphorusP, st.PotassiumK,
+        COALESCE(yp.PredictedTons, lc.TargetTons, hr.ActualInputTons, p.AreaRai * 10.0) AS ExpectedTons
       FROM MATERIAL_REQUISITIONS r
       JOIN FARM_PLOTS p ON p.PlotID = r.PlotID
       JOIN FARMERS f ON f.FarmerID = r.FarmerID
@@ -375,6 +391,24 @@ router.get('/requisitions', authRequired, asyncHandler(async (req, res) => {
         ORDER BY u.UserID DESC
       ) fu
       LEFT JOIN SUITABILITY_ASSESSMENTS sa ON sa.AssessmentID = r.AssessmentID
+      OUTER APPLY (
+        SELECT TOP 1 PredictedTons
+        FROM YIELD_PREDICTIONS y
+        WHERE y.PlotID = r.PlotID
+        ORDER BY y.PredictionID DESC
+      ) yp
+      OUTER APPLY (
+        SELECT TOP 1 TargetTons
+        FROM CULTIVATIONS c
+        WHERE c.PlotID = r.PlotID
+        ORDER BY c.SeasonYear DESC, c.CultivationID DESC
+      ) lc
+      OUTER APPLY (
+        SELECT TOP 1 ActualInputTons
+        FROM HARVEST_RECORDS h
+        WHERE h.PlotID = r.PlotID
+        ORDER BY h.HarvestID DESC
+      ) hr
       OUTER APPLY (
         SELECT TOP 1 PH, OM, NitrogenN, PhosphorusP, PotassiumK
         FROM SOIL_TESTS s
@@ -399,7 +433,10 @@ router.get('/requisitions', authRequired, asyncHandler(async (req, res) => {
         SUM(CASE WHEN r.Status = 'PENDING' AND r.IsUrgent = 1 THEN 1 ELSE 0 END) AS UrgentPendingCount,
         SUM(CASE WHEN r.Status = 'APPROVED' THEN 1 ELSE 0 END) AS ApprovedCount,
         SUM(CASE WHEN r.Status = 'PICKED_UP' THEN 1 ELSE 0 END) AS PickedUpCount,
-        SUM(CASE WHEN r.Status = 'REJECTED' THEN 1 ELSE 0 END) AS RejectedCount
+        SUM(CASE WHEN r.Status = 'REJECTED' THEN 1 ELSE 0 END) AS RejectedCount,
+        SUM(CASE WHEN r.Status IN ('APPROVED', 'PICKED_UP') THEN COALESCE(r.TotalApprovedAmount, 0) ELSE 0 END) AS TotalApprovedAmount,
+        SUM(CASE WHEN r.Status = 'PICKED_UP' THEN COALESCE(r.TotalApprovedAmount, 0) ELSE 0 END) AS TotalPickedUpAmount,
+        SUM(CASE WHEN r.Status = 'APPROVED' THEN COALESCE(r.TotalApprovedAmount, 0) ELSE 0 END) AS TotalAwaitingPickupAmount
       FROM MATERIAL_REQUISITIONS r
       JOIN FARM_PLOTS p ON p.PlotID = r.PlotID
       WHERE p.Province = @buriram
@@ -413,10 +450,18 @@ router.get('/requisitions', authRequired, asyncHandler(async (req, res) => {
     `),
   ]);
 
-  let rows = (listRes.recordset || []).map((row) => ({
-    ...row,
-    Items: parseItemsJson(row.ItemsJson),
-  }));
+  let rows = (listRes.recordset || []).map((row) => {
+    const items = parseItemsJson(row.ItemsJson);
+    const expectedTons = Math.round((Number(row.ExpectedTons) || 0) * 10) / 10;
+    const expectedRevenue = Math.round(expectedTons * CANE_PRICE_PER_TON);
+    return {
+      ...row,
+      TotalApprovedAmount: Number(row.TotalApprovedAmount || 0),
+      ExpectedTons: expectedTons,
+      ExpectedRevenue: expectedRevenue,
+      Items: items,
+    };
+  });
 
   if (myZonesOnly && myAssignedZones) {
     rows = rows.filter((row) => userMatchesZone(myAssignedZones, row.ZoneCode));
@@ -431,10 +476,200 @@ router.get('/requisitions', authRequired, asyncHandler(async (req, res) => {
       approvedCount: Number(s.ApprovedCount || 0),
       pickedUpCount: Number(s.PickedUpCount || 0),
       rejectedCount: Number(s.RejectedCount || 0),
+      totalApprovedAmount: Number(s.TotalApprovedAmount || 0),
+      totalPickedUpAmount: Number(s.TotalPickedUpAmount || 0),
+      totalAwaitingPickupAmount: Number(s.TotalAwaitingPickupAmount || 0),
     },
     zones: (zonesRes.recordset || []).map((z) => z.ZoneCode),
     myAssignedZones,
     data: rows,
+  });
+}));
+
+// GET /api/requisitions/dashboard-summary -> Executive budget & farmer ROI overview for /dashboard
+router.get('/requisitions/dashboard-summary', authRequired, asyncHandler(async (req, res) => {
+  if (req.user.roleCode === 'FARMER') {
+    throw new AppError('เฉพาะเจ้าหน้าที่โรงงานเท่านั้น', 403);
+  }
+
+  const pool = await poolPromise;
+  await ensureRequisitionSchema(pool);
+
+  const whereParts = ['p.Province = @buriram'];
+  const qReq = pool.request().input('buriram', BURIRAM_PROVINCE);
+  if (req.query.zone) { whereParts.push('r.ZoneCode = @zone'); qReq.input('zone', String(req.query.zone)); }
+  if (req.query.district) { whereParts.push('p.District = @district'); qReq.input('district', String(req.query.district)); }
+  if (req.query.subdistrict) { whereParts.push('p.Subdistrict = @subdistrict'); qReq.input('subdistrict', String(req.query.subdistrict)); }
+  if (req.query.section) { whereParts.push('f.SectionCode = @section'); qReq.input('section', String(req.query.section)); }
+
+  const rowsRes = await qReq.query(`
+    SELECT
+      r.RequisitionID, r.FarmerID, r.PlotID, r.ZoneCode, r.Status,
+      COALESCE(r.TotalApprovedAmount, 0) AS TotalApprovedAmount,
+      r.CreatedAt, r.PickedUpAt,
+      f.FullName AS FarmerName, f.QuotaCode,
+      p.AreaRai,
+      COALESCE(yp.PredictedTons, lc.TargetTons, hr.ActualInputTons, p.AreaRai * 10.0) AS ExpectedTons
+    FROM MATERIAL_REQUISITIONS r
+    JOIN FARM_PLOTS p ON p.PlotID = r.PlotID
+    JOIN FARMERS f ON f.FarmerID = r.FarmerID
+    OUTER APPLY (
+      SELECT TOP 1 PredictedTons FROM YIELD_PREDICTIONS y WHERE y.PlotID = r.PlotID ORDER BY y.PredictionID DESC
+    ) yp
+    OUTER APPLY (
+      SELECT TOP 1 TargetTons FROM CULTIVATIONS c WHERE c.PlotID = r.PlotID ORDER BY c.SeasonYear DESC, c.CultivationID DESC
+    ) lc
+    OUTER APPLY (
+      SELECT TOP 1 ActualInputTons FROM HARVEST_RECORDS h WHERE h.PlotID = r.PlotID ORDER BY h.HarvestID DESC
+    ) hr
+    WHERE ${whereParts.join(' AND ')}
+  `);
+
+  const rows = rowsRes.recordset || [];
+  let pendingCount = 0;
+  let approvedCount = 0;
+  let pickedUpCount = 0;
+  let rejectedCount = 0;
+  let totalApprovedBudget = 0;
+  let disbursedBudget = 0;
+  let awaitingPickupBudget = 0;
+
+  const zoneMap = new Map();
+  const farmerMap = new Map();
+  const seenPlotRevenue = new Map(); // avoid double-counting same plot revenue across multiple requests
+
+  for (const r of rows) {
+    const amt = Number(r.TotalApprovedAmount || 0);
+    const tons = Number(r.ExpectedTons || 0);
+    const rev = tons * CANE_PRICE_PER_TON;
+    const isCommitted = r.Status === 'APPROVED' || r.Status === 'PICKED_UP';
+
+    if (r.Status === 'PENDING') pendingCount++;
+    else if (r.Status === 'APPROVED') { approvedCount++; awaitingPickupBudget += amt; totalApprovedBudget += amt; }
+    else if (r.Status === 'PICKED_UP') { pickedUpCount++; disbursedBudget += amt; totalApprovedBudget += amt; }
+    else if (r.Status === 'REJECTED') rejectedCount++;
+
+    if (isCommitted) {
+      const zKey = r.ZoneCode || 'ไม่ระบุโซน';
+      if (!zoneMap.has(zKey)) {
+        zoneMap.set(zKey, {
+          ZoneCode: zKey,
+          RequestCount: 0,
+          ApprovedBudget: 0,
+          DisbursedBudget: 0,
+          AwaitingBudget: 0,
+          ExpectedRevenue: 0,
+          plotIds: new Set(),
+        });
+      }
+      const zg = zoneMap.get(zKey);
+      zg.RequestCount++;
+      zg.ApprovedBudget += amt;
+      if (r.Status === 'PICKED_UP') zg.DisbursedBudget += amt;
+      else zg.AwaitingBudget += amt;
+      if (!zg.plotIds.has(r.PlotID)) {
+        zg.plotIds.add(r.PlotID);
+        zg.ExpectedRevenue += rev;
+      }
+
+      const fKey = Number(r.FarmerID);
+      if (!farmerMap.has(fKey)) {
+        farmerMap.set(fKey, {
+          FarmerID: fKey,
+          FarmerName: r.FarmerName,
+          QuotaCode: r.QuotaCode,
+          ZoneCode: r.ZoneCode || '-',
+          RequestCount: 0,
+          ApprovedCount: 0,
+          PickedUpCount: 0,
+          TotalBudgetOut: 0,
+          DisbursedAmount: 0,
+          AwaitingAmount: 0,
+          ExpectedTons: 0,
+          ExpectedRevenue: 0,
+          plotIds: new Set(),
+        });
+      }
+      const fg = farmerMap.get(fKey);
+      fg.RequestCount++;
+      if (r.Status === 'PICKED_UP') { fg.PickedUpCount++; fg.DisbursedAmount += amt; }
+      else { fg.ApprovedCount++; fg.AwaitingAmount += amt; }
+      fg.TotalBudgetOut += amt;
+      if (!fg.plotIds.has(r.PlotID)) {
+        fg.plotIds.add(r.PlotID);
+        fg.ExpectedTons += tons;
+        fg.ExpectedRevenue += rev;
+      }
+
+      if (!seenPlotRevenue.has(r.PlotID)) {
+        seenPlotRevenue.set(r.PlotID, rev);
+      }
+    }
+  }
+
+  let totalExpectedRevenue = 0;
+  for (const rev of seenPlotRevenue.values()) totalExpectedRevenue += rev;
+
+  const avgCostToRevenuePct =
+    totalExpectedRevenue > 0
+      ? Math.round((totalApprovedBudget / totalExpectedRevenue) * 1000) / 10
+      : null;
+
+  const byZone = Array.from(zoneMap.values())
+    .map(({ plotIds, ...z }) => ({
+      ...z,
+      ApprovedBudget: Math.round(z.ApprovedBudget),
+      DisbursedBudget: Math.round(z.DisbursedBudget),
+      AwaitingBudget: Math.round(z.AwaitingBudget),
+      ExpectedRevenue: Math.round(z.ExpectedRevenue),
+      CostRatioPct: z.ExpectedRevenue > 0 ? Math.round((z.ApprovedBudget / z.ExpectedRevenue) * 1000) / 10 : null,
+    }))
+    .sort((a, b) => b.ApprovedBudget - a.ApprovedBudget);
+
+  const byFarmer = Array.from(farmerMap.values())
+    .map(({ plotIds, ...fg }) => {
+      const budget = Math.round(fg.TotalBudgetOut);
+      const rev = Math.round(fg.ExpectedRevenue);
+      const ratio = rev > 0 ? Math.round((budget / rev) * 1000) / 10 : null;
+      let verdict = 'รอระบุยอด';
+      let verdictTone = 'neutral';
+      if (budget > 0) {
+        if (ratio === null || ratio <= 25) { verdict = 'คุ้มทุนดี'; verdictTone = 'good'; }
+        else if (ratio <= 45) { verdict = 'อยู่ในเกณฑ์'; verdictTone = 'ok'; }
+        else if (ratio <= 65) { verdict = 'ควรติดตาม'; verdictTone = 'warn'; }
+        else { verdict = 'เสี่ยงเกินงบ'; verdictTone = 'danger'; }
+      }
+      return {
+        ...fg,
+        TotalBudgetOut: budget,
+        DisbursedAmount: Math.round(fg.DisbursedAmount),
+        AwaitingAmount: Math.round(fg.AwaitingAmount),
+        ExpectedTons: Math.round(fg.ExpectedTons * 10) / 10,
+        ExpectedRevenue: rev,
+        NetMargin: rev - budget,
+        CostRatioPct: ratio,
+        Verdict: verdict,
+        VerdictTone: verdictTone,
+      };
+    })
+    .sort((a, b) => b.TotalBudgetOut - a.TotalBudgetOut);
+
+  res.json({
+    summary: {
+      totalRequests: rows.length,
+      pendingCount,
+      approvedCount,
+      pickedUpCount,
+      rejectedCount,
+      totalApprovedBudget: Math.round(totalApprovedBudget),
+      disbursedBudget: Math.round(disbursedBudget),
+      awaitingPickupBudget: Math.round(awaitingPickupBudget),
+      totalExpectedRevenue: Math.round(totalExpectedRevenue),
+      netExpectedMargin: Math.round(totalExpectedRevenue - totalApprovedBudget),
+      avgCostToRevenuePct,
+    },
+    byZone,
+    byFarmer,
   });
 }));
 
@@ -457,9 +692,20 @@ router.patch('/requisitions/:id/review', authRequired, asyncHandler(async (req, 
   await ensureRequisitionSchema(pool);
 
   const check = await pool.request().input('id', reqId).query(
-    'SELECT RequisitionID FROM MATERIAL_REQUISITIONS WHERE RequisitionID = @id'
+    'SELECT RequisitionID, ItemsJson FROM MATERIAL_REQUISITIONS WHERE RequisitionID = @id'
   );
   if (!check.recordset.length) throw new AppError('ไม่พบคำขอเบิกวัสดุนี้', 404);
+
+  const incomingItems = Array.isArray(req.body?.items)
+    ? sanitizeItems(req.body.items)
+    : parseItemsJson(check.recordset[0].ItemsJson);
+
+  let totalApprovedAmount = 0;
+  if (nextStatus === 'APPROVED') {
+    const computedSum = computeItemsTotal(incomingItems);
+    const explicitTotal = parseAmount(req.body?.totalApprovedAmount);
+    totalApprovedAmount = computedSum > 0 ? computedSum : (explicitTotal ?? 0);
+  }
 
   const reviewerRes = await pool.request().input('uid', Number(req.user.userId)).query(
     'SELECT FullName, Username FROM USERS WHERE UserID = @uid'
@@ -470,12 +716,16 @@ router.patch('/requisitions/:id/review', authRequired, asyncHandler(async (req, 
     .input('id', reqId)
     .input('status', nextStatus)
     .input('adminNote', adminNote)
+    .input('itemsJson', JSON.stringify(incomingItems))
+    .input('totalApprovedAmount', totalApprovedAmount)
     .input('reviewerId', Number(req.user.userId))
     .input('reviewerName', reviewerName)
     .query(`
       UPDATE MATERIAL_REQUISITIONS
       SET Status = @status,
           AdminNote = @adminNote,
+          ItemsJson = @itemsJson,
+          TotalApprovedAmount = @totalApprovedAmount,
           ReviewedByUserID = @reviewerId,
           ReviewedByName = @reviewerName,
           ReviewedAt = SYSDATETIME(),
@@ -491,7 +741,52 @@ router.patch('/requisitions/:id/review', authRequired, asyncHandler(async (req, 
     requisitionId: reqId,
     status: nextStatus,
     adminNote,
+    items: incomingItems,
+    totalApprovedAmount,
     reviewedByName: reviewerName,
+  });
+}));
+
+// PATCH /api/requisitions/:id/pricing -> Admin enters/updates per-item Baht prices on an existing request
+router.patch('/requisitions/:id/pricing', authRequired, asyncHandler(async (req, res) => {
+  if (req.user.roleCode === 'FARMER') {
+    throw new AppError('เฉพาะเจ้าหน้าที่โรงงานเท่านั้นที่ระบุยอดเงินได้', 403);
+  }
+
+  const reqId = Number.parseInt(req.params.id, 10);
+  if (!Number.isInteger(reqId)) throw new AppError('Invalid requisition id', 400);
+
+  const pool = await poolPromise;
+  await ensureRequisitionSchema(pool);
+
+  const check = await pool.request().input('id', reqId).query(
+    'SELECT RequisitionID, ItemsJson FROM MATERIAL_REQUISITIONS WHERE RequisitionID = @id'
+  );
+  if (!check.recordset.length) throw new AppError('ไม่พบคำขอเบิกวัสดุนี้', 404);
+
+  const cleanItems = sanitizeItems(req.body?.items);
+  if (!cleanItems.length) throw new AppError('กรุณาระบุรายการปุ๋ย/วัสดุอย่างน้อย 1 รายการ', 400);
+
+  const computedSum = computeItemsTotal(cleanItems);
+  const explicitTotal = parseAmount(req.body?.totalApprovedAmount);
+  const totalApprovedAmount = computedSum > 0 ? computedSum : (explicitTotal ?? 0);
+
+  await pool.request()
+    .input('id', reqId)
+    .input('itemsJson', JSON.stringify(cleanItems))
+    .input('totalApprovedAmount', totalApprovedAmount)
+    .query(`
+      UPDATE MATERIAL_REQUISITIONS
+      SET ItemsJson = @itemsJson,
+          TotalApprovedAmount = @totalApprovedAmount,
+          UpdatedAt = SYSDATETIME()
+      WHERE RequisitionID = @id
+    `);
+
+  res.json({
+    requisitionId: reqId,
+    items: cleanItems,
+    totalApprovedAmount,
   });
 }));
 

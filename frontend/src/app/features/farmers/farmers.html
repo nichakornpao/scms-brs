@@ -1,7 +1,12 @@
 <div class="farmers-container fade-in">
   <div class="header-section glass-panel">
     <div class="title-area">
-      <div class="icon-box">👥</div>
+      <div class="icon-box" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+      </div>
       <div>
         <h1 class="gradient-text">ข้อมูลเกษตรกรผู้ปลูกอ้อย</h1>
         <p>ทะเบียนเกษตรกรคู่สัญญา BRR พร้อมจัดการเลขบัตรประชาชนสำหรับเข้าสู่ระบบชาวไร่ (ชื่อผู้ใช้: บัตรประชาชน / รหัสผ่าน: เลขท้าย 5 ตัว)</p>
@@ -44,7 +49,7 @@
 
   <section class="content-section glass-panel">
     <div *ngIf="isLoading()" class="loading-state"><div class="spinner"></div><p>กำลังดึงข้อมูลเกษตรกรและแปลงอ้อย...</p></div>
-    <div *ngIf="error() && !isLoading()" class="error-state"><div class="icon">⚠️</div><p>{{ error() }}</p><button class="btn-outline" (click)="fetchFarmers()">ลองอีกครั้ง</button></div>
+    <div *ngIf="error() && !isLoading()" class="error-state"><p>{{ error() }}</p><button class="btn-outline" (click)="fetchFarmers()">ลองอีกครั้ง</button></div>
 
     <div class="table-responsive" *ngIf="!isLoading() && !error() && farmers().length">
       <table class="modern-table">
@@ -69,8 +74,8 @@
             </td>
             <td>
               <div class="citizen-cell" *ngIf="farmer.CitizenID; else noCitizen">
-                <span class="citizen-number">🪪 {{ formatCitizenId(farmer.CitizenID) }}</span>
-                <span class="citizen-login-pill">✓ เข้าระบบได้ (รหัสท้าย 5 ตัว)</span>
+                <span class="citizen-number">{{ formatCitizenId(farmer.CitizenID) }}</span>
+                <span class="citizen-login-pill">เข้าระบบได้ (รหัสท้าย 5 ตัว)</span>
               </div>
               <ng-template #noCitizen>
                 <span class="citizen-missing">ยังไม่ลงทะเบียนบัตรฯ</span>
@@ -85,7 +90,7 @@
             <td>
               <div class="row-actions">
                 <button class="citizen-button" (click)="openCitizenModal(farmer)" [title]="farmer.CitizenID ? 'แก้ไขเลขบัตรประชาชน' : 'ลงทะเบียนเลขบัตรประชาชนเพื่อเปิดสิทธิ์เข้าระบบ'">
-                  {{ farmer.CitizenID ? '✏️ บัตรฯ' : '🪪 ลงทะเบียนบัตรฯ' }}
+                  {{ farmer.CitizenID ? 'แก้ไขบัตรฯ' : 'ลงทะเบียนบัตรฯ' }}
                 </button>
                 <button class="detail-button" (click)="openFarmer(farmer)">รายละเอียด</button>
               </div>
@@ -95,7 +100,7 @@
       </table>
       <div class="pagination"><span>แสดง {{ ((page() - 1) * pageSize) + 1 }}–{{ ((page() - 1) * pageSize) + farmers().length }} จาก {{ total() | number }} ราย</span><div><button (click)="changePage(page() - 1)" [disabled]="page() === 1">ก่อนหน้า</button><strong>หน้า {{ page() }} / {{ totalPages }}</strong><button (click)="changePage(page() + 1)" [disabled]="page() === totalPages">ถัดไป</button></div></div>
     </div>
-    <div *ngIf="!isLoading() && !error() && !farmers().length" class="empty-state"><div class="icon">📭</div><p>ไม่พบข้อมูลตามตัวกรองที่เลือก</p></div>
+    <div *ngIf="!isLoading() && !error() && !farmers().length" class="empty-state"><p>ไม่พบข้อมูลตามตัวกรองที่เลือก</p></div>
   </section>
 
   <!-- Citizen ID Registration Modal -->
@@ -103,7 +108,7 @@
     <div class="modal-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div>
-          <h3>🪪 บันทึกเลขบัตรประชาชนเกษตรกร (BRR)</h3>
+          <h3>บันทึกเลขบัตรประชาชนเกษตรกร (BRR)</h3>
           <p class="modal-sub">{{ f.FullName }} · โควตา {{ f.QuotaCode }} (โซน {{ f.ZoneCode || '-' }})</p>
         </div>
         <button class="modal-close" (click)="closeCitizenModal()">✕</button>
@@ -123,8 +128,8 @@
             >
             <small class="field-hint">
               กรอกแล้ว {{ cleanCitizenDigits.length }} / 13 หลัก
-              <span *ngIf="cleanCitizenDigits.length === 13 && isThaiChecksumValid" class="checksum-ok"> · ✓ ถูกต้องตามหลักกรมการปกครอง</span>
-              <span *ngIf="cleanCitizenDigits.length === 13 && !isThaiChecksumValid" class="checksum-warn"> · ℹ️ ครบ 13 หลัก (ใช้ทดสอบได้)</span>
+              <span *ngIf="cleanCitizenDigits.length === 13 && isThaiChecksumValid" class="checksum-ok"> · ถูกต้องตามหลักกรมการปกครอง</span>
+              <span *ngIf="cleanCitizenDigits.length === 13 && !isThaiChecksumValid" class="checksum-warn"> · ครบ 13 หลัก (ใช้ทดสอบได้)</span>
             </small>
           </label>
 
@@ -139,7 +144,7 @@
           </label>
 
           <div class="credential-preview">
-            <div class="preview-title">🔑 สิทธิ์เข้าสู่ระบบที่จะเปิดให้ชาวไร่อัตโนมัติ</div>
+            <div class="preview-title">สิทธิ์เข้าสู่ระบบที่จะเปิดให้ชาวไร่อัตโนมัติ</div>
             <div class="preview-row">
               <span>ชื่อผู้ใช้ (Username):</span>
               <strong>{{ cleanCitizenDigits.length === 13 ? cleanCitizenDigits : 'รอระบุเลขบัตร 13 หลัก' }}</strong>
@@ -150,21 +155,20 @@
             </div>
           </div>
 
-          <div class="modal-error" *ngIf="citizenError()">⚠️ {{ citizenError() }}</div>
+          <div class="modal-error" *ngIf="citizenError()">{{ citizenError() }}</div>
         </div>
 
         <div class="modal-footer">
           <button class="btn-outline" (click)="closeCitizenModal()" [disabled]="isSavingCitizen()">ยกเลิก</button>
           <button class="btn-glow" (click)="saveCitizenId()" [disabled]="isSavingCitizen() || cleanCitizenDigits.length !== 13">
-            {{ isSavingCitizen() ? 'กำลังบันทึก...' : '💾 บันทึกและเปิดบัญชีชาวไร่' }}
+            {{ isSavingCitizen() ? 'กำลังบันทึก...' : 'บันทึกและเปิดบัญชีชาวไร่' }}
           </button>
         </div>
       </ng-container>
 
       <ng-template #citizenDone>
         <div class="modal-body success-box" *ngIf="citizenSuccess() as res">
-          <div class="success-icon">✅</div>
-          <h4>ลงทะเบียนบัตรประชาชนและเปิดสิทธิ์เรียบร้อยแล้ว!</h4>
+          <h4>ลงทะเบียนบัตรประชาชนและเปิดสิทธิ์เรียบร้อยแล้ว</h4>
           <p>เกษตรกรสามารถนำข้อมูลด้านล่างเข้าสู่ระบบที่หน้า Login ได้ทันที:</p>
           <div class="credential-preview done">
             <div class="preview-row"><span>ชื่อเกษตรกร:</span><strong>{{ res.fullName }} (โควตา {{ res.quotaCode }})</strong></div>

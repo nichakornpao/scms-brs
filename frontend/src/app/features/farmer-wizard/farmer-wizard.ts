@@ -40,6 +40,9 @@ export class FarmerWizard implements OnInit {
     approvedCount: 0,
     pickedUpCount: 0,
     rejectedCount: 0,
+    totalApprovedAmount: 0,
+    totalPickedUpAmount: 0,
+    totalAwaitingPickupAmount: 0,
   });
   reqZones = signal<string[]>([]);
   myAssignedZones = signal<string | null>(null);
@@ -51,6 +54,9 @@ export class FarmerWizard implements OnInit {
   reqUrgentOnly = signal<boolean>(false);
   reqMyZonesOnly = signal<boolean>(false);
   reviewNotes: Record<number, string> = {};
+  draftPrices: Record<number, Record<number, number | null>> = {};
+  editingPriceReqId = signal<number | null>(null);
+  savingPriceReqId = signal<number | null>(null);
   reviewingReqId = signal<number | null>(null);
   pickingUpReqId = signal<number | null>(null);
   deletingReqId = signal<number | null>(null);
@@ -163,7 +169,17 @@ export class FarmerWizard implements OnInit {
         urgentOnly: this.reqUrgentOnly(),
         myZonesOnly: this.reqMyZonesOnly(),
       });
-      this.reqItems.set(res.data || []);
+      const rows = res.data || [];
+      this.reqItems.set(rows);
+      for (const r of rows) {
+        if (!this.draftPrices[r.RequisitionID]) {
+          const map: Record<number, number | null> = {};
+          (r.Items || []).forEach((it, idx) => {
+            map[idx] = it.amount != null ? Number(it.amount) : null;
+          });
+          this.draftPrices[r.RequisitionID] = map;
+        }
+      }
       if (res.summary) this.reqSummary.set(res.summary);
       if (res.zones) this.reqZones.set(res.zones);
       this.myAssignedZones.set(res.myAssignedZones || null);
@@ -215,9 +231,101 @@ export class FarmerWizard implements OnInit {
     this.loadRequisitions();
   }
 
+  isEditingPrice(req: StaffRequisition): boolean {
+    return req.Status === 'PENDING' || this.editingPriceReqId() === req.RequisitionID;
+  }
+
+  startEditPricing(req: StaffRequisition) {
+    const map: Record<number, number | null> = {};
+    (req.Items || []).forEach((it, idx) => {
+      map[idx] = it.amount != null ? Number(it.amount) : null;
+    });
+    this.draftPrices[req.RequisitionID] = map;
+    this.editingPriceReqId.set(req.RequisitionID);
+  }
+
+  cancelEditPricing() {
+    this.editingPriceReqId.set(null);
+  }
+
+  getDraftItemPrice(reqId: number, idx: number): number | null {
+    return this.draftPrices[reqId]?.[idx] ?? null;
+  }
+
+  setDraftItemPrice(reqId: number, idx: number, raw: any) {
+    if (!this.draftPrices[reqId]) this.draftPrices[reqId] = {};
+    if (raw === '' || raw === null || raw === undefined) {
+      this.draftPrices[reqId][idx] = null;
+      return;
+    }
+    const n = Number(raw);
+    this.draftPrices[reqId][idx] = Number.isFinite(n) && n >= 0 ? n : null;
+  }
+
+  getRequisitionDisplayTotal(req: StaffRequisition): number {
+    if (this.isEditingPrice(req)) {
+      const map = this.draftPrices[req.RequisitionID] || {};
+      const sum = (req.Items || []).reduce((acc, _it, idx) => acc + (Number(map[idx]) || 0), 0);
+      return Math.round(sum * 100) / 100;
+    }
+    if (Number(req.TotalApprovedAmount || 0) > 0) {
+      return Number(req.TotalApprovedAmount);
+    }
+    return (req.Items || []).reduce((acc, it) => acc + (Number(it.amount) || 0), 0);
+  }
+
+  getRoiInsight(req: StaffRequisition): { ratioPct: number | null; label: string; tone: string } {
+    const amount = this.getRequisitionDisplayTotal(req);
+    const rev = Number(req.ExpectedRevenue || 0);
+    if (amount <= 0) {
+      return { ratioPct: null, label: 'กรอกราคาแต่ละรายการเพื่อดูสัดส่วนความคุ้มทุน', tone: 'neutral' };
+    }
+    if (rev <= 0) {
+      return { ratioPct: null, label: 'ไม่มีข้อมูลคาดการณ์รายได้แปลงนี้', tone: 'neutral' };
+    }
+    const pct = Math.round((amount / rev) * 1000) / 10;
+    if (pct <= 25) return { ratioPct: pct, label: `คุ้มทุนดี (${pct}% ของรายได้อ้อยคาดการณ์)`, tone: 'good' };
+    if (pct <= 45) return { ratioPct: pct, label: `อยู่ในเกณฑ์เหมาะสม (${pct}% ของรายได้อ้อย)`, tone: 'ok' };
+    if (pct <= 65) return { ratioPct: pct, label: `ต้นทุนค่อนข้างสูง (${pct}% ของรายได้อ้อย)`, tone: 'warn' };
+    return { ratioPct: pct, label: `เสี่ยงเกินงบ (${pct}% ของรายได้อ้อย — ควรตรวจสอบ)`, tone: 'danger' };
+  }
+
+  private buildPricedItems(req: StaffRequisition) {
+    const map = this.draftPrices[req.RequisitionID] || {};
+    return (req.Items || []).map((it, idx) => ({
+      ...it,
+      amount: map[idx] != null && Number.isFinite(Number(map[idx])) ? Number(map[idx]) : 0,
+    }));
+  }
+
+  async savePricingOnly(req: StaffRequisition) {
+    const pricedItems = this.buildPricedItems(req);
+    const total = pricedItems.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+    this.savingPriceReqId.set(req.RequisitionID);
+    try {
+      await this.requisitionService.updatePricing(req.RequisitionID, {
+        items: pricedItems,
+        totalApprovedAmount: total,
+      });
+      this.editingPriceReqId.set(null);
+      delete this.draftPrices[req.RequisitionID];
+      await this.loadRequisitions();
+    } catch (err: any) {
+      window.alert(err?.error?.error || 'ไม่สามารถบันทึกยอดเงินได้');
+    } finally {
+      this.savingPriceReqId.set(null);
+    }
+  }
+
   async reviewRequisition(req: StaffRequisition, decision: 'APPROVED' | 'REJECTED') {
-    const label = decision === 'APPROVED' ? 'อนุมัติคำขอเบิกปุ๋ย' : 'ไม่อนุมัติคำขอเบิกปุ๋ย';
-    if (!window.confirm(`ยืนยัน${label}ของ ${req.FarmerName} (แปลง ${req.PlotCode}) ใช่หรือไม่?`)) {
+    const pricedItems = this.buildPricedItems(req);
+    const total = pricedItems.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+
+    const amountText = decision === 'APPROVED'
+      ? (total > 0 ? ` ยอดรวม ${total.toLocaleString('th-TH')} บาท` : ' (ยังไม่ได้ระบุยอดเงิน — 0 บาท)')
+      : '';
+    const label = decision === 'APPROVED' ? `อนุมัติคำขอเบิกปุ๋ย${amountText}` : 'ไม่อนุมัติคำขอเบิกปุ๋ย';
+    if (!window.confirm(`ยืนยัน${label} ของ ${req.FarmerName} (แปลง ${req.PlotCode}) ใช่หรือไม่?`)) {
       return;
     }
 
@@ -227,7 +335,10 @@ export class FarmerWizard implements OnInit {
       await this.requisitionService.review(req.RequisitionID, {
         status: decision,
         adminNote: note || undefined,
+        items: decision === 'APPROVED' ? pricedItems : undefined,
+        totalApprovedAmount: decision === 'APPROVED' ? total : 0,
       });
+      delete this.draftPrices[req.RequisitionID];
       await this.loadRequisitions();
     } catch (err: any) {
       window.alert(err?.error?.error || 'ไม่สามารถบันทึกผลการพิจารณาได้');

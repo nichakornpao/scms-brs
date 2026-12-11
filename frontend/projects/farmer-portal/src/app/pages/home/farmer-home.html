@@ -5,7 +5,7 @@
   </div>
 
   <div class="error-box" *ngIf="error() && !isLoading()">
-    <p>⚠️ {{ error() }}</p>
+    <p>{{ error() }}</p>
   </div>
 
   <ng-container *ngIf="!isLoading() && !error() && farmer() as f">
@@ -28,18 +28,15 @@
         title="คลิกดูรายละเอียดคำขอเบิกปุ๋ยและวัสดุปรับปรุงดิน"
       >
         <div class="hbc-top">
-          <span class="hbc-label">ยอดรวมขอเบิกปุ๋ย / งบปรับปรุงดิน</span>
+          <span class="hbc-label">ยอดรวมค่าปุ๋ย/วัสดุที่ขอเบิก</span>
           <span class="hbc-link">ดูรายการ →</span>
         </div>
         <div class="hbc-amount">
           <strong>{{ budgetSummary().displayTotal | number:'1.0-0' }}</strong>
           <span>บาท</span>
         </div>
-        <div class="hbc-breakdown" *ngIf="budgetSummary().reqEstimatedBaht > 0 && budgetSummary().recordedMaterialCost > 0">
-          คำขอออนไลน์ {{ budgetSummary().reqEstimatedBaht | number:'1.0-0' }} บ. · บันทึกแปลง {{ budgetSummary().recordedMaterialCost | number:'1.0-0' }} บ.
-        </div>
-        <div class="hbc-breakdown" *ngIf="budgetSummary().subsidyApproved > 0 && budgetSummary().reqEstimatedBaht === 0 && budgetSummary().recordedMaterialCost === 0">
-          วงเงินส่งเสริมที่ได้รับอนุมัติจากโรงงาน
+        <div class="hbc-breakdown" *ngIf="budgetSummary().displayTotal > 0">
+          อนุมัติรอรับ {{ budgetSummary().awaitingPickupBaht | number:'1.0-0' }} บ. · เข้ารับแล้ว {{ budgetSummary().pickedUpBaht | number:'1.0-0' }} บ.
         </div>
         <div class="hbc-pills">
           <span class="hbc-pill pending" *ngIf="budgetSummary().pendingCount > 0">
@@ -86,7 +83,7 @@
     <section class="plots-section">
       <div class="section-head">
         <div>
-          <h2>🌱 รายการแปลงอ้อยของฉัน ({{ filteredPlots().length }} แปลง)</h2>
+          <h2>รายการแปลงอ้อยของฉัน ({{ filteredPlots().length }} แปลง)</h2>
           <p>คลิกที่แปลงเพื่อดูรายละเอียด ผลวิเคราะห์ดิน คำแนะนำปรับปรุงดิน และข้อมูลเงินส่งเสริม</p>
         </div>
         <input
@@ -94,7 +91,7 @@
           class="search-input"
           [ngModel]="searchTerm()"
           (ngModelChange)="searchTerm.set($event)"
-          placeholder="🔍 ค้นหารหัสแปลง / ตำบล / พันธุ์อ้อย..."
+          placeholder="ค้นหารหัสแปลง / ตำบล / พันธุ์อ้อย..."
         />
       </div>
 
@@ -113,7 +110,7 @@
                 [attr.data-level]="p.SuitabilityLevel"
                 title="ผลการประเมินความเหมาะสมดินล่าสุด"
               >
-                🧪 {{ p.SuitabilityLevel }}<ng-container *ngIf="p.SuitabilityScore != null"> ({{ p.SuitabilityScore | number:'1.0-0' }})</ng-container>
+                {{ p.SuitabilityLevel }}<ng-container *ngIf="p.SuitabilityScore != null"> ({{ p.SuitabilityScore | number:'1.0-0' }})</ng-container>
               </span>
               <span
                 class="status-badge"
@@ -126,7 +123,7 @@
           </div>
 
           <div class="plot-location">
-            📍 ต.{{ p.Subdistrict || '-' }} อ.{{ p.District || '-' }} จ.{{ p.Province || 'บุรีรัมย์' }}
+            ต.{{ p.Subdistrict || '-' }} อ.{{ p.District || '-' }} จ.{{ p.Province || 'บุรีรัมย์' }}
           </div>
 
           <div class="plot-metrics">
@@ -149,8 +146,8 @@
           </div>
 
           <div class="plot-foot">
-            <span *ngIf="p.CcsValue">🍬 ความหวาน {{ p.CcsValue | number:'1.1-2' }} CCS</span>
-            <span *ngIf="!p.CcsValue">📅 ปลูก {{ p.PlantingDate ? (p.PlantingDate | date:'dd/MM/yyyy') : '-' }}</span>
+            <span *ngIf="p.CcsValue">ความหวาน {{ p.CcsValue | number:'1.1-2' }} CCS</span>
+            <span *ngIf="!p.CcsValue">ปลูก {{ p.PlantingDate ? (p.PlantingDate | date:'dd/MM/yyyy') : '-' }}</span>
             <span class="cta">ดูรายละเอียด & ผลตรวจดิน →</span>
           </div>
         </a>

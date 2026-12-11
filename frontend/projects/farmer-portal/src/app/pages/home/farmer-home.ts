@@ -63,65 +63,27 @@ export class FarmerHome implements OnInit {
     const approvedCount = reqs.filter((r) => r.Status === 'APPROVED').length;
     const pickedUpCount = reqs.filter((r) => r.Status === 'PICKED_UP').length;
 
-    let reqEstimatedBaht = 0;
-    let totalItemLines = 0;
+    let awaitingPickupBaht = 0;
+    let pickedUpBaht = 0;
 
     for (const r of activeReqs) {
-      const items = Array.isArray(r.Items) ? r.Items : [];
-      totalItemLines += items.length;
-      for (const it of items) {
-        reqEstimatedBaht += this.estimateItemCost(it);
-      }
+      const amt = Number(r.TotalApprovedAmount || 0);
+      if (r.Status === 'PICKED_UP') pickedUpBaht += amt;
+      else if (r.Status === 'APPROVED') awaitingPickupBaht += amt;
     }
 
-    const fin = this.totals();
-    const combinedTotal = Math.round(reqEstimatedBaht + fin.recordedMaterialCost);
+    const totalConfirmedBaht = Math.round(awaitingPickupBaht + pickedUpBaht);
 
     return {
       totalRequests: activeReqs.length,
-      totalItemLines,
       pendingCount,
       approvedCount,
       pickedUpCount,
-      reqEstimatedBaht: Math.round(reqEstimatedBaht),
-      recordedMaterialCost: Math.round(fin.recordedMaterialCost),
-      subsidyApproved: Math.round(fin.subsidyApproved),
-      displayTotal: combinedTotal > 0 ? combinedTotal : Math.round(fin.subsidyApproved),
+      awaitingPickupBaht: Math.round(awaitingPickupBaht),
+      pickedUpBaht: Math.round(pickedUpBaht),
+      displayTotal: totalConfirmedBaht,
     };
   });
-
-  private estimateItemCost(item: any): number {
-    const name = String(item?.name || '').toLowerCase();
-    const unit = String(item?.unit || '').toLowerCase();
-    const qtyNum = Number.parseFloat(String(item?.qty ?? '0').replace(/,/g, ''));
-    if (!Number.isFinite(qtyNum) || qtyNum <= 0) return 0;
-
-    // Unit costs aligned with backend/utils/soil/costs.js (BRR defaults)
-    if (name.includes('ปูน') || name.includes('โดโลไมต์')) {
-      if (unit.includes('ตัน')) return qtyNum * 3000;
-      if (unit.includes('กระสอบ')) return qtyNum * 150;
-      return qtyNum * 3; // บาท/กก.
-    }
-    if (name.includes('ปุ๋ยคอก') || name.includes('ปุ๋ยหมัก') || name.includes('ขี้เค้ก') || name.includes('กากตะกอน') || name.includes('อินทรีย์')) {
-      if (unit.includes('ตัน')) return qtyNum * 1500;
-      if (unit.includes('กระสอบ')) return qtyNum * 75;
-      return qtyNum * 1.5; // บาท/กก.
-    }
-    if (name.includes('ยิปซัม')) {
-      if (unit.includes('ตัน')) return qtyNum * 4000;
-      if (unit.includes('กระสอบ')) return qtyNum * 200;
-      return qtyNum * 4;
-    }
-    if (name.includes('0-46-0') || name.includes('16-20-0') || name.includes('รองพื้น') || name.includes('ฟอสเฟต')) {
-      if (unit.includes('ตัน')) return qtyNum * 22000;
-      if (unit.includes('กก') || unit.includes('กิโล')) return qtyNum * 22;
-      return qtyNum * 1100; // กระสอบ 50 กก.
-    }
-    // General / Potash / Sugarcane chemical fertilizer
-    if (unit.includes('ตัน')) return qtyNum * 20000;
-    if (unit.includes('กก') || unit.includes('กิโล')) return qtyNum * 20;
-    return qtyNum * 1000; // กระสอบ 50 กก.
-  }
 
   async ngOnInit() {
     const farmerId = this.auth.currentUser()?.farmerId;

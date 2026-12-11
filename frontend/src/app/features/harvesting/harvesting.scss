@@ -39,7 +39,7 @@ $transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
 .glass-panel { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.5); border-radius: $border-radius; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05); padding: 2rem; }
 
-.header-section { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 2rem; position: relative; overflow: hidden; background: linear-gradient(110deg, rgba($primary-color, 0.12), rgba(255, 255, 255, 0.78)); &::after { content: ''; position: absolute; width: 190px; height: 190px; right: -68px; top: -116px; border: 30px solid rgba($secondary-color, 0.15); border-radius: 50%; pointer-events: none; } .title-area { position: relative; z-index: 1; display: flex; align-items: center; gap: 1.5rem; .icon-box { width: 56px; height: 56px; border-radius: 14px; background: linear-gradient(135deg, rgba($primary-light, 0.2), rgba($primary-color, 0.1)); display: flex; align-items: center; justify-content: center; font-size: 2rem; border: 1px solid rgba($primary-color, 0.2); } h1 { margin: 0 0 0.25rem 0; font-size: 1.8rem; font-weight: 700; letter-spacing: -0.5px; } .gradient-text { background: linear-gradient(135deg, $primary-dark, $primary-color); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; } p { margin: 0; color: $text-light; font-size: 0.95rem; } } .action-area { position: relative; z-index: 1; } }
+.header-section { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 2rem; position: relative; overflow: hidden; background: linear-gradient(110deg, rgba($primary-color, 0.12), rgba(255, 255, 255, 0.78)); &::after { content: ''; position: absolute; width: 190px; height: 190px; right: -68px; top: -116px; border: 30px solid rgba($secondary-color, 0.15); border-radius: 50%; pointer-events: none; } .title-area { position: relative; z-index: 1; display: flex; align-items: center; gap: 1.5rem; .icon-box { width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, rgba($primary-light, 0.2), rgba($primary-color, 0.1)); color: $primary-color; display: flex; align-items: center; justify-content: center; border: 1px solid rgba($primary-color, 0.2); } h1 { margin: 0 0 0.25rem 0; font-size: 1.8rem; font-weight: 700; letter-spacing: -0.5px; } .gradient-text { background: linear-gradient(135deg, $primary-dark, $primary-color); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; } p { margin: 0; color: $text-light; font-size: 0.95rem; } } .action-area { position: relative; z-index: 1; } }
 
 .btn-glow { background: linear-gradient(135deg, $primary-color, $primary-light); color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 50px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: $transition; box-shadow: 0 8px 20px rgba($primary-color, 0.3); &:hover { transform: translateY(-2px); box-shadow: 0 12px 25px rgba($primary-color, 0.4); } }
 
@@ -63,15 +63,15 @@ $transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     .kpi-icon {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
-      background: rgba(15, 23, 42, 0.04);
-      border: 1px solid rgba(0, 0, 0, 0.06);
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: rgba($primary-color, 0.08);
+      color: $primary-color;
+      border: 1px solid rgba($primary-color, 0.14);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.6rem;
       flex-shrink: 0;
     }
 

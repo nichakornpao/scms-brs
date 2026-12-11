@@ -8,7 +8,7 @@
     </div>
     <div class="hero-actions">
       <div class="hero-status" [class.loading]="isLoading()" aria-live="polite">
-        <span class="hero-status-icon">{{ isLoading() ? '⏳' : '🌿' }}</span>
+        <span class="hero-status-dot" [class.loading]="isLoading()" aria-hidden="true"></span>
         <span>
           <strong>{{ isLoading() ? 'กำลังประมวลผลข้อมูล' : 'ระบบออนไลน์ (Live)' }}</strong>
           <small>ปรับข้อมูลตามตัวกรองที่เลือก</small>
@@ -28,7 +28,11 @@
   <div class="missions-section" *ngIf="!isLoading()">
     <div class="missions-header">
       <div class="m-title-group">
-        <span class="pulse-icon">⚡</span>
+        <span class="pulse-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+        </span>
         <div>
           <h2>ภารกิจเร่งด่วนและแปลงที่ต้องสั่งการ (Daily Actionable Missions)</h2>
           <p>ตรวจจับแปลงที่ต้องลงพื้นที่ตรวจดิน จัดคิวตัดอ้อย และเฝ้าระวังโรคพืชประจำวัน</p>
@@ -63,7 +67,11 @@
   <!-- ── 2. Filter Bar (Cascading Filters) ─────────────────────────────── -->
   <div class="filter-bar glass-panel" *ngIf="filterOptions() as opts">
     <div class="filter-heading">
-      <span class="filter-icon">🔍</span>
+      <span class="filter-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+        </svg>
+      </span>
       <div>
         <h2>ตัวกรองข้อมูลเชิงพื้นที่</h2>
         <p>{{ hasActiveFilters() ? 'กำลังแสดงผลตามตัวกรองที่กำหนด' : 'แสดงข้อมูลรวมทั้งเขตส่งเสริมโรงงานน้ำตาลบุรีรัมย์' }}</p>
@@ -139,7 +147,7 @@
 
   <!-- Empty state when filtered to zero -->
   <div class="error-banner info-state" *ngIf="!isLoading() && hasActiveFilters() && totalPlots() === 0">
-    ℹ️ ไม่พบข้อมูลแปลงอ้อยตามเงื่อนไขตัวกรองที่เลือก — ลองปรับเปลี่ยนโซน อำเภอ หรือส่วน
+    ไม่พบข้อมูลแปลงอ้อยตามเงื่อนไขตัวกรองที่เลือก — ลองปรับเปลี่ยนโซน อำเภอ หรือส่วน
   </div>
 
   <!-- ── 3. Drill-down KPI Metrics Cards ───────────────────────────────── -->
@@ -154,8 +162,13 @@
       title="คลิกเพื่อไปที่ทะเบียนเกษตรกร"
     >
       <div class="card-top">
-        <div class="card-icon">👥</div>
-        <span class="click-hint-badge">คลิกดูรายชื่อ ➔</span>
+        <div class="card-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </div>
+        <span class="click-hint-badge">คลิกดูรายชื่อ →</span>
       </div>
       <div class="card-info">
         <h3>เกษตรกรทั้งหมด</h3>
@@ -174,8 +187,13 @@
       title="คลิกเพื่อเปิดดูบนแผนที่แปลง GIS"
     >
       <div class="card-top">
-        <div class="card-icon">🌾</div>
-        <span class="click-hint-badge">เปิดแผนที่ GIS ➔</span>
+        <div class="card-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
+            <line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>
+          </svg>
+        </div>
+        <span class="click-hint-badge">เปิดแผนที่ GIS →</span>
       </div>
       <div class="card-info">
         <h3>แปลงอ้อยทั้งหมด</h3>
@@ -193,8 +211,12 @@
       title="คลิกเพื่อดูรายละเอียดเนื้อที่รายแปลง"
     >
       <div class="card-top">
-        <div class="card-icon">📐</div>
-        <span class="click-hint-badge">ดูแปลงอ้อย ➔</span>
+        <div class="card-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/>
+          </svg>
+        </div>
+        <span class="click-hint-badge">ดูแปลงอ้อย →</span>
       </div>
       <div class="card-info">
         <h3>พื้นที่เพาะปลูกรวม (ไร่)</h3>
@@ -214,8 +236,12 @@
       title="คลิกเพื่อดูแผนการเก็บเกี่ยวและเข้าหีบ"
     >
       <div class="card-top">
-        <div class="card-icon">📊</div>
-        <span class="click-hint-badge">แผนเก็บเกี่ยว ➔</span>
+        <div class="card-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
+          </svg>
+        </div>
+        <span class="click-hint-badge">แผนเก็บเกี่ยว →</span>
       </div>
       <div class="card-info">
         <h3>ผลผลิตคาดการณ์ (ตัน)</h3>
@@ -227,6 +253,115 @@
     </div>
   </div>
 
+  <!-- ── 3.5. Fertilizer Requisition Budget & Farmer ROI Monitor ───────── -->
+  <div class="section-card glass-panel budget-monitor-card" *ngIf="budgetOverview() as bo">
+    <div class="section-header budget-header">
+      <div class="sh-title">
+        <h3>ติดตามงบเบิกจ่ายปุ๋ย/วัสดุ และวิเคราะห์ความคุ้มทุนรายเกษตรกร</h3>
+        <span class="interactive-hint">
+          สรุปยอดเงินที่โรงงานอนุมัติและจ่ายออกจริง เทียบกับรายได้อ้อยคาดการณ์เพื่อตรวจสอบความคุ้มทุน
+        </span>
+      </div>
+      <button type="button" class="btn-go-reqs" (click)="goToRequisitions()">
+        จัดการคำขอเบิกปุ๋ย ({{ bo.summary.pendingCount }} รออนุมัติ) →
+      </button>
+    </div>
+
+    <div class="budget-kpi-row">
+      <div class="bkpi-tile primary">
+        <span>งบอนุมัติรวมทั้งหมด</span>
+        <strong>{{ bo.summary.totalApprovedBudget | number:'1.0-0' }} <small>บาท</small></strong>
+        <em>อนุมัติ {{ bo.summary.approvedCount + bo.summary.pickedUpCount }} คำขอ</em>
+      </div>
+      <div class="bkpi-tile disbursed">
+        <span>จ่ายของออกไปแล้ว (เข้ารับแล้ว)</span>
+        <strong>{{ bo.summary.disbursedBudget | number:'1.0-0' }} <small>บาท</small></strong>
+        <em>{{ bo.summary.pickedUpCount }} รายการเข้ารับเรียบร้อย</em>
+      </div>
+      <div class="bkpi-tile awaiting">
+        <span>อนุมัติแล้ว (รอชาวไร่มารับ)</span>
+        <strong>{{ bo.summary.awaitingPickupBudget | number:'1.0-0' }} <small>บาท</small></strong>
+        <em>{{ bo.summary.approvedCount }} รายการรอจ่าย</em>
+      </div>
+      <div class="bkpi-tile roi">
+        <span>ความคุ้มทุนภาพรวม (งบ/รายได้อ้อย)</span>
+        <strong>
+          {{ bo.summary.avgCostToRevenuePct != null ? (bo.summary.avgCostToRevenuePct | number:'1.0-1') + '%' : '-' }}
+        </strong>
+        <em>
+          รายได้อ้อยคาดการณ์ ~{{ bo.summary.totalExpectedRevenue | number:'1.0-0' }} บ.
+        </em>
+      </div>
+    </div>
+
+    <!-- Zone Budget Chips -->
+    <div class="budget-zone-strip" *ngIf="bo.byZone.length">
+      <span class="bz-label">สรุปงบแยกตามโซน:</span>
+      <button
+        type="button"
+        class="bz-chip"
+        *ngFor="let z of bo.byZone"
+        (click)="goToRequisitions(z.ZoneCode)"
+        title="คลิกดูคำขอเบิกปุ๋ยในโซนนี้"
+      >
+        <strong>โซน {{ z.ZoneCode }}</strong>
+        <span>{{ z.ApprovedBudget | number:'1.0-0' }} บ.</span>
+        <small *ngIf="z.CostRatioPct != null">({{ z.CostRatioPct }}%)</small>
+      </button>
+    </div>
+
+    <!-- Farmer Budget & ROI Table -->
+    <div class="budget-table-wrap" *ngIf="bo.byFarmer.length; else noBudgetRows">
+      <table class="budget-roi-table">
+        <thead>
+          <tr>
+            <th>เกษตรกร / โควตา</th>
+            <th>โซน</th>
+            <th style="text-align: right;">ยอดเบิกรวม (บาท)</th>
+            <th style="text-align: right;">จ่ายแล้ว / รอรับ</th>
+            <th style="text-align: right;">รายได้อ้อยคาดการณ์</th>
+            <th style="text-align: right;">คงเหลือสุทธิ</th>
+            <th style="text-align: center;">ประเมินความคุ้มทุน</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of bo.byFarmer">
+            <td>
+              <div class="bf-name"><strong>{{ row.FarmerName }}</strong></div>
+              <div class="bf-sub">โควตา {{ row.QuotaCode }} · {{ row.RequestCount }} คำขอ</div>
+            </td>
+            <td><span class="zone-mini">โซน {{ row.ZoneCode }}</span></td>
+            <td style="text-align: right;">
+              <strong class="bf-amt">{{ row.TotalBudgetOut | number:'1.0-0' }}</strong>
+            </td>
+            <td style="text-align: right;" class="bf-split">
+              <span class="s-out">รับแล้ว {{ row.DisbursedAmount | number:'1.0-0' }}</span>
+              <span class="s-wait" *ngIf="row.AwaitingAmount > 0">รอรับ {{ row.AwaitingAmount | number:'1.0-0' }}</span>
+            </td>
+            <td style="text-align: right;">
+              <div>{{ row.ExpectedRevenue | number:'1.0-0' }} บ.</div>
+              <small class="bf-sub">~{{ row.ExpectedTons | number:'1.0-1' }} ตัน</small>
+            </td>
+            <td style="text-align: right;">
+              <strong [class.margin-pos]="row.NetMargin >= 0" [class.margin-neg]="row.NetMargin < 0">
+                {{ row.NetMargin | number:'1.0-0' }} บ.
+              </strong>
+            </td>
+            <td style="text-align: center;">
+              <span class="verdict-badge" [attr.data-tone]="row.VerdictTone">
+                {{ row.Verdict }}
+                <ng-container *ngIf="row.CostRatioPct != null && row.TotalBudgetOut > 0"> ({{ row.CostRatioPct }}%)</ng-container>
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #noBudgetRows>
+      <p class="empty-note">ยังไม่มีรายการเบิกจ่ายปุ๋ยที่อนุมัติแล้วตามตัวกรองที่เลือก</p>
+    </ng-template>
+  </div>
+
   <!-- ── 4. Interactive Insights & Drill-down Charts ───────────────────── -->
   <div class="insights-grid">
     <!-- Suitability Breakdown (Clickable Donut & Legend) -->
@@ -234,7 +369,7 @@
       <div class="section-header">
         <div class="sh-title">
           <h3>ระดับความเหมาะสมของดิน (Suitability)</h3>
-          <span class="interactive-hint">💡 คลิกที่ส่วนของกราฟหรือเกรดดินเพื่อกรองดูแปลงทันที</span>
+          <span class="interactive-hint">คลิกที่ส่วนของกราฟหรือเกรดดินเพื่อกรองดูแปลงทันที</span>
         </div>
       </div>
 
@@ -281,10 +416,9 @@
       </ng-template>
 
       <div class="suit-note-box" *ngIf="sc.no_assessment / suitabilityTotal() > 0.5">
-        <span class="note-icon">📌</span>
         <div class="note-text">
           <strong>มีแปลงที่ยังไม่ได้ประเมินดิน {{ sc.no_assessment | number }} แปลง</strong>
-          <span>แนะนำให้เจ้าหน้าที่ลงพื้นที่ตรวจค่าดิน หรือ <a (click)="drillDownSuitability('UNASSESSED')" class="link-act">คลิกที่นี่เพื่อเปิดดูรายชื่อแปลง</a></span>
+          <span>แนะนำให้ลงพื้นที่ตรวจค่าดิน หรือ <a (click)="drillDownSuitability('UNASSESSED')" class="link-act">คลิกที่นี่เพื่อเปิดดูรายชื่อแปลง</a></span>
         </div>
       </div>
     </div>
@@ -294,7 +428,7 @@
       <div class="section-header">
         <div class="sh-title">
           <h3>การเฝ้าระวังปัญหาและสุขภาพแปลง</h3>
-          <span class="interactive-hint">💡 คลิกที่แถบความเสี่ยงเพื่อกรองเฉพาะแปลงที่มีปัญหานั้นๆ</span>
+          <span class="interactive-hint">คลิกที่แถบความเสี่ยงเพื่อกรองเฉพาะแปลงที่มีปัญหานั้นๆ</span>
         </div>
       </div>
 
@@ -324,7 +458,7 @@
       <div class="section-header">
         <div class="sh-title">
           <h3>ผลผลิตตามโซนส่งเสริม (ตัน)</h3>
-          <span class="interactive-hint">💡 คลิกแท่งโซนเพื่อเปิดดูแปลงอ้อยในโซนนั้น</span>
+          <span class="interactive-hint">คลิกแท่งโซนเพื่อเปิดดูแปลงอ้อยในโซนนั้น</span>
         </div>
         <span class="chart-unit-badge" *ngIf="zoneData().length > 0">ทั้งหมด {{ zoneData().length }} โซน</span>
       </div>
@@ -375,15 +509,15 @@
       <!-- Executive Summary Strip -->
       <div class="zone-chart-summary" *ngIf="zoneChartStats().topZone as top">
         <div class="z-stat">
-          <span class="z-stat-label">🏆 โซนผลผลิตสูงสุด</span>
+          <span class="z-stat-label">โซนผลผลิตสูงสุด</span>
           <strong class="z-stat-val highlight">โซน {{ top.name }} ({{ top.yield | number:'1.0-0' }} ตัน)</strong>
         </div>
         <div class="z-stat">
-          <span class="z-stat-label">📦 ผลผลิตรวมทุกโซน</span>
+          <span class="z-stat-label">ผลผลิตรวมทุกโซน</span>
           <strong class="z-stat-val">{{ zoneChartStats().totalTons | number:'1.0-0' }} ตัน</strong>
         </div>
         <div class="z-stat">
-          <span class="z-stat-label">⚖️ ค่าเฉลี่ยต่อโซน</span>
+          <span class="z-stat-label">ค่าเฉลี่ยต่อโซน</span>
           <strong class="z-stat-val">{{ zoneChartStats().avgPerZone | number:'1.0-0' }} ตัน</strong>
         </div>
       </div>

@@ -1,11 +1,11 @@
 <div class="harvest-wrap">
   <div class="head-card">
-    <h1>🚜 ตารางคิวเก็บเกี่ยวและส่งอ้อยเข้าหีบของฉัน</h1>
+    <h1>ตารางคิวเก็บเกี่ยวและส่งอ้อยเข้าหีบของฉัน</h1>
     <p>ติดตามกำหนดวันตัดอ้อย ผลผลิตเป้าหมาย ปริมาณเข้าหีบจริง และค่าความหวาน (CCS) ของแปลงคุณ</p>
   </div>
 
   <div class="state-box" *ngIf="isLoading()">กำลังโหลดตารางเก็บเกี่ยว...</div>
-  <div class="state-box error" *ngIf="error() && !isLoading()">⚠️ {{ error() }}</div>
+  <div class="state-box error" *ngIf="error() && !isLoading()">{{ error() }}</div>
 
   <ng-container *ngIf="!isLoading() && !error()">
     <section class="kpi-grid" *ngIf="summary() as s">

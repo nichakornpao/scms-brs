@@ -1,18 +1,18 @@
 <div class="detail-wrap">
   <div class="top-bar">
     <a routerLink="/home" class="btn-back">← กลับหน้ารายการแปลงของฉัน</a>
-    <a routerLink="/map" class="btn-map">🗺️ ดูบนแผนที่ GIS</a>
+    <a routerLink="/map" class="btn-map">ดูบนแผนที่ GIS</a>
   </div>
 
   <div class="state-card" *ngIf="isLoading()">กำลังโหลดรายละเอียดแปลงอ้อย...</div>
-  <div class="state-card error" *ngIf="error() && !isLoading()">⚠️ {{ error() }}</div>
+  <div class="state-card error" *ngIf="error() && !isLoading()">{{ error() }}</div>
 
   <ng-container *ngIf="detail() as d">
     <section class="header-card">
       <div>
         <span class="tag">รหัสแปลงอ้อย</span>
         <h1>{{ d.plot.PlotCode }}</h1>
-        <p>📍 หมู่บ้าน {{ d.plot.Village || '-' }} ต.{{ d.plot.Subdistrict || '-' }} อ.{{ d.plot.District || '-' }} จ.{{ d.plot.Province || 'บุรีรัมย์' }}</p>
+        <p>หมู่บ้าน {{ d.plot.Village || '-' }} ต.{{ d.plot.Subdistrict || '-' }} อ.{{ d.plot.District || '-' }} จ.{{ d.plot.Province || 'บุรีรัมย์' }}</p>
       </div>
       <div class="header-stats">
         <div><span>ขนาดแปลง</span><strong>{{ d.plot.AreaRai | number:'1.0-2' }} ไร่</strong></div>
@@ -25,7 +25,7 @@
     <div class="two-col">
       <!-- Soil & Suitability -->
       <section class="info-card">
-        <h2>🧪 ผลตรวจดินและความเหมาะสมพื้นที่ (LDD)</h2>
+        <h2>ผลตรวจดินและความเหมาะสมพื้นที่ (LDD)</h2>
         <ng-container *ngIf="d.suitabilityAssessments?.length || d.soilTests?.length; else noSoil">
           <div class="suit-banner" *ngIf="d.suitabilityAssessments?.[0] as sa">
             <span>ระดับความเหมาะสม</span>
@@ -34,14 +34,14 @@
           </div>
 
           <div class="kv-list" *ngIf="d.soilTests?.[0] as st">
-            <div><span>🍋 ดินเปรี้ยว-ด่าง (pH)</span><strong>{{ st.PH ?? '-' }}</strong></div>
-            <div><span>🍂 ความร่วนซุยของดิน (OM)</span><strong>{{ st.OM != null ? st.OM + '%' : '-' }}</strong></div>
-            <div><span>🌿 เร่งโต / 🌱 ราก / 🍬 หวาน (N/P/K)</span><strong>{{ st.NitrogenN ?? '-' }} / {{ st.PhosphorusP ?? '-' }} / {{ st.PotassiumK ?? '-' }}</strong></div>
-            <div><span>📅 วันที่ตรวจ / แหล่งข้อมูล</span><strong>{{ st.TestDate | date:'dd/MM/yyyy' }} ({{ st.Source }})</strong></div>
+            <div><span>ดินเปรี้ยว-ด่าง (pH)</span><strong>{{ st.PH ?? '-' }}</strong></div>
+            <div><span>ความร่วนซุยของดิน (OM)</span><strong>{{ st.OM != null ? st.OM + '%' : '-' }}</strong></div>
+            <div><span>ธาตุอาหารหลัก (N / P / K)</span><strong>{{ st.NitrogenN ?? '-' }} / {{ st.PhosphorusP ?? '-' }} / {{ st.PotassiumK ?? '-' }}</strong></div>
+            <div><span>วันที่ตรวจ / แหล่งข้อมูล</span><strong>{{ st.TestDate | date:'dd/MM/yyyy' }} ({{ st.Source }})</strong></div>
           </div>
 
           <div class="advice-box" *ngIf="d.recommendations?.length">
-            <strong>💡 คำแนะนำดูแลดินแบบเข้าใจง่าย:</strong>
+            <strong>คำแนะนำดูแลดินแบบเข้าใจง่าย</strong>
             <ul>
               <li *ngFor="let r of d.recommendations">
                 <ng-container *ngIf="friendlyAdvice(r.RecommendationType, r.RecommendationText) as adv">
@@ -58,7 +58,7 @@
 
       <!-- Harvest & Financials -->
       <section class="info-card">
-        <h2>🚜 ผลผลิต การเก็บเกี่ยว และเงินส่งเสริม</h2>
+        <h2>ผลผลิต การเก็บเกี่ยว และเงินส่งเสริม</h2>
         <div class="kv-list">
           <div><span>ฤดูกาลเพาะปลูก</span><strong>{{ d.cultivation?.SeasonYear || '-' }} ({{ d.cultivation?.SugarcaneTypeName || '-' }})</strong></div>
           <div><span>เป้าหมายผลผลิต</span><strong>{{ d.cultivation?.TargetTons ? (d.cultivation.TargetTons | number:'1.0-1') + ' ตัน' : '-' }}</strong></div>
@@ -73,7 +73,7 @@
     <!-- Fertilizers & Risks -->
     <div class="two-col">
       <section class="info-card">
-        <h2>🌿 ประวัติการใส่ปุ๋ย</h2>
+        <h2>ประวัติการใส่ปุ๋ย</h2>
         <div class="kv-list" *ngIf="d.fertilizers?.length; else noFert">
           <div *ngFor="let fert of d.fertilizers">
             <span>{{ fert.FertilizerName }} (รอบที่ {{ fert.RoundNo || '-' }})</span>
@@ -84,18 +84,18 @@
       </section>
 
       <section class="info-card">
-        <h2>🛡️ สุขภาพแปลง (โรคพืช & แมลงศัตรูพืช)</h2>
+        <h2>สุขภาพแปลง (โรคพืช & แมลงศัตรูพืช)</h2>
         <div class="kv-list" *ngIf="d.diseases?.length || d.pests?.length; else healthy">
           <div *ngFor="let dis of d.diseases">
-            <span>🦠 โรค: {{ dis.DiseaseName || 'ไม่ระบุ' }}</span>
+            <span>โรคพืช: {{ dis.DiseaseName || 'ไม่ระบุ' }}</span>
             <strong>{{ dis.ManagementStatus || 'ติดตามอาการ' }}</strong>
           </div>
           <div *ngFor="let pst of d.pests">
-            <span>🐛 แมลง: {{ pst.PestName || 'ไม่ระบุ' }}</span>
+            <span>แมลงศัตรูพืช: {{ pst.PestName || 'ไม่ระบุ' }}</span>
             <strong>{{ pst.ManagementStatus || 'ติดตามอาการ' }}</strong>
           </div>
         </div>
-        <ng-template #healthy><p class="muted">✅ ไม่พบประวัติการระบาดของโรคหรือแมลงในแปลงนี้</p></ng-template>
+        <ng-template #healthy><p class="muted">ไม่พบประวัติการระบาดของโรคหรือแมลงในแปลงนี้</p></ng-template>
       </section>
     </div>
   </ng-container>

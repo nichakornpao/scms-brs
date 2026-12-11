@@ -109,7 +109,7 @@
           </div>
         </div>
 
-        <div class="error-box" *ngIf="errorMessage()">⚠️ {{ errorMessage() }}</div>
+        <div class="error-box" *ngIf="errorMessage()">{{ errorMessage() }}</div>
 
         <button type="submit" class="btn-submit" [disabled]="isLoading()">
           <span>{{ isLoading() ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบชาวไร่' }}</span>
