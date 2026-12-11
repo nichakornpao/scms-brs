@@ -312,18 +312,38 @@ export class MapView implements AfterViewInit, OnDestroy {
   private async attachLatestSentinel2BaseLayer() {
     try {
       const cfg = await this.plotService.latestSatelliteLayer();
-      if (!cfg?.tileUrl || !this.map || !this.layerControl) return;
+      if ((!cfg?.tileUrl && !cfg?.underlayUrl) || !this.map || !this.layerControl) return;
 
       const dateTag = cfg.latestDate ? ` (${this.formatThaiDate(cfg.latestDate)})` : ' (อัปเดตทุก 5 วัน)';
       const label = `🛰️ ดาวเทียมล่าสุด Sentinel-2${dateTag}`;
 
       this.zone.runOutsideAngular(() => {
-        const sentinelRgb = L.tileLayer(cfg.tileUrl, {
-          minZoom: cfg.minZoom ?? 8,
-          maxNativeZoom: cfg.maxNativeZoom ?? 16,
-          maxZoom: cfg.maxZoom ?? 20,
-        });
-        this.layerControl.addBaseLayer(sentinelRgb, label);
+        const layers: any[] = [];
+        if (cfg.underlayUrl) {
+          layers.push(
+            L.tileLayer(cfg.underlayUrl, {
+              maxNativeZoom: 14,
+              maxZoom: cfg.maxZoom ?? 20,
+            })
+          );
+        }
+        const subLayers = cfg.tileLayers?.length
+          ? cfg.tileLayers
+          : cfg.tileUrl
+            ? [{ url: cfg.tileUrl, bounds: null }]
+            : [];
+        for (const item of subLayers) {
+          const opts: any = {
+            minZoom: cfg.minZoom ?? 8,
+            maxNativeZoom: cfg.maxNativeZoom ?? 15,
+            maxZoom: cfg.maxZoom ?? 20,
+          };
+          if (item.bounds) opts.bounds = item.bounds;
+          layers.push(L.tileLayer(item.url, opts));
+        }
+
+        const composite = layers.length > 1 ? L.layerGroup(layers) : layers[0];
+        this.layerControl.addBaseLayer(composite, label);
       });
     } catch (e) {
       console.warn('Could not attach latest Sentinel-2 RGB layer:', e);
@@ -334,7 +354,7 @@ export class MapView implements AfterViewInit, OnDestroy {
     const existing = this.telemetryMap();
     const missing = validPlots
       .filter((p) => !existing[String(p.plot_id)])
-      .slice(0, 40)
+      .slice(0, 5000)
       .map((p) => ({ plot_id: p.plot_id, lat: p.lat, lng: p.lng }));
 
     if (!missing.length) return;

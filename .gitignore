@@ -17,6 +17,7 @@ frontend/.angular/
 backend/*.log
 backend/token_*.txt
 backend/t_*.json
+backend/.satellite-cache.json
 
 # Editor/OS
 .vscode/

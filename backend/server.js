@@ -60,6 +60,7 @@ app.use('/api', require('./routes/auth'));
 app.use('/api', require('./routes/users'));
 app.use('/api', require('./routes/import'));
 app.use('/api', require('./routes/satellite'));
+app.use('/api', require('./routes/requisitions'));
 
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 

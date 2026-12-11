@@ -3,87 +3,62 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/api/auth.service';
 import { UserService } from '../../services/api/user.service';
-import { FarmerService } from '../../services/api/farmer.service';
-import { FarmerQuotaResult, ManagedUser, RoleOption } from '../../models/api.models';
+import { ManagedUser, RoleOption } from '../../models/api.models';
 
 @Component({
   imports: [CommonModule, FormsModule],
   selector: 'app-settings',
   styleUrl: './settings.scss',
   templateUrl: './settings.html',
-  standalone: true
+  standalone: true,
 })
 export class Settings implements OnInit {
   private authService = inject(AuthService);
   private userService = inject(UserService);
-  private farmerService = inject(FarmerService);
 
-  isSaving = signal<boolean>(false);
-  saveSuccess = signal<boolean>(false);
-
-  // Phase 18: Admin / User Management. Visible only to ADMIN — the backend
-  // independently enforces this with a real 403 for anyone else, this flag
-  // only controls whether the panel renders.
   isAdmin = this.authService.getStoredUser()?.role === 'ADMIN';
   currentUserId = this.authService.getStoredUser()?.userId ?? null;
   users = signal<ManagedUser[]>([]);
   roleOptions = signal<RoleOption[]>([]);
+  availableZones = signal<string[]>([]);
+  smtpConfigured = signal<boolean>(false);
   usersLoading = signal(false);
   usersError = signal<string | null>(null);
   savingUserId = signal<number | null>(null);
+  deletingUserId = signal<number | null>(null);
+  togglingEmailId = signal<number | null>(null);
 
-  // Edit modal state — role/status changes go through an explicit
-  // edit → confirm → save flow instead of firing the API the instant a
-  // control changes, per the "confirm before an important action" brief.
-  // The underlying PATCH /api/users/:id call and its fields are unchanged.
+  // Edit modal state
   editingUser = signal<ManagedUser | null>(null);
+  draftFullName = '';
+  draftEmail = '';
+  draftPhone = '';
+  draftPassword = '';
   draftRoleId = signal<number | null>(null);
   draftIsActive = signal<boolean>(true);
+  draftReceiveEmail = true;
+  draftUrgentOnly = false;
+  draftSelectedZones: string[] = [];
   confirmStep = signal(false);
+
+  // Create internal user modal state
+  showCreateModal = signal(false);
+  newUsername = '';
+  newFullName = '';
+  newPassword = '';
+  newEmail = '';
+  newPhone = '';
+  newRoleId: number | null = null;
+  newReceiveEmail = true;
+  newUrgentOnly = false;
+  newSelectedZones: string[] = [];
+  creatingUser = signal(false);
+  createError = signal<string | null>(null);
 
   toasts = signal<{ id: number; type: 'success' | 'error'; text: string }[]>([]);
   private toastSeq = 0;
 
-  // Register BRR Farmer by Citizen ID modal (ADMIN)
-  showFarmerRegModal = signal(false);
-  regQuotaCode = '';
-  regCitizenId = '';
-  regFullName = '';
-  regPhone = '';
-  regFoundFarmer = signal<FarmerQuotaResult | null>(null);
-  regLookingUp = signal(false);
-  regSaving = signal(false);
-  regError = signal<string | null>(null);
-  resettingUserId = signal<number | null>(null);
-
-  settings = {
-    profile: {
-      name: 'Admin User',
-      email: 'admin@buriramsugar.com',
-      role: 'System Administrator',
-      phone: '081-234-5678'
-    },
-    notifications: {
-      email: true,
-      sms: false,
-      system: true,
-      harvesting_alerts: true
-    },
-    preferences: {
-      language: 'th',
-      compactMode: false
-    }
-  };
-
   ngOnInit() {
-    // Load from local storage if exists
-    const saved = localStorage.getItem('scms_settings');
-    if (saved) {
-      try {
-        this.settings = JSON.parse(saved);
-      } catch (e) {}
-    }
-
     if (this.isAdmin) this.loadUsers();
   }
 
@@ -91,9 +66,17 @@ export class Settings implements OnInit {
     this.usersLoading.set(true);
     this.usersError.set(null);
     try {
-      const [users, roles] = await Promise.all([this.userService.list(), this.userService.roles()]);
-      this.users.set(users);
-      this.roleOptions.set(roles);
+      const [users, roles, meta] = await Promise.all([
+        this.userService.list(),
+        this.userService.roles(),
+        this.userService.meta().catch(() => ({ zones: [], smtpConfigured: false })),
+      ]);
+      this.users.set((users || []).filter((u) => u.RoleCode !== 'FARMER'));
+      const adminRoles = (roles || []).filter((r) => r.RoleCode === 'ADMIN');
+      this.roleOptions.set(adminRoles);
+      if (adminRoles.length) this.newRoleId = adminRoles[0].RoleID;
+      this.availableZones.set(meta.zones || []);
+      this.smtpConfigured.set(!!meta.smtpConfigured);
     } catch (err) {
       console.error('Error loading users:', err);
       this.usersError.set('ไม่สามารถโหลดรายชื่อผู้ใช้งานได้ กรุณาลองใหม่อีกครั้ง');
@@ -102,29 +85,164 @@ export class Settings implements OnInit {
     }
   }
 
+  parseZones(raw: string | null | undefined): string[] {
+    if (!raw) return [];
+    return String(raw)
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  formatZonesLabel(raw: string | null | undefined): string {
+    const list = this.parseZones(raw);
+    return list.length ? `โซน ${list.join(', ')}` : 'ทุกโซน';
+  }
+
+  toggleZone(targetList: 'new' | 'draft', zone: string) {
+    const arr = targetList === 'new' ? this.newSelectedZones : this.draftSelectedZones;
+    const idx = arr.indexOf(zone);
+    if (idx >= 0) {
+      arr.splice(idx, 1);
+    } else {
+      arr.push(zone);
+    }
+  }
+
+  clearZones(targetList: 'new' | 'draft') {
+    if (targetList === 'new') this.newSelectedZones = [];
+    else this.draftSelectedZones = [];
+  }
+
+  async toggleReceiveEmailQuick(user: ManagedUser) {
+    const nextVal = !user.ReceiveEmailAlerts;
+    this.togglingEmailId.set(user.UserID);
+    try {
+      const updated = await this.userService.update(user.UserID, { receiveEmailAlerts: nextVal });
+      this.users.update((list) => list.map((u) => (Number(u.UserID) === Number(updated.UserID) ? updated : u)));
+      this.pushToast(
+        'success',
+        `${nextVal ? 'เปิด' : 'ปิด'}รับแจ้งเตือนทางอีเมลของ ${updated.Username} แล้ว`
+      );
+    } catch (err: any) {
+      this.pushToast('error', err?.error?.error || 'ไม่สามารถเปลี่ยนสถานะการรับอีเมลได้');
+    } finally {
+      this.togglingEmailId.set(null);
+    }
+  }
+
+  openCreateModal() {
+    this.showCreateModal.set(true);
+    this.newUsername = '';
+    this.newFullName = '';
+    this.newPassword = '';
+    this.newEmail = '';
+    this.newPhone = '';
+    this.newReceiveEmail = true;
+    this.newUrgentOnly = false;
+    this.newSelectedZones = [];
+    const adminRole = this.roleOptions()[0];
+    this.newRoleId = adminRole ? adminRole.RoleID : 1;
+    this.createError.set(null);
+  }
+
+  closeCreateModal() {
+    this.showCreateModal.set(false);
+    this.createError.set(null);
+  }
+
+  async submitCreateUser() {
+    const username = this.newUsername.trim();
+    const fullName = this.newFullName.trim();
+    const password = this.newPassword;
+    const roleId = Number(this.newRoleId);
+
+    if (!username || username.length < 3) {
+      this.createError.set('กรุณาระบุชื่อผู้ใช้อย่างน้อย 3 ตัวอักษร');
+      return;
+    }
+    if (!fullName) {
+      this.createError.set('กรุณาระบุชื่อ-นามสกุลผู้ใช้งาน');
+      return;
+    }
+    if (!password || password.length < 4) {
+      this.createError.set('กรุณาระบุรหัสผ่านอย่างน้อย 4 ตัวอักษร');
+      return;
+    }
+
+    this.creatingUser.set(true);
+    this.createError.set(null);
+    try {
+      const created = await this.userService.create({
+        username,
+        fullName,
+        password,
+        roleId: Number.isInteger(roleId) ? roleId : 1,
+        email: this.newEmail.trim() || undefined,
+        phone: this.newPhone.trim() || undefined,
+        receiveEmailAlerts: this.newReceiveEmail,
+        emailUrgentOnly: this.newUrgentOnly,
+        assignedZones: this.newSelectedZones.length ? this.newSelectedZones : null,
+      });
+      this.users.update((list) => [...list, created]);
+      this.pushToast('success', `เพิ่มผู้ดูแลระบบ "${created.Username}" เรียบร้อยแล้ว`);
+      this.closeCreateModal();
+    } catch (err: any) {
+      this.createError.set(err?.error?.error || 'ไม่สามารถสร้างบัญชีผู้ใช้งานได้');
+    } finally {
+      this.creatingUser.set(false);
+    }
+  }
+
+  isSelfUser(user: ManagedUser): boolean {
+    return Number(user.UserID) === Number(this.currentUserId);
+  }
+
   openEdit(user: ManagedUser) {
     this.editingUser.set(user);
+    this.draftFullName = user.FullName || '';
+    this.draftEmail = user.Email || '';
+    this.draftPhone = user.Phone || '';
+    this.draftPassword = '';
     this.draftRoleId.set(user.RoleID);
     this.draftIsActive.set(user.IsActive);
+    this.draftReceiveEmail = user.ReceiveEmailAlerts !== false;
+    this.draftUrgentOnly = !!user.EmailUrgentOnly;
+    this.draftSelectedZones = this.parseZones(user.AssignedZones);
     this.confirmStep.set(false);
   }
 
   closeEdit() {
     this.editingUser.set(null);
+    this.draftPassword = '';
     this.confirmStep.set(false);
   }
 
   get draftHasChanges(): boolean {
     const user = this.editingUser();
     if (!user) return false;
-    return this.draftRoleId() !== user.RoleID || this.draftIsActive() !== user.IsActive;
-  }
-
-  get draftRoleName(): string {
-    return this.roleOptions().find((r) => r.RoleID === this.draftRoleId())?.RoleName || '-';
+    const origZones = this.parseZones(user.AssignedZones).join(',');
+    const nextZones = [...this.draftSelectedZones].join(',');
+    return (
+      this.draftFullName.trim() !== (user.FullName || '') ||
+      this.draftEmail.trim() !== (user.Email || '') ||
+      this.draftPhone.trim() !== (user.Phone || '') ||
+      this.draftPassword.length > 0 ||
+      this.draftReceiveEmail !== (user.ReceiveEmailAlerts !== false) ||
+      this.draftUrgentOnly !== !!user.EmailUrgentOnly ||
+      nextZones !== origZones ||
+      this.draftIsActive() !== user.IsActive
+    );
   }
 
   requestSave() {
+    if (!this.draftFullName.trim()) {
+      this.pushToast('error', 'กรุณาระบุชื่อ-นามสกุล');
+      return;
+    }
+    if (this.draftPassword.length > 0 && this.draftPassword.length < 4) {
+      this.pushToast('error', 'รหัสผ่านใหม่ต้องมีอย่างน้อย 4 ตัวอักษร');
+      return;
+    }
     if (!this.draftHasChanges) {
       this.closeEdit();
       return;
@@ -135,15 +253,29 @@ export class Settings implements OnInit {
   async confirmSave() {
     const user = this.editingUser();
     if (!user) return;
-    const changes: { roleId?: number; isActive?: boolean } = {};
-    if (this.draftRoleId() !== user.RoleID) changes.roleId = this.draftRoleId()!;
-    if (this.draftIsActive() !== user.IsActive) changes.isActive = this.draftIsActive();
+    const isSelf = this.isSelfUser(user);
+    const changes: any = {
+      fullName: this.draftFullName.trim(),
+      email: this.draftEmail.trim(),
+      phone: this.draftPhone.trim(),
+      receiveEmailAlerts: this.draftReceiveEmail,
+      emailUrgentOnly: this.draftUrgentOnly,
+      assignedZones: this.draftSelectedZones.length ? this.draftSelectedZones : null,
+    };
+    if (this.draftPassword.length >= 4) changes.password = this.draftPassword;
+    if (!isSelf && this.draftIsActive() !== user.IsActive) changes.isActive = this.draftIsActive();
 
     this.savingUserId.set(user.UserID);
     try {
       const updated = await this.userService.update(user.UserID, changes);
-      this.users.update((list) => list.map((u) => (u.UserID === updated.UserID ? updated : u)));
-      this.pushToast('success', `บันทึกการเปลี่ยนแปลงของ ${updated.Username} เรียบร้อยแล้ว`);
+      this.users.update((list) => list.map((u) => (Number(u.UserID) === Number(updated.UserID) ? updated : u)));
+      if (isSelf) {
+        this.authService.updateStoredUser({
+          fullName: updated.FullName,
+          username: updated.Username,
+        });
+      }
+      this.pushToast('success', `บันทึกข้อมูลของ ${updated.Username} เรียบร้อยแล้ว`);
       this.closeEdit();
     } catch (err: any) {
       console.error('Error updating user:', err);
@@ -151,6 +283,23 @@ export class Settings implements OnInit {
       this.confirmStep.set(false);
     } finally {
       this.savingUserId.set(null);
+    }
+  }
+
+  async deleteUser(user: ManagedUser) {
+    if (this.isSelfUser(user)) return;
+    const confirmed = window.confirm(`ต้องการลบบัญชีผู้ใช้งาน "${user.Username}" (${user.FullName}) ใช่หรือไม่?`);
+    if (!confirmed) return;
+
+    this.deletingUserId.set(user.UserID);
+    try {
+      await this.userService.delete(user.UserID);
+      this.users.update((list) => list.filter((u) => Number(u.UserID) !== Number(user.UserID)));
+      this.pushToast('success', `ลบบัญชี "${user.Username}" เรียบร้อยแล้ว`);
+    } catch (err: any) {
+      this.pushToast('error', err?.error?.error || 'ไม่สามารถลบบัญชีผู้ใช้งานได้');
+    } finally {
+      this.deletingUserId.set(null);
     }
   }
 
@@ -162,104 +311,5 @@ export class Settings implements OnInit {
 
   dismissToast(id: number) {
     this.toasts.update((list) => list.filter((t) => t.id !== id));
-  }
-
-  get cleanRegCitizenDigits(): string {
-    return this.regCitizenId.replace(/\D/g, '').slice(0, 13);
-  }
-
-  get regPreviewPassword(): string {
-    const d = this.cleanRegCitizenDigits;
-    return d.length === 13 ? d.slice(-5) : '-----';
-  }
-
-  openFarmerRegModal() {
-    this.showFarmerRegModal.set(true);
-    this.regQuotaCode = '';
-    this.regCitizenId = '';
-    this.regFullName = '';
-    this.regPhone = '';
-    this.regFoundFarmer.set(null);
-    this.regError.set(null);
-  }
-
-  closeFarmerRegModal() {
-    this.showFarmerRegModal.set(false);
-    this.regError.set(null);
-  }
-
-  async lookupQuotaForReg() {
-    const code = this.regQuotaCode.trim();
-    if (!code) return;
-    this.regLookingUp.set(true);
-    this.regError.set(null);
-    this.regFoundFarmer.set(null);
-    try {
-      const f = await this.farmerService.byQuotaCode(code);
-      this.regFoundFarmer.set(f);
-      this.regFullName = f.FullName || '';
-      if (f.CitizenID) this.regCitizenId = f.CitizenID;
-    } catch {
-      this.regError.set('ไม่พบรหัสโควตานี้ในทะเบียนเดิม (สามารถกรอกชื่อ-นามสกุลเพื่อลงทะเบียนใหม่ได้)');
-    } finally {
-      this.regLookingUp.set(false);
-    }
-  }
-
-  async submitFarmerRegistration() {
-    const quota = this.regQuotaCode.trim();
-    const digits = this.cleanRegCitizenDigits;
-    if (!quota) {
-      this.regError.set('กรุณาระบุรหัสโควตาเกษตรกร BRR');
-      return;
-    }
-    if (digits.length !== 13) {
-      this.regError.set('กรุณากรอกเลขบัตรประชาชนเป็นตัวเลข 13 หลักให้ครบถ้วน');
-      return;
-    }
-    this.regSaving.set(true);
-    this.regError.set(null);
-    try {
-      const res = await this.farmerService.registerCitizen({
-        quotaCode: quota,
-        citizenId: digits,
-        fullName: this.regFullName.trim() || undefined,
-        phone: this.regPhone.trim() || undefined,
-      });
-      this.pushToast('success', `เปิดบัญชีชาวไร่ ${res.fullName} แล้ว (ชื่อผู้ใช้: ${res.username} / รหัสผ่าน: ${res.defaultPasswordLast5})`);
-      this.closeFarmerRegModal();
-      await this.loadUsers();
-    } catch (err: any) {
-      this.regError.set(err?.error?.error || 'ไม่สามารถลงทะเบียนบัญชีเกษตรกรได้');
-    } finally {
-      this.regSaving.set(false);
-    }
-  }
-
-  async resetFarmerPassword(user: ManagedUser) {
-    this.resettingUserId.set(user.UserID);
-    try {
-      const res = await this.userService.resetFarmerPassword(user.UserID);
-      this.pushToast('success', `${res.message} (รหัสผ่าน: ${res.defaultPasswordLast5})`);
-    } catch (err: any) {
-      this.pushToast('error', err?.error?.error || 'ไม่สามารถรีเซ็ตรหัสผ่านได้');
-    } finally {
-      this.resettingUserId.set(null);
-    }
-  }
-
-  saveSettings() {
-    this.isSaving.set(true);
-    this.saveSuccess.set(false);
-    
-    // Simulate API call
-    setTimeout(() => {
-      localStorage.setItem('scms_settings', JSON.stringify(this.settings));
-      this.isSaving.set(false);
-      this.saveSuccess.set(true);
-      
-      // Hide success message after 3 seconds
-      setTimeout(() => this.saveSuccess.set(false), 3000);
-    }, 800);
   }
 }

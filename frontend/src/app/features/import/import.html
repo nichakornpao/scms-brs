@@ -2,7 +2,13 @@
   <!-- Top Header Banner -->
   <div class="page-header glass-panel">
     <div class="header-left">
-      <div class="header-icon">📥</div>
+      <div class="header-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+      </div>
       <div class="header-titles">
         <h1>นำเข้าและอัปเดตข้อมูลผ่าน Excel (Batch Data Import)</h1>
         <p>นำเข้าข้อมูลเกษตรกร แปลงอ้อย สายพันธุ์ และแผนการเพาะปลูกล็อตใหม่ด้วยไฟล์ Excel (.xlsx, .xls) หรือ CSV</p>
@@ -10,15 +16,12 @@
     </div>
     <div class="header-actions">
       <button class="btn-template" (click)="downloadTemplate('xlsx')" [disabled]="isDownloadingTemplate()" title="ดาวน์โหลดไฟล์ Excel .xlsx สำหรับใช้งานใน Microsoft Excel หรือ Google Sheets">
-        <span class="icon">📗</span>
         <span>ดาวน์โหลดแม่แบบ (.xlsx)</span>
       </button>
       <button class="btn-template btn-secondary" (click)="downloadTemplate('csv')" [disabled]="isDownloadingTemplate()" title="ดาวน์โหลดไฟล์ .csv (UTF-8) เปิดได้กับทุกโปรแกรม">
-        <span class="icon">📄</span>
         <span>ดาวน์โหลด (.csv)</span>
       </button>
-      <button class="btn-template btn-outline" (click)="openTemplateModal()" title="ดูตัวอย่างคอลัมน์ทั้ง 21 หัวข้อ">
-        <span class="icon">👁️</span>
+      <button class="btn-template btn-outline" (click)="openTemplateModal()" title="ดูตัวอย่างคอลัมน์ทั้ง {{ templateColumns.length }} หัวข้อ">
         <span>ดูโครงสร้างไฟล์</span>
       </button>
     </div>
@@ -26,7 +29,6 @@
 
   <!-- Error Alert -->
   <div class="alert-box error" *ngIf="errorMessage()">
-    <span class="alert-icon">⚠️</span>
     <span class="alert-msg">{{ errorMessage() }}</span>
     <button class="alert-close" (click)="errorMessage.set(null)">✕</button>
   </div>
@@ -34,9 +36,8 @@
   <!-- Success Result Alert -->
   <div class="alert-box success" *ngIf="importResult()">
     <div class="result-header">
-      <span class="alert-icon">🎉</span>
       <div>
-        <h3>นำเข้าข้อมูลล็อตใหม่สำเร็จเรียบร้อย!</h3>
+        <h3>นำเข้าข้อมูลล็อตใหม่สำเร็จเรียบร้อย</h3>
         <p class="batch-sub">รหัสชุดข้อมูล: <strong>{{ importResult()?.batchId }}</strong> | ไฟล์: {{ importResult()?.filename }}</p>
       </div>
     </div>
@@ -47,11 +48,11 @@
       </div>
       <div class="r-stat">
         <span class="r-label">เกษตรกร (เพิ่ม / อัปเดต)</span>
-        <span class="r-val text-green">+{{ importResult()?.insertedFarmers }} / 🔄 {{ importResult()?.updatedFarmers }}</span>
+        <span class="r-val text-green">+{{ importResult()?.insertedFarmers }} / {{ importResult()?.updatedFarmers }}</span>
       </div>
       <div class="r-stat">
         <span class="r-label">แปลงอ้อย (เพิ่ม / อัปเดต)</span>
-        <span class="r-val text-green">+{{ importResult()?.insertedPlots }} / 🔄 {{ importResult()?.updatedPlots }}</span>
+        <span class="r-val text-green">+{{ importResult()?.insertedPlots }} / {{ importResult()?.updatedPlots }}</span>
       </div>
       <div class="r-stat">
         <span class="r-label">แผนเพาะปลูก/เก็บเกี่ยว</span>
@@ -81,18 +82,23 @@
 
       <!-- When No File Selected -->
       <div class="dropzone-empty" *ngIf="!selectedFile()" (click)="fileInput.click()">
-        <div class="upload-icon-circle">
-          <span class="icon">📊</span>
+        <div class="upload-icon-circle" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="18" x2="12" y2="12"></line>
+            <polyline points="9 15 12 12 15 15"></polyline>
+          </svg>
         </div>
         <h3>ลากและวางไฟล์ Excel ที่นี่ หรือคลิกเพื่อเลือกไฟล์</h3>
         <p>รองรับไฟล์เอกสารนามสกุล <strong>.xlsx, .xls</strong> หรือ <strong>.csv</strong> จากโรงงานหรือการสำรวจภาคสนาม</p>
-        <button type="button" class="btn-browse">📂 เลือกไฟล์จากเครื่อง</button>
+        <button type="button" class="btn-browse">เลือกไฟล์จากเครื่อง</button>
       </div>
 
       <!-- When File is Selected -->
       <div class="file-loaded-bar" *ngIf="selectedFile()">
         <div class="file-info-group">
-          <div class="file-icon-badge">📗</div>
+          <div class="file-icon-badge" aria-hidden="true">XLS</div>
           <div class="file-meta">
             <span class="file-name">{{ selectedFile()?.name }}</span>
             <span class="file-size">{{ formatFileSize(selectedFile()?.size || 0) }}</span>
@@ -124,7 +130,6 @@
       <!-- Quick Stats -->
       <div class="preview-stats-grid">
         <div class="stat-box">
-          <div class="s-icon">📋</div>
           <div class="s-info">
             <div class="s-title">จำนวนแถวทั้งหมด</div>
             <div class="s-num">{{ previewData()?.totalRows | number }} <span>รายการ</span></div>
@@ -132,7 +137,6 @@
         </div>
 
         <div class="stat-box">
-          <div class="s-icon">👥</div>
           <div class="s-info">
             <div class="s-title">จำนวนเกษตรกร</div>
             <div class="s-num text-green">{{ previewData()?.validation?.uniqueFarmers | number }} <span>ราย</span></div>
@@ -140,7 +144,6 @@
         </div>
 
         <div class="stat-box">
-          <div class="s-icon">🌾</div>
           <div class="s-info">
             <div class="s-title">จำนวนแปลงอ้อย</div>
             <div class="s-num text-green">{{ previewData()?.validation?.uniquePlots | number }} <span>แปลง</span></div>
@@ -148,7 +151,6 @@
         </div>
 
         <div class="stat-box">
-          <div class="s-icon">📐</div>
           <div class="s-info">
             <div class="s-title">พื้นที่เพาะปลูกรวม</div>
             <div class="s-num text-amber">{{ previewData()?.validation?.totalAreaRai | number:'1.1-2' }} <span>ไร่</span></div>
@@ -165,7 +167,7 @@
           </div>
           <div class="validation-badge" [class.all-valid]="previewData()?.validation?.invalidCount === 0">
             <span *ngIf="previewData()?.validation?.invalidCount === 0">✔ ข้อมูลถูกต้องครบถ้วน (พร้อมนำเข้า)</span>
-            <span *ngIf="(previewData()?.validation?.invalidCount || 0) > 0">⚠️ พบข้อมูลไม่สมบูรณ์ {{ previewData()?.validation?.invalidCount }} แถว (จะถูกข้ามอัตโนมัติ)</span>
+            <span *ngIf="(previewData()?.validation?.invalidCount || 0) > 0">พบข้อมูลไม่สมบูรณ์ {{ previewData()?.validation?.invalidCount }} แถว (จะถูกข้ามอัตโนมัติ)</span>
           </div>
         </div>
 
@@ -236,7 +238,6 @@
         <div class="submit-group">
           <button class="btn-import-execute" [disabled]="isImporting()" (click)="executeImport()">
             <span class="btn-spinner" *ngIf="isImporting()"></span>
-            <span class="btn-icon" *ngIf="!isImporting()">🚀</span>
             <span>{{ isImporting() ? 'กำลังประมวลผลและบันทึกข้อมูล...' : 'ยืนยันนำเข้าข้อมูลสู่ระบบ' }}</span>
           </button>
         </div>
@@ -248,10 +249,9 @@
   <div class="history-section glass-panel">
     <div class="history-header">
       <div class="h-title">
-        <span class="icon">📜</span>
         <h2>ประวัติการนำเข้าข้อมูลล็อตก่อนหน้า (Recent Batch History)</h2>
       </div>
-      <button class="btn-refresh" (click)="fetchHistory()" title="รีเฟรชประวัติ">🔄 รีเฟรช</button>
+      <button class="btn-refresh" (click)="fetchHistory()" title="รีเฟรชประวัติ">รีเฟรช</button>
     </div>
 
     <div class="table-responsive">
@@ -300,10 +300,9 @@
     <div class="template-modal-content glass-panel" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="m-title-group">
-          <div class="m-icon">📊</div>
           <div>
             <h2>โครงสร้างไฟล์แม่แบบนำเข้าข้อมูล (Data Import Schema)</h2>
-            <p>รายการหัวตารางทั้ง 21 คอลัมน์ที่ระบบรองรับ (สามารถใช้ชื่อไทยหรือภาษาอังกฤษได้)</p>
+            <p>รายการหัวตารางทั้ง {{ templateColumns.length }} คอลัมน์ที่ระบบรองรับ (สามารถใช้ชื่อไทยหรือภาษาอังกฤษได้)</p>
           </div>
         </div>
         <button class="btn-close-modal" (click)="closeTemplateModal()">✕</button>
@@ -311,7 +310,7 @@
 
       <div class="modal-body">
         <div class="info-banner">
-          💡 <strong>เคล็ดลับ:</strong> ไฟล์แม่แบบมีข้อมูลตัวอย่าง 2 แถวพร้อมสูตรจัดคอลัมน์มาตรฐาน หากเครื่องของคุณไม่ได้ติดตั้งโปรแกรม Microsoft Excel สามารถเลือกดาวน์โหลดแบบ <strong>.CSV</strong> หรือนำไฟล์ <strong>.XLSX</strong> ไปเปิดบน <strong>Google Sheets</strong> หรือ <strong>Excel Online</strong> ได้ทันที
+          <strong>คำแนะนำ:</strong> ไฟล์แม่แบบมีข้อมูลตัวอย่าง 2 แถวพร้อมหัวตารางมาตรฐาน หากเครื่องของคุณไม่ได้ติดตั้งโปรแกรม Microsoft Excel สามารถเลือกดาวน์โหลดแบบ <strong>.CSV</strong> หรือนำไฟล์ <strong>.XLSX</strong> ไปเปิดบน <strong>Google Sheets</strong> หรือ <strong>Excel Online</strong> ได้ทันที
         </div>
 
         <div class="schema-table-wrapper">
@@ -344,14 +343,14 @@
 
       <div class="modal-footer">
         <div class="footer-left-info">
-          <span>รวมทั้งหมด 21 คอลัมน์ | รองรับ .XLSX, .XLS, .CSV</span>
+          <span>รวมทั้งหมด {{ templateColumns.length }} คอลัมน์ | รองรับ .XLSX, .XLS, .CSV</span>
         </div>
         <div class="footer-buttons">
           <button class="btn-template primary" (click)="downloadTemplate('xlsx')">
-            <span class="icon">📗</span> ดาวน์โหลด .xlsx
+            ดาวน์โหลด .xlsx
           </button>
           <button class="btn-template secondary" (click)="downloadTemplate('csv')">
-            <span class="icon">📄</span> ดาวน์โหลด .csv
+            ดาวน์โหลด .csv
           </button>
           <button class="btn-secondary-close" (click)="closeTemplateModal()">ปิดหน้าต่าง</button>
         </div>

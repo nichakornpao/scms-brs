@@ -15,9 +15,11 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "geotiff": "^3.0.5",
     "jsonwebtoken": "^9.0.3",
     "msnodesqlv8": "^5.3.0",
-    "mssql": "^12.7.0"
+    "mssql": "^12.7.0",
+    "nodemailer": "^10.6.6"
   },
   "allowScripts": {
     "msnodesqlv8@5.3.0": true

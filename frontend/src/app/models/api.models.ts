@@ -409,6 +409,9 @@ export interface ManagedUser {
   Email: string | null;
   Phone: string | null;
   IsActive: boolean;
+  ReceiveEmailAlerts?: boolean;
+  EmailUrgentOnly?: boolean;
+  AssignedZones?: string | null;
   FarmerID: number | null;
   QuotaCode?: string | null;
   CitizenID?: string | null;

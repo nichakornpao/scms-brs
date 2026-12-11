@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FarmerAuthService } from '../../core/farmer-auth.service';
 import { FarmerApiService } from '../../core/farmer-api.service';
 import { toFriendlySoilAdvice } from '../../core/farmer-soil-guide';
@@ -40,6 +40,7 @@ export interface PlotAnalysisResult {
 export class FarmerSuitability implements OnInit {
   private auth = inject(FarmerAuthService);
   private api = inject(FarmerApiService);
+  private route = inject(ActivatedRoute);
 
   currentStep = signal<number>(1);
 
@@ -65,6 +66,19 @@ export class FarmerSuitability implements OnInit {
   isBulkDeleting = signal<boolean>(false);
   selectedHistoryIds = signal<number[]>([]);
   historySearch = signal<string>('');
+
+  // Fertilizer / Material Requisition Requests (Farmer -> Zone Admin)
+  myRequisitions = signal<any[]>([]);
+  reqModalOpen = signal<boolean>(false);
+  reqEditingId = signal<number | null>(null);
+  reqTargetHistory = signal<any | null>(null);
+  reqDraftItems: { name: string; qty: string; unit: string; note: string }[] = [];
+  reqDraftNote = '';
+  reqDraftUrgent = false;
+  reqSubmitting = signal<boolean>(false);
+  reqError = signal<string | null>(null);
+  reqToast = signal<string | null>(null);
+  cancellingReqId = signal<number | null>(null);
 
   // Computed
   selectedPlots = computed(() => this.plots().filter((p) => p.selected));
@@ -136,7 +150,191 @@ export class FarmerSuitability implements OnInit {
   }
 
   async ngOnInit() {
-    await Promise.all([this.loadMyPlots(), this.loadHistory()]);
+    if (this.route.snapshot.queryParamMap.get('tab') === 'history') {
+      this.currentStep.set(4);
+    }
+    await Promise.all([this.loadMyPlots(), this.loadHistory(), this.loadMyRequisitions()]);
+  }
+
+  async loadMyRequisitions() {
+    try {
+      const rows = await this.api.getMyRequisitions();
+      this.myRequisitions.set(rows || []);
+    } catch {
+      this.myRequisitions.set([]);
+    }
+  }
+
+  getRequisitionForHistory(h: any): any | null {
+    const aid = Number(h?.AssessmentID);
+    const pid = Number(h?.PlotID);
+    const list = this.myRequisitions();
+    const exact = list.find((r) => Number(r.AssessmentID) === aid);
+    if (exact) return exact;
+    return list.find((r) => Number(r.PlotID) === pid) || null;
+  }
+
+  private buildDefaultDraftItems(h: any): { name: string; qty: string; unit: string; note: string }[] {
+    const area = Number(h?.AreaRai || 0);
+    const factors = new Set(
+      (h?.recommendations || []).map((r: any) => String(r.type || '').trim().toLowerCase())
+    );
+    const items: { name: string; qty: string; unit: string; note: string }[] = [];
+
+    if (factors.has('ph')) {
+      items.push({
+        name: 'ปูนขาว / โดโลไมต์ปรับสภาพดิน',
+        qty: area > 0 ? String(Math.round(area * 150)) : '150',
+        unit: 'กิโลกรัม',
+        note: 'ปรับค่ากรด-ด่าง (pH)',
+      });
+    }
+    if (factors.has('om')) {
+      items.push({
+        name: 'ปุ๋ยคอก / ปุ๋ยหมัก / กากตะกอนอ้อย (ขี้เค้ก)',
+        qty: area > 0 ? String(Number((area * 2).toFixed(1))) : '2',
+        unit: 'ตัน',
+        note: 'เพิ่มอินทรียวัตถุ (OM)',
+      });
+    }
+    if (factors.has('p')) {
+      items.push({
+        name: 'ปุ๋ยเคมีรองพื้นสูตรตัวกลางสูง (0-46-0 / 16-20-0)',
+        qty: area > 0 ? String(Math.max(1, Math.ceil(area))) : '1',
+        unit: 'กระสอบ (50 กก.)',
+        note: 'เร่งรากและแตกกอ (P)',
+      });
+    }
+    if (factors.has('k')) {
+      items.push({
+        name: 'ปุ๋ยเคมีบำรุงลำและเพิ่มความหวาน (0-0-60 / 15-5-30)',
+        qty: area > 0 ? String(Math.max(1, Math.ceil(area))) : '1',
+        unit: 'กระสอบ (50 กก.)',
+        note: 'เพิ่มน้ำหนักและความหวาน (K)',
+      });
+    }
+    if (!items.length) {
+      items.push({
+        name: 'ปุ๋ยบำรุงอ้อยสูตรมาตรฐานตามระยะการเจริญเติบโต',
+        qty: area > 0 ? String(Math.max(1, Math.ceil(area))) : '1',
+        unit: 'กระสอบ (50 กก.)',
+        note: 'บำรุงรักษาสภาพดิน',
+      });
+    }
+    return items;
+  }
+
+  openRequisitionModal(h: any, existingReq?: any | null) {
+    this.reqTargetHistory.set(h);
+    this.reqError.set(null);
+
+    if (existingReq && existingReq.Status === 'PENDING') {
+      this.reqEditingId.set(Number(existingReq.RequisitionID));
+      this.reqDraftItems = (existingReq.Items || []).map((it: any) => ({
+        name: String(it.name || ''),
+        qty: String(it.qty ?? ''),
+        unit: String(it.unit || ''),
+        note: String(it.note || ''),
+      }));
+      this.reqDraftNote = String(existingReq.FarmerNote || '');
+      this.reqDraftUrgent = !!existingReq.IsUrgent;
+    } else {
+      this.reqEditingId.set(null);
+      this.reqDraftItems = this.buildDefaultDraftItems(h);
+      this.reqDraftNote = '';
+      this.reqDraftUrgent = false;
+    }
+
+    this.reqModalOpen.set(true);
+  }
+
+  closeRequisitionModal() {
+    this.reqModalOpen.set(false);
+    this.reqError.set(null);
+  }
+
+  addDraftItemRow() {
+    this.reqDraftItems.push({ name: '', qty: '1', unit: 'กระสอบ', note: '' });
+  }
+
+  removeDraftItemRow(index: number) {
+    this.reqDraftItems.splice(index, 1);
+  }
+
+  async submitRequisition() {
+    const h = this.reqTargetHistory();
+    if (!h) return;
+
+    const cleanItems = this.reqDraftItems
+      .map((it) => ({
+        name: it.name.trim(),
+        qty: String(it.qty ?? '').trim() || '1',
+        unit: it.unit.trim(),
+        note: it.note.trim(),
+      }))
+      .filter((it) => it.name.length > 0);
+
+    if (!cleanItems.length) {
+      this.reqError.set('กรุณาระบุรายการปุ๋ยหรือวัสดุอย่างน้อย 1 รายการ');
+      return;
+    }
+
+    this.reqSubmitting.set(true);
+    this.reqError.set(null);
+    try {
+      const editId = this.reqEditingId();
+      if (editId) {
+        await this.api.updateRequisition(editId, {
+          items: cleanItems,
+          farmerNote: this.reqDraftNote.trim() || undefined,
+          isUrgent: this.reqDraftUrgent,
+        });
+        this.showReqToast('แก้ไขคำขอเบิกปุ๋ยเรียบร้อยแล้ว');
+      } else {
+        const res = await this.api.createRequisition({
+          plotId: Number(h.PlotID),
+          assessmentId: Number(h.AssessmentID) || null,
+          items: cleanItems,
+          farmerNote: this.reqDraftNote.trim() || undefined,
+          isUrgent: this.reqDraftUrgent,
+        });
+        const emailNote =
+          res?.EmailDeliveryStatus === 'SENT'
+            ? ` และส่งอีเมลไปยังเจ้าหน้าที่โซน ${res.ZoneCode || '-'} แล้ว`
+            : ` และแจ้งเตือนไปยังกระดิ่งเจ้าหน้าที่โซน ${res.ZoneCode || '-'} แล้ว`;
+        this.showReqToast(`ส่งคำขอเบิกปุ๋ยแปลง ${h.PlotCode} เรียบร้อย${emailNote}`);
+      }
+      this.closeRequisitionModal();
+      await this.loadMyRequisitions();
+    } catch (err: any) {
+      this.reqError.set(err?.error?.error || 'ไม่สามารถส่งคำขอเบิกปุ๋ยได้ กรุณาลองใหม่อีกครั้ง');
+    } finally {
+      this.reqSubmitting.set(false);
+    }
+  }
+
+  async cancelRequisition(req: any) {
+    const id = Number(req?.RequisitionID);
+    if (!Number.isInteger(id)) return;
+    if (!window.confirm('ต้องการยกเลิกและลบคำขอเบิกปุ๋ยรายการนี้ใช่หรือไม่?')) return;
+
+    this.cancellingReqId.set(id);
+    try {
+      await this.api.deleteRequisition(id);
+      this.myRequisitions.update((list) => list.filter((r) => Number(r.RequisitionID) !== id));
+      this.showReqToast('ยกเลิกคำขอเบิกปุ๋ยเรียบร้อยแล้ว');
+    } catch (err: any) {
+      window.alert(err?.error?.error || 'ไม่สามารถยกเลิกคำขอได้');
+    } finally {
+      this.cancellingReqId.set(null);
+    }
+  }
+
+  private showReqToast(msg: string) {
+    this.reqToast.set(msg);
+    setTimeout(() => {
+      if (this.reqToast() === msg) this.reqToast.set(null);
+    }, 5000);
   }
 
   async loadHistory() {
@@ -157,6 +355,7 @@ export class FarmerSuitability implements OnInit {
   openHistoryTab() {
     this.currentStep.set(4);
     this.loadHistory();
+    this.loadMyRequisitions();
   }
 
   goToSelectPlots() {

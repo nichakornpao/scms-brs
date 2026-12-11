@@ -84,6 +84,8 @@ export class FarmerApiService {
 
   getLatestSatelliteLayer(): Promise<{
     tileUrl: string;
+    underlayUrl?: string | null;
+    tileLayers?: { url: string; bounds?: [[number, number], [number, number]] | null; sceneId?: string }[];
     latestDate?: string | null;
     platform?: string;
     cloudCoverPct?: number | null;
@@ -92,5 +94,36 @@ export class FarmerApiService {
     maxZoom?: number;
   }> {
     return firstValueFrom(this.http.get<any>(`${this.base}/satellite/latest-layer`));
+  }
+
+  getMyRequisitions(): Promise<any[]> {
+    return firstValueFrom(this.http.get<any[]>(`${this.base}/requisitions/my`));
+  }
+
+  createRequisition(payload: {
+    plotId: number;
+    assessmentId?: number | null;
+    items: { name: string; qty: string; unit: string; note?: string }[];
+    farmerNote?: string;
+    isUrgent?: boolean;
+  }): Promise<any> {
+    return firstValueFrom(this.http.post<any>(`${this.base}/requisitions`, payload));
+  }
+
+  updateRequisition(
+    requisitionId: number,
+    payload: {
+      items: { name: string; qty: string; unit: string; note?: string }[];
+      farmerNote?: string;
+      isUrgent?: boolean;
+    }
+  ): Promise<any> {
+    return firstValueFrom(this.http.patch<any>(`${this.base}/requisitions/${requisitionId}`, payload));
+  }
+
+  deleteRequisition(requisitionId: number): Promise<{ deleted: boolean; requisitionId: number }> {
+    return firstValueFrom(
+      this.http.delete<{ deleted: boolean; requisitionId: number }>(`${this.base}/requisitions/${requisitionId}`)
+    );
   }
 }

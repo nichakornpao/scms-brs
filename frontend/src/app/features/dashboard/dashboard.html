@@ -320,32 +320,77 @@
   <!-- ── 5. Yield by Zone & Zone Averages ──────────────────────────────── -->
   <div class="dashboard-sections">
     <!-- Yield by Zone -->
-    <div class="section-card glass-panel flex-2">
+    <div class="section-card glass-panel flex-2 zone-chart-card">
       <div class="section-header">
         <div class="sh-title">
           <h3>ผลผลิตตามโซนส่งเสริม (ตัน)</h3>
           <span class="interactive-hint">💡 คลิกแท่งโซนเพื่อเปิดดูแปลงอ้อยในโซนนั้น</span>
         </div>
+        <span class="chart-unit-badge" *ngIf="zoneData().length > 0">ทั้งหมด {{ zoneData().length }} โซน</span>
       </div>
 
-      <div class="chart-placeholder">
-        <div class="bar-chart">
-          <div
-            class="bar clickable-zone-bar"
-            *ngFor="let zone of zoneData()"
-            [style.height]="(maxYield() > 0 ? (zone.yield / maxYield()) * 100 : 0) + '%'"
-            [title]="zone.name + ': ' + (zone.yield | number:'1.0-0') + ' ตัน (คลิกดูแปลง)'"
-            (click)="drillIntoZone(zone.name)"
-          >
-            <span>{{ zone.name }}</span>
-            <div class="bar-tooltip">{{ zone.yield | number:'1.0-0' }} ตัน</div>
+      <div class="zone-chart-stage" *ngIf="zoneData().length > 0; else emptyZoneChart">
+        <!-- Y-Axis Labels -->
+        <div class="chart-y-axis">
+          <span *ngFor="let tick of zoneChartStats().yTicks">{{ formatCompactTons(tick) }}</span>
+        </div>
+
+        <!-- Plot Area with Horizontal Gridlines & Sleek Bars -->
+        <div class="chart-plot-area">
+          <div class="chart-gridlines">
+            <div class="grid-line" *ngFor="let tick of zoneChartStats().yTicks"></div>
           </div>
+
+          <div class="bar-chart">
+            <div
+              class="bar-col"
+              *ngFor="let zone of zoneData(); let i = index"
+              (click)="drillIntoZone(zone.name)"
+              [title]="zone.name + ': ' + (zone.yield | number:'1.0-0') + ' ตัน · เฉลี่ย ' + (zone.avgYield | number:'1.0-2') + ' ตัน/ไร่ (คลิกดูแปลง)'"
+            >
+              <div class="bar-track">
+                <div
+                  class="bar clickable-zone-bar"
+                  [class.top-bar]="i === 0"
+                  [style.height.%]="zoneChartStats().niceMax > 0 ? (zone.yield / zoneChartStats().niceMax) * 100 : 0"
+                >
+                  <span class="bar-val-top">{{ formatCompactTons(zone.yield) }}</span>
+                  <div class="bar-tooltip">
+                    <strong>โซน {{ zone.name }}</strong>
+                    <span>{{ zone.yield | number:'1.0-0' }} ตัน</span>
+                    <small>{{ zone.area | number:'1.0-0' }} ไร่ · {{ zone.avgYield | number:'1.0-2' }} ตัน/ไร่</small>
+                  </div>
+                </div>
+              </div>
+              <span class="bar-x-label">{{ zone.name }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #emptyZoneChart>
+        <p class="empty-note">ไม่มีข้อมูลผลผลิตตามโซนสำหรับตัวกรองที่เลือก</p>
+      </ng-template>
+
+      <!-- Executive Summary Strip -->
+      <div class="zone-chart-summary" *ngIf="zoneChartStats().topZone as top">
+        <div class="z-stat">
+          <span class="z-stat-label">🏆 โซนผลผลิตสูงสุด</span>
+          <strong class="z-stat-val highlight">โซน {{ top.name }} ({{ top.yield | number:'1.0-0' }} ตัน)</strong>
+        </div>
+        <div class="z-stat">
+          <span class="z-stat-label">📦 ผลผลิตรวมทุกโซน</span>
+          <strong class="z-stat-val">{{ zoneChartStats().totalTons | number:'1.0-0' }} ตัน</strong>
+        </div>
+        <div class="z-stat">
+          <span class="z-stat-label">⚖️ ค่าเฉลี่ยต่อโซน</span>
+          <strong class="z-stat-val">{{ zoneChartStats().avgPerZone | number:'1.0-0' }} ตัน</strong>
         </div>
       </div>
     </div>
 
     <!-- Average Yield by Zone -->
-    <div class="section-card glass-panel flex-1">
+    <div class="section-card glass-panel flex-1 zone-avg-card">
       <div class="section-header">
         <div class="sh-title">
           <h3>ผลผลิตเฉลี่ยตามโซน</h3>
@@ -358,17 +403,26 @@
           class="activity-item clickable-activity"
           *ngFor="let zone of zoneData(); let i = index"
           (click)="drillIntoZone(zone.name)"
-          [title]="'คลิกเพื่อดูแปลงใน ' + zone.name"
+          [title]="'คลิกเพื่อดูแปลงในโซน ' + zone.name"
         >
-          <div class="act-dot" [ngClass]="{'warning': i > 1}"></div>
+          <span class="rank-pill" [class.top]="i < 3">{{ i + 1 }}</span>
           <div class="act-content">
-            <div>
-              <strong>{{ zone.name }}</strong>
-              <span>{{ zone.area | number:'1.0-0' }} ไร่</span>
+            <div class="act-row-top">
+              <div class="act-meta">
+                <strong>โซน {{ zone.name }}</strong>
+                <span>{{ zone.area | number:'1.0-0' }} ไร่</span>
+              </div>
+              <div class="yield-badge-group">
+                <strong class="yield-val">{{ zone.avgYield | number:'1.0-2' }} ตัน/ไร่</strong>
+                <span class="zone-arrow">➔</span>
+              </div>
             </div>
-            <div class="yield-badge-group">
-              <strong class="yield-val">{{ zone.avgYield | number:'1.0-2' }} ตัน/ไร่</strong>
-              <span class="zone-arrow">➔</span>
+            <div class="mini-progress-track">
+              <div
+                class="mini-progress-fill"
+                [class.top]="i < 3"
+                [style.width.%]="(zone.avgYield / zoneChartStats().maxAvgYield) * 100"
+              ></div>
             </div>
           </div>
         </div>
@@ -389,10 +443,14 @@
     <div class="grouped-bar-chart">
       <div class="grouped-bar-group" *ngFor="let t of yieldTrendChart()">
         <div class="grouped-bars">
-          <div class="grouped-bar actual" [style.height.%]="t.actualPct" [title]="'ผลจริง: ' + (t.actual | number:'1.0-0') + ' ตัน'"></div>
-          <div class="grouped-bar target" *ngIf="t.target !== null" [style.height.%]="t.targetPct" [title]="'เป้าหมาย: ' + (t.target | number:'1.0-0') + ' ตัน'"></div>
+          <div class="grouped-bar actual" [style.height.%]="t.actualPct" [title]="'ผลจริง: ' + (t.actual | number:'1.0-0') + ' ตัน'">
+            <span class="gb-val">{{ formatCompactTons(t.actual) }}</span>
+          </div>
+          <div class="grouped-bar target" *ngIf="t.target !== null" [style.height.%]="t.targetPct" [title]="'เป้าหมาย: ' + (t.target | number:'1.0-0') + ' ตัน'">
+            <span class="gb-val muted">{{ formatCompactTons(t.target) }}</span>
+          </div>
         </div>
-        <span class="grouped-bar-label">{{ t.year }}</span>
+        <span class="grouped-bar-label">ฤดู {{ t.year }}</span>
       </div>
     </div>
 

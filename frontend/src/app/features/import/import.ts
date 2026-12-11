@@ -32,6 +32,7 @@ export class Import implements OnInit {
   // Template columns guide for preview modal
   templateColumns = [
     { name: 'เลขโควตา', desc: 'รหัสโควตาชาวไร่ (เช่น 0000344789)', req: true, sample: '0000344789' },
+    { name: 'เลขบัตรประชาชน', desc: 'เลขบัตรประชาชน 13 หลัก (ระบบจะสร้างบัญชีเข้าพอร์ทัลชาวไร่ให้อัตโนมัติ)', req: false, sample: '1310100998877' },
     { name: 'ชื่อเกษตรกร', desc: 'ชื่อ-นามสกุลลูกไร่', req: true, sample: 'นางสาวยุพิน จำปาศรี' },
     { name: 'เลขแปลงintech', desc: 'รหัสแปลงเฉพาะ (เช่น 03-0000344789-9001)', req: true, sample: '03-0000344789-9001' },
     { name: 'โซน', desc: 'รหัสโซนส่งเสริม (01-10)', req: true, sample: '03' },

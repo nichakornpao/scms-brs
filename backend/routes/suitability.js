@@ -30,6 +30,149 @@ router.get('/plots/:plot_id/suitability', authRequired, requirePlotOwnership, as
   res.json({ assessment, recommendations: recommendationsRes.recordset });
 }));
 
+// GET /api/suitability/staff-feed -> recent suitability assessments across Buriram farmers for Staff Monitoring Center
+router.get('/suitability/staff-feed', authRequired, asyncHandler(async (req, res) => {
+  if (req.user.roleCode === 'FARMER') {
+    throw new AppError('เฉพาะเจ้าหน้าที่โรงงานเท่านั้นที่เข้าถึงข้อมูลรวมได้', 403);
+  }
+
+  const search = String(req.query.search || '').trim();
+  const level = String(req.query.level || '').trim().toUpperCase();
+  const zone = String(req.query.zone || '').trim();
+  const limit = Math.min(300, Math.max(10, Number.parseInt(req.query.limit, 10) || 150));
+
+  const pool = await poolPromise;
+
+  const whereParts = ['p.Province = @buriram'];
+  const listReq = pool.request().input('buriram', BURIRAM_PROVINCE).input('limit', limit);
+
+  if (['S1', 'S2', 'S3', 'N'].includes(level)) {
+    whereParts.push('sa.SuitabilityLevel = @level');
+    listReq.input('level', level);
+  }
+  if (zone) {
+    whereParts.push('f.ZoneCode = @zone');
+    listReq.input('zone', zone);
+  }
+  if (search) {
+    whereParts.push(`(
+      f.FullName LIKE @search OR
+      f.QuotaCode LIKE @search OR
+      p.PlotCode LIKE @search OR
+      p.Subdistrict LIKE @search OR
+      p.District LIKE @search
+    )`);
+    listReq.input('search', `%${search}%`);
+  }
+
+  const whereSql = whereParts.join(' AND ');
+
+  const [listRes, summaryRes, zonesRes] = await Promise.all([
+    listReq.query(`
+      SELECT TOP (@limit)
+        sa.AssessmentID,
+        sa.PlotID,
+        p.PlotCode,
+        p.AreaRai,
+        p.Subdistrict,
+        p.District,
+        f.FarmerID,
+        f.FullName AS FarmerName,
+        f.QuotaCode,
+        f.ZoneCode,
+        f.SectionCode,
+        sa.SuitabilityLevel,
+        sa.TotalScore,
+        sa.AssessmentDate,
+        sa.CreatedAt,
+        st.PH,
+        st.OM,
+        st.NitrogenN,
+        st.PhosphorusP,
+        st.PotassiumK,
+        st.Source AS SoilSource,
+        yp.PredictedYieldPerRai,
+        yp.PredictedTons
+      FROM SUITABILITY_ASSESSMENTS sa
+      JOIN FARM_PLOTS p ON p.PlotID = sa.PlotID
+      JOIN FARMERS f ON f.FarmerID = p.FarmerID
+      OUTER APPLY (
+        SELECT TOP 1 PH, OM, NitrogenN, PhosphorusP, PotassiumK, Source
+        FROM SOIL_TESTS s
+        WHERE s.PlotID = sa.PlotID AND s.CreatedAt <= DATEADD(MINUTE, 5, sa.CreatedAt)
+        ORDER BY s.CreatedAt DESC, s.SoilTestID DESC
+      ) st
+      OUTER APPLY (
+        SELECT TOP 1 PredictedYieldPerRai, PredictedTons
+        FROM YIELD_PREDICTIONS y
+        WHERE y.SuitabilityAssessmentID = sa.AssessmentID
+        ORDER BY y.PredictionID DESC
+      ) yp
+      WHERE ${whereSql}
+      ORDER BY sa.CreatedAt DESC, sa.AssessmentID DESC
+    `),
+    pool.request().input('buriram', BURIRAM_PROVINCE).query(`
+      SELECT
+        COUNT(*) AS TotalAssessments,
+        COUNT(DISTINCT sa.PlotID) AS UniquePlots,
+        COUNT(DISTINCT p.FarmerID) AS UniqueFarmers,
+        SUM(CASE WHEN sa.SuitabilityLevel IN ('S1', 'S2') THEN 1 ELSE 0 END) AS GoodCount,
+        SUM(CASE WHEN sa.SuitabilityLevel IN ('S3', 'N') THEN 1 ELSE 0 END) AS NeedsActionCount,
+        ISNULL(SUM(p.AreaRai), 0) AS TotalAreaRai
+      FROM SUITABILITY_ASSESSMENTS sa
+      JOIN FARM_PLOTS p ON p.PlotID = sa.PlotID
+      WHERE p.Province = @buriram
+    `),
+    pool.request().input('buriram', BURIRAM_PROVINCE).query(`
+      SELECT DISTINCT f.ZoneCode
+      FROM SUITABILITY_ASSESSMENTS sa
+      JOIN FARM_PLOTS p ON p.PlotID = sa.PlotID
+      JOIN FARMERS f ON f.FarmerID = p.FarmerID
+      WHERE p.Province = @buriram AND f.ZoneCode IS NOT NULL AND LTRIM(RTRIM(f.ZoneCode)) <> ''
+      ORDER BY f.ZoneCode
+    `),
+  ]);
+
+  const rows = listRes.recordset || [];
+  const ids = rows.map(r => Number(r.AssessmentID)).filter(Number.isInteger);
+  const recMap = new Map();
+
+  if (ids.length) {
+    const recRes = await pool.request().query(`
+      SELECT SuitabilityAssessmentID, RecommendationType, RecommendationText, Priority
+      FROM RECOMMENDATIONS
+      WHERE SuitabilityAssessmentID IN (${ids.join(',')})
+      ORDER BY Priority ASC, RecommendationID ASC
+    `);
+    for (const r of recRes.recordset) {
+      const key = Number(r.SuitabilityAssessmentID);
+      if (!recMap.has(key)) recMap.set(key, []);
+      recMap.get(key).push({
+        type: r.RecommendationType,
+        text: r.RecommendationText,
+        priority: r.Priority,
+      });
+    }
+  }
+
+  const s = summaryRes.recordset[0] || {};
+  res.json({
+    summary: {
+      totalAssessments: Number(s.TotalAssessments || 0),
+      uniquePlots: Number(s.UniquePlots || 0),
+      uniqueFarmers: Number(s.UniqueFarmers || 0),
+      goodCount: Number(s.GoodCount || 0),
+      needsActionCount: Number(s.NeedsActionCount || 0),
+      totalAreaRai: Math.round(Number(s.TotalAreaRai || 0) * 100) / 100,
+    },
+    zones: (zonesRes.recordset || []).map(z => z.ZoneCode),
+    data: rows.map(row => ({
+      ...row,
+      recommendations: recMap.get(Number(row.AssessmentID)) || [],
+    })),
+  });
+}));
+
 // GET /api/suitability/my-history -> suitability assessment history for the logged-in farmer's own plots
 router.get('/suitability/my-history', authRequired, asyncHandler(async (req, res) => {
   const farmerId = req.user.roleCode === 'FARMER'

@@ -219,6 +219,41 @@ export class Dashboard implements OnInit {
     }));
   });
 
+  zoneChartStats = computed(() => {
+    const zones = this.zoneData();
+    if (!zones.length) {
+      return {
+        niceMax: 100,
+        yTicks: [100, 75, 50, 25, 0],
+        totalTons: 0,
+        avgPerZone: 0,
+        topZone: null as ZoneYield | null,
+        maxAvgYield: 1,
+      };
+    }
+
+    const rawMax = Math.max(...zones.map((z) => Number(z.yield) || 0), 1);
+    // Round up Y-axis max to a clean human-friendly tick ceiling
+    const magnitude = Math.pow(10, Math.floor(Math.log10(rawMax)));
+    const niceMax = Math.ceil((rawMax / magnitude) * 2) / 2 * magnitude;
+    const yTicks = [1, 0.75, 0.5, 0.25, 0].map((f) => Math.round(niceMax * f));
+
+    const totalTons = zones.reduce((s, z) => s + (Number(z.yield) || 0), 0);
+    const avgPerZone = totalTons / zones.length;
+    const topZone = zones.reduce((best, z) => ((z.yield || 0) > (best.yield || 0) ? z : best), zones[0]);
+    const maxAvgYield = Math.max(...zones.map((z) => Number(z.avgYield) || 0), 1);
+
+    return { niceMax, yTicks, totalTons, avgPerZone, topZone, maxAvgYield };
+  });
+
+  formatCompactTons(val: number | null | undefined): string {
+    const n = Number(val) || 0;
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+    if (n >= 10_000) return `${Math.round(n / 1_000)}k`;
+    if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
+    return `${Math.round(n)}`;
+  }
+
   ngOnInit() {
     this.fetchFilterOptions();
     this.fetchDashboardData();

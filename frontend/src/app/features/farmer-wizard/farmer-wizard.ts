@@ -1,11 +1,14 @@
-import { Component, signal, computed, inject } from '@angular/core';
+import { Component, OnInit, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FarmerService } from '../../services/api/farmer.service';
-import { SuitabilityService } from '../../services/api/suitability.service';
+import { SuitabilityService, StaffSuitabilityItem } from '../../services/api/suitability.service';
 import { SoilService, BuriramSoilSeries } from '../../services/api/soil.service';
+import { RequisitionService, StaffRequisition } from '../../services/api/requisition.service';
 import { FarmerQuotaResult, FarmerWizardPlot, RecommendationCalculateResult, SoilTest } from '../../models/api.models';
+import { printSoilAssessmentReport } from '../../core/utils/soil-report-printer';
 
 interface WizardPlot extends FarmerWizardPlot {
   selected?: boolean;
@@ -14,14 +17,76 @@ interface WizardPlot extends FarmerWizardPlot {
 @Component({
   selector: 'app-farmer-wizard',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './farmer-wizard.html',
   styleUrls: ['./farmer-wizard.scss']
 })
-export class FarmerWizard {
+export class FarmerWizard implements OnInit {
   private farmerService = inject(FarmerService);
   private suitabilityService = inject(SuitabilityService);
   private soilService = inject(SoilService);
+  private requisitionService = inject(RequisitionService);
+  private route = inject(ActivatedRoute);
+
+  // Page Mode: Requisition Requests (default) & Soil Assessment Monitoring Center
+  activeTab = signal<'requests' | 'monitoring'>('requests');
+
+  // Requisition Requests State (Zone-grouped approval workflow)
+  reqItems = signal<StaffRequisition[]>([]);
+  reqSummary = signal({
+    total: 0,
+    pendingCount: 0,
+    urgentPendingCount: 0,
+    approvedCount: 0,
+    pickedUpCount: 0,
+    rejectedCount: 0,
+  });
+  reqZones = signal<string[]>([]);
+  myAssignedZones = signal<string | null>(null);
+  isLoadingReqs = signal<boolean>(true);
+  reqError = signal<string | null>(null);
+  reqSearch = signal<string>('');
+  reqStatus = signal<string>('');
+  reqZone = signal<string>('');
+  reqUrgentOnly = signal<boolean>(false);
+  reqMyZonesOnly = signal<boolean>(false);
+  reviewNotes: Record<number, string> = {};
+  reviewingReqId = signal<number | null>(null);
+  pickingUpReqId = signal<number | null>(null);
+  deletingReqId = signal<number | null>(null);
+  private reqSearchTimer: any = null;
+
+  reqGroupedByZone = computed(() => {
+    const groups = new Map<string, StaffRequisition[]>();
+    for (const r of this.reqItems()) {
+      const z = r.ZoneCode ? `โซน ${r.ZoneCode}` : 'ไม่ระบุโซน';
+      if (!groups.has(z)) groups.set(z, []);
+      groups.get(z)!.push(r);
+    }
+    return Array.from(groups.entries()).map(([zoneLabel, items]) => ({
+      zoneLabel,
+      items,
+      pendingCount: items.filter((i) => i.Status === 'PENDING').length,
+    }));
+  });
+
+  // Monitoring Center State
+  feedItems = signal<StaffSuitabilityItem[]>([]);
+  feedSummary = signal({
+    totalAssessments: 0,
+    uniquePlots: 0,
+    uniqueFarmers: 0,
+    goodCount: 0,
+    needsActionCount: 0,
+    totalAreaRai: 0,
+  });
+  feedZones = signal<string[]>([]);
+  isLoadingFeed = signal<boolean>(true);
+  feedError = signal<string | null>(null);
+  feedSearch = signal<string>('');
+  feedLevel = signal<string>('');
+  feedZone = signal<string>('');
+  deletingId = signal<number | null>(null);
 
   currentStep = signal<number>(1);
 
@@ -71,6 +136,248 @@ export class FarmerWizard {
     const sum = this.selectedPlots().reduce((acc, p) => acc + (p.AreaRai || 0), 0);
     return Math.round(sum * 100) / 100;
   });
+
+  ngOnInit() {
+    this.route.queryParamMap.subscribe((params) => {
+      const tab = params.get('tab');
+      const zone = params.get('zone');
+      if (tab === 'requests' || tab === 'monitoring') {
+        this.activeTab.set(tab);
+      }
+      if (zone) {
+        this.reqZone.set(zone);
+      }
+      this.loadRequisitions();
+      this.loadStaffFeed();
+    });
+  }
+
+  async loadRequisitions() {
+    this.isLoadingReqs.set(true);
+    this.reqError.set(null);
+    try {
+      const res = await this.requisitionService.list({
+        status: this.reqStatus() || undefined,
+        zone: this.reqZone() || undefined,
+        search: this.reqSearch().trim() || undefined,
+        urgentOnly: this.reqUrgentOnly(),
+        myZonesOnly: this.reqMyZonesOnly(),
+      });
+      this.reqItems.set(res.data || []);
+      if (res.summary) this.reqSummary.set(res.summary);
+      if (res.zones) this.reqZones.set(res.zones);
+      this.myAssignedZones.set(res.myAssignedZones || null);
+    } catch (err) {
+      console.error(err);
+      this.reqError.set('ไม่สามารถโหลดรายการคำขอเบิกปุ๋ยจากชาวไร่ได้');
+    } finally {
+      this.isLoadingReqs.set(false);
+    }
+  }
+
+  setReqStatus(st: string) {
+    this.reqStatus.set(st);
+    this.loadRequisitions();
+  }
+
+  onReqSearchChange(val: string) {
+    this.reqSearch.set(val);
+    if (this.reqSearchTimer) clearTimeout(this.reqSearchTimer);
+    this.reqSearchTimer = setTimeout(() => {
+      this.loadRequisitions();
+    }, 220);
+  }
+
+  async togglePickedUp(req: StaffRequisition, pickedUp: boolean) {
+    const promptMsg = pickedUp
+      ? `ยืนยันว่า ${req.FarmerName} (แปลง ${req.PlotCode}) เข้ารับปุ๋ย/วัสดุเรียบร้อยแล้วใช่หรือไม่?`
+      : `ต้องการย้อนสถานะของ ${req.FarmerName} กลับเป็น "อนุมัติแล้ว (รอรับของ)" ใช่หรือไม่?`;
+    if (!window.confirm(promptMsg)) return;
+
+    this.pickingUpReqId.set(req.RequisitionID);
+    try {
+      await this.requisitionService.markPickedUp(req.RequisitionID, pickedUp);
+      await this.loadRequisitions();
+    } catch (err: any) {
+      window.alert(err?.error?.error || 'ไม่สามารถอัปเดตสถานะการรับของได้');
+    } finally {
+      this.pickingUpReqId.set(null);
+    }
+  }
+
+  toggleReqUrgentOnly() {
+    this.reqUrgentOnly.update((v) => !v);
+    this.loadRequisitions();
+  }
+
+  toggleReqMyZonesOnly() {
+    this.reqMyZonesOnly.update((v) => !v);
+    this.loadRequisitions();
+  }
+
+  async reviewRequisition(req: StaffRequisition, decision: 'APPROVED' | 'REJECTED') {
+    const label = decision === 'APPROVED' ? 'อนุมัติคำขอเบิกปุ๋ย' : 'ไม่อนุมัติคำขอเบิกปุ๋ย';
+    if (!window.confirm(`ยืนยัน${label}ของ ${req.FarmerName} (แปลง ${req.PlotCode}) ใช่หรือไม่?`)) {
+      return;
+    }
+
+    this.reviewingReqId.set(req.RequisitionID);
+    try {
+      const note = (this.reviewNotes[req.RequisitionID] || '').trim();
+      await this.requisitionService.review(req.RequisitionID, {
+        status: decision,
+        adminNote: note || undefined,
+      });
+      await this.loadRequisitions();
+    } catch (err: any) {
+      window.alert(err?.error?.error || 'ไม่สามารถบันทึกผลการพิจารณาได้');
+    } finally {
+      this.reviewingReqId.set(null);
+    }
+  }
+
+  async deleteRequisition(req: StaffRequisition) {
+    if (!window.confirm(`ต้องการลบคำขอเบิกปุ๋ยของ ${req.FarmerName} (แปลง ${req.PlotCode}) ใช่หรือไม่?`)) {
+      return;
+    }
+    this.deletingReqId.set(req.RequisitionID);
+    try {
+      await this.requisitionService.delete(req.RequisitionID);
+      await this.loadRequisitions();
+    } catch {
+      window.alert('ไม่สามารถลบคำขอได้');
+    } finally {
+      this.deletingReqId.set(null);
+    }
+  }
+
+  emailStatusLabel(req: StaffRequisition): string {
+    if (req.EmailDeliveryStatus === 'SENT') return `ส่งอีเมลแจ้งเตือนแล้ว (${req.EmailRecipientCount} คน)`;
+    if (req.EmailDeliveryStatus === 'SKIPPED_NO_SMTP') return 'แจ้งเตือนกระดิ่งหน้าเว็บ (รอตั้งค่า SMTP)';
+    if (req.EmailDeliveryStatus === 'NO_RECIPIENTS') return 'แจ้งเตือนกระดิ่งหน้าเว็บ (ไม่มีผู้รับเมลในโซนนี้)';
+    if (req.EmailDeliveryStatus === 'FAILED') return 'ส่งอีเมลไม่สำเร็จ (แจ้งกระดิ่งแล้ว)';
+    return 'แจ้งเตือนกระดิ่งหน้าเว็บ';
+  }
+
+  async loadStaffFeed() {
+    this.isLoadingFeed.set(true);
+    this.feedError.set(null);
+    try {
+      const res = await this.suitabilityService.staffFeed({
+        search: this.feedSearch().trim() || undefined,
+        level: this.feedLevel() || undefined,
+        zone: this.feedZone() || undefined,
+        limit: 150,
+      });
+      this.feedItems.set(res.data || []);
+      if (res.summary) this.feedSummary.set(res.summary);
+      if (res.zones) this.feedZones.set(res.zones);
+    } catch (err) {
+      console.error(err);
+      this.feedError.set('ไม่สามารถโหลดรายการประเมินดินจากชาวไร่ได้');
+    } finally {
+      this.isLoadingFeed.set(false);
+    }
+  }
+
+  setFeedLevel(lvl: string) {
+    this.feedLevel.set(lvl);
+    this.loadStaffFeed();
+  }
+
+  clearFeedFilters() {
+    this.feedSearch.set('');
+    this.feedLevel.set('');
+    this.feedZone.set('');
+    this.loadStaffFeed();
+  }
+
+  formatThaiDateTime(raw: string | Date | null | undefined): string {
+    if (!raw) return '-';
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return '-';
+    const dd = String(d.getUTCDate()).padStart(2, '0');
+    const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const beYear = d.getUTCFullYear() + 543;
+    const hh = String(d.getUTCHours()).padStart(2, '0');
+    const min = String(d.getUTCMinutes()).padStart(2, '0');
+    return `${dd}/${mm}/${beYear} ${hh}:${min} น.`;
+  }
+
+  getRequisitionSummary(item: StaffSuitabilityItem): string[] {
+    const area = Number(item.AreaRai || 0);
+    const factors = new Set(
+      (item.recommendations || []).map((r) => String(r.type || '').trim().toLowerCase())
+    );
+    const tags: string[] = [];
+    if (factors.has('ph')) {
+      const kg = Math.round(area * 150).toLocaleString('th-TH');
+      tags.push(`ปูนขาว/โดโลไมต์ ${area > 0 ? kg + ' กก.' : '150 กก./ไร่'}`);
+    }
+    if (factors.has('om')) {
+      const tons = (area * 2).toLocaleString('th-TH', { maximumFractionDigits: 1 });
+      tags.push(`ปุ๋ยคอก/ขี้เค้ก ${area > 0 ? tons + ' ตัน' : '2 ตัน/ไร่'}`);
+    }
+    if (factors.has('p')) {
+      const bags = Math.max(1, Math.ceil(area));
+      tags.push(`ปุ๋ยรองพื้น (P) ${area > 0 ? bags + ' กระสอบ' : '50 กก./ไร่'}`);
+    }
+    if (factors.has('k')) {
+      const bags = Math.max(1, Math.ceil(area));
+      tags.push(`ปุ๋ยเพิ่มความหวาน (K) ${area > 0 ? bags + ' กระสอบ' : '50 กก./ไร่'}`);
+    }
+    if (tags.length === 0) {
+      tags.push('ดินอยู่ในเกณฑ์ดี ไม่ต้องเบิกวัสดุปรับปรุงดินเพิ่มเติม');
+    }
+    return tags;
+  }
+
+  printFeedItem(item: StaffSuitabilityItem) {
+    printSoilAssessmentReport({
+      farmerName: item.FarmerName || '-',
+      quotaCode: item.QuotaCode || '-',
+      plotLabel: item.PlotCode,
+      locationLabel: `ต.${item.Subdistrict || '-'} อ.${item.District || '-'} จ.บุรีรัมย์`,
+      totalAreaRai: Number(item.AreaRai || 0),
+      assessedAt: item.CreatedAt || item.AssessmentDate,
+      soil: {
+        ph: item.PH,
+        om: item.OM,
+        n: item.NitrogenN,
+        p: item.PhosphorusP,
+        k: item.PotassiumK,
+        source: item.SoilSource || '-',
+      },
+      suitabilityClass: item.SuitabilityLevel,
+      suitabilityScore: item.TotalScore,
+      economics:
+        item.PredictedYieldPerRai != null
+          ? {
+              insufficientData: false,
+              predictedYield: item.PredictedYieldPerRai,
+              predictedTons: item.PredictedTons,
+            }
+          : undefined,
+      recommendations: item.recommendations || [],
+    });
+  }
+
+  async deleteFeedItem(item: StaffSuitabilityItem) {
+    const id = Number(item.AssessmentID);
+    if (!Number.isInteger(id)) return;
+    if (!window.confirm(`ต้องการลบประวัติการประเมินของแปลง ${item.PlotCode} (${item.FarmerName}) ใช่หรือไม่?`)) {
+      return;
+    }
+    this.deletingId.set(id);
+    try {
+      await this.suitabilityService.deleteAssessment(id);
+      await this.loadStaffFeed();
+    } catch {
+      window.alert('ไม่สามารถลบรายการประเมินได้ กรุณาลองใหม่อีกครั้ง');
+    } finally {
+      this.deletingId.set(null);
+    }
+  }
 
   selectQuickQuota(code: string) {
     this.quotaCode.set(code);
@@ -226,6 +533,7 @@ export class FarmerWizard {
         ...this.soilData(),
         source
       }));
+      this.loadStaffFeed();
     } catch (err) {
       console.error(err);
       this.recommendation.set(null);

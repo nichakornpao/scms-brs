@@ -12,7 +12,7 @@
     <!-- Farmer Welcome Hero -->
     <section class="hero-card">
       <div class="hero-left">
-        <span class="hero-tag">👨‍🌾 เกษตรกรคู่สัญญา BRR</span>
+        <span class="hero-tag">เกษตรกรคู่สัญญา BRR</span>
         <h1>สวัสดีคุณ {{ f.FullName }}</h1>
         <div class="hero-meta">
           <span>รหัสโควตา: <strong>{{ f.QuotaCode }}</strong></span>
@@ -20,6 +20,42 @@
           <span *ngIf="f.CitizenID">บัตรประชาชน: <strong>{{ formatCitizenId(f.CitizenID) }}</strong></span>
         </div>
       </div>
+
+      <a
+        class="hero-budget-card"
+        [routerLink]="['/suitability']"
+        [queryParams]="{ tab: 'history' }"
+        title="คลิกดูรายละเอียดคำขอเบิกปุ๋ยและวัสดุปรับปรุงดิน"
+      >
+        <div class="hbc-top">
+          <span class="hbc-label">ยอดรวมขอเบิกปุ๋ย / งบปรับปรุงดิน</span>
+          <span class="hbc-link">ดูรายการ →</span>
+        </div>
+        <div class="hbc-amount">
+          <strong>{{ budgetSummary().displayTotal | number:'1.0-0' }}</strong>
+          <span>บาท</span>
+        </div>
+        <div class="hbc-breakdown" *ngIf="budgetSummary().reqEstimatedBaht > 0 && budgetSummary().recordedMaterialCost > 0">
+          คำขอออนไลน์ {{ budgetSummary().reqEstimatedBaht | number:'1.0-0' }} บ. · บันทึกแปลง {{ budgetSummary().recordedMaterialCost | number:'1.0-0' }} บ.
+        </div>
+        <div class="hbc-breakdown" *ngIf="budgetSummary().subsidyApproved > 0 && budgetSummary().reqEstimatedBaht === 0 && budgetSummary().recordedMaterialCost === 0">
+          วงเงินส่งเสริมที่ได้รับอนุมัติจากโรงงาน
+        </div>
+        <div class="hbc-pills">
+          <span class="hbc-pill pending" *ngIf="budgetSummary().pendingCount > 0">
+            รออนุมัติ {{ budgetSummary().pendingCount }}
+          </span>
+          <span class="hbc-pill approved" *ngIf="budgetSummary().approvedCount > 0">
+            อนุมัติแล้ว {{ budgetSummary().approvedCount }}
+          </span>
+          <span class="hbc-pill picked" *ngIf="budgetSummary().pickedUpCount > 0">
+            รับของแล้ว {{ budgetSummary().pickedUpCount }}
+          </span>
+          <span class="hbc-pill neutral" *ngIf="budgetSummary().totalRequests === 0">
+            ยังไม่มีคำขอเบิกออนไลน์
+          </span>
+        </div>
+      </a>
     </section>
 
     <!-- Summary KPI Strip -->

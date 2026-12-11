@@ -1,36 +1,32 @@
 <div class="settings-container fade-in">
   <div class="header-section glass-panel">
     <div class="title-area">
-      <div class="icon-box">⚙️</div>
+      <div class="icon-box" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path
+            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
+          </path>
+        </svg>
+      </div>
       <div>
-        <h1 class="gradient-text">การตั้งค่าระบบ (Settings)</h1>
-        <p>จัดการข้อมูลผู้ใช้งาน การแจ้งเตือน และปรับแต่งระบบ</p>
+        <h1 class="gradient-text">การตั้งค่าระบบและผู้ใช้งาน (Settings)</h1>
+        <p>จัดการบัญชีผู้ดูแลระบบ กำหนดโซนที่รับผิดชอบ และตั้งค่าการรับอีเมลแจ้งเตือนรายบุคคล</p>
       </div>
     </div>
-    <div class="action-area">
-      <button class="btn-glow" [disabled]="isSaving()" (click)="saveSettings()">
-        <span class="icon" *ngIf="!isSaving()">💾</span>
-        <div class="spinner-small" *ngIf="isSaving()"></div>
-        {{ isSaving() ? 'กำลังบันทึก...' : 'บันทึกการตั้งค่า' }}
-      </button>
-    </div>
-  </div>
-  
-  <div class="success-alert" *ngIf="saveSuccess()">
-    ✅ บันทึกการตั้งค่าเรียบร้อยแล้ว
   </div>
 
-  <!-- Admin / User Management — ADMIN role only. The backend independently
-       enforces this with a real 403 for any other role; this *ngIf only
-       controls whether the panel renders in this browser session. -->
+  <!-- Admin / User Management — internal ADMIN accounts + Zone & Email Alert routing -->
   <div class="settings-card glass-panel user-mgmt-card" *ngIf="isAdmin">
-    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+    <div class="card-header"
+      style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
       <div>
-        <h2>🛡️ จัดการผู้ใช้งานระบบ (User Management)</h2>
-        <p>ดูรายชื่อผู้ใช้งาน บทบาท และสถานะ พร้อมลงทะเบียนบัญชีชาวไร่ BRR ด้วยเลขบัตรประชาชน — เฉพาะผู้ดูแลระบบ (ADMIN)</p>
+        <h2>จัดการผู้ใช้งานระบบและการรับแจ้งเตือนรายโซน</h2>
+        <p>เลือกโซนที่รับผิดชอบและเปิด-ปิดการรับอีเมลแจ้งเตือนคำขอเบิกปุ๋ยแยกเป็นรายบุคคล (คำขอจากโซนใดจะแจ้งเตือนไปยังแอดมินที่ดูแลโซนนั้น)</p>
       </div>
-      <button type="button" class="btn-primary-solid" (click)="openFarmerRegModal()">
-        🪪 ลงทะเบียนบัญชีชาวไร่ (บัตรประชาชน)
+      <button type="button" class="btn-primary-solid" (click)="openCreateModal()">
+        + เพิ่มผู้ดูแลระบบ
       </button>
     </div>
 
@@ -41,35 +37,62 @@
         <thead>
           <tr>
             <th>ผู้ใช้งาน</th>
-            <th>ชื่อ-นามสกุล</th>
-            <th>บทบาท (Role)</th>
+            <th>ชื่อ-นามสกุล / อีเมล</th>
+            <th>โซนที่รับผิดชอบ</th>
+            <th>รับแจ้งเตือนทางอีเมล</th>
             <th>สถานะ</th>
-            <th>อัปเดตล่าสุด</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let u of users()" [class.is-self]="u.UserID === currentUserId">
+          <tr *ngFor="let u of users()" [class.is-self]="isSelfUser(u)">
             <td>
               <strong>{{ u.Username }}</strong>
-              <div *ngIf="u.QuotaCode" style="font-size: 0.76rem; color: #64748b; margin-top: 2px;">โควตา BRR: {{ u.QuotaCode }}</div>
+              <div style="margin-top: 3px;"><span class="role-badge" [attr.data-role]="u.RoleCode">{{ u.RoleName }}</span></div>
             </td>
-            <td>{{ u.FullName }}</td>
-            <td><span class="role-badge" [attr.data-role]="u.RoleCode">{{ u.RoleName }}</span></td>
-            <td><span class="status-badge" [class.active]="u.IsActive">{{ u.IsActive ? 'ใช้งานได้' : 'ปิดใช้งาน' }}</span></td>
-            <td>{{ u.UpdatedAt ? (u.UpdatedAt | date:'d MMM y, HH:mm') : '-' }}</td>
+            <td>
+              <div>{{ u.FullName }}</div>
+              <div style="font-size: 0.78rem; color: #64748b; margin-top: 2px;">{{ u.Email || 'ยังไม่ระบุอีเมล' }}</div>
+            </td>
+            <td>
+              <span class="zone-assign-pill" [class.all]="!u.AssignedZones">
+                {{ formatZonesLabel(u.AssignedZones) }}
+              </span>
+            </td>
+            <td>
+              <div class="email-toggle-cell">
+                <label class="switch" title="เปิด/ปิดการรับอีเมลแจ้งเตือนคำขอเบิกปุ๋ย">
+                  <input
+                    type="checkbox"
+                    [checked]="u.ReceiveEmailAlerts !== false"
+                    [disabled]="togglingEmailId() === u.UserID"
+                    (change)="toggleReceiveEmailQuick(u)"
+                  >
+                  <span class="slider"></span>
+                </label>
+                <div class="email-mode-note">
+                  <strong>{{ u.ReceiveEmailAlerts !== false ? 'เปิดรับเมล' : 'ปิดรับเมล' }}</strong>
+                  <span *ngIf="u.ReceiveEmailAlerts !== false">
+                    {{ u.EmailUrgentOnly ? 'เฉพาะเร่งด่วน' : 'รับทุกคำขอ' }}
+                  </span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="status-badge" [class.active]="u.IsActive">{{ u.IsActive ? 'ใช้งานได้' : 'ปิดใช้งาน' }}</span>
+            </td>
             <td style="display: flex; gap: 6px; justify-content: flex-end;">
-              <button
-                *ngIf="u.RoleCode === 'FARMER' && u.CitizenID"
-                class="edit-button"
-                [disabled]="resettingUserId() === u.UserID"
-                (click)="resetFarmerPassword(u)"
-                title="รีเซ็ตรหัสผ่านเป็นเลขท้าย 5 ตัวของบัตรประชาชน"
-              >
-                🔑 รีเซ็ต 5 ตัวท้าย
+              <button class="edit-button" (click)="openEdit(u)" title="แก้ไขข้อมูล โซน และการรับอีเมล">
+                แก้ไข
               </button>
-              <button class="edit-button" [disabled]="u.UserID === currentUserId" (click)="openEdit(u)" [title]="u.UserID === currentUserId ? 'ไม่สามารถแก้ไขบัญชีของตนเองได้' : 'แก้ไข'">
-                ✏️ แก้ไข
+              <button
+                class="edit-button"
+                style="color: #dc2626; border-color: #fecaca;"
+                [disabled]="isSelfUser(u) || deletingUserId() === u.UserID"
+                (click)="deleteUser(u)"
+                [title]="isSelfUser(u) ? 'ไม่สามารถลบบัญชีที่กำลังล็อกอินอยู่ได้' : 'ลบบัญชีผู้ใช้งานนี้'"
+              >
+                {{ deletingUserId() === u.UserID ? 'กำลังลบ...' : 'ลบ' }}
               </button>
             </td>
           </tr>
@@ -82,28 +105,80 @@
     <ng-template #loadingUsers>
       <p class="empty-note">กำลังโหลดรายชื่อผู้ใช้งาน...</p>
     </ng-template>
-    <p class="user-mgmt-note">หมายเหตุ: บัญชีของตนเอง (แถวที่ไฮไลต์) ไม่สามารถเปลี่ยนบทบาทหรือสถานะได้ — กรุณาให้ผู้ดูแลระบบท่านอื่นเป็นผู้ดำเนินการ</p>
+    <p class="user-mgmt-note">หมายเหตุ: หากกำหนดโซนให้แอดมิน (เช่น โซน 10) เมื่อชาวไร่ในโซน 10 ส่งคำขอเบิกปุ๋ย ระบบจะแจ้งเตือนผ่านกระดิ่งและอีเมลไปหาเฉพาะแอดมินที่ดูแลโซน 10 หรือแอดมินที่ตั้งค่าเป็น "ทุกโซน" — บัญชีชาวไร่จัดเก็บแยกในฐานข้อมูลทะเบียนเกษตรกร</p>
   </div>
 
-  <!-- Edit-user modal: pick role/status, then an explicit confirm step
-       before the PATCH /api/users/:id call actually fires. -->
+  <!-- Edit-user modal -->
   <div class="modal-backdrop" *ngIf="editingUser() as u" (click)="closeEdit()">
-    <div class="modal-panel" (click)="$event.stopPropagation()">
+    <div class="modal-panel" style="max-width: 500px; max-height: 90vh; overflow-y: auto;" (click)="$event.stopPropagation()">
       <ng-container *ngIf="!confirmStep()">
         <div class="modal-header">
-          <h3>แก้ไขผู้ใช้งาน</h3>
+          <h3>แก้ไขผู้ดูแลระบบ ({{ u.Username }})</h3>
           <button class="modal-close" (click)="closeEdit()">✕</button>
         </div>
-        <p class="modal-subject">{{ u.Username }} · {{ u.FullName }}</p>
 
         <div class="form-group">
-          <label>บทบาท (Role)</label>
-          <select class="form-control" [ngModel]="draftRoleId()" (ngModelChange)="draftRoleId.set($event)">
-            <option *ngFor="let r of roleOptions()" [value]="r.RoleID">{{ r.RoleName }} ({{ r.RoleCode }})</option>
-          </select>
+          <label>ชื่อ-นามสกุล *</label>
+          <input type="text" [(ngModel)]="draftFullName" class="form-control" placeholder="ระบุชื่อ-นามสกุล">
         </div>
 
         <div class="form-group">
+          <label>อีเมลสำหรับรับแจ้งเตือนคำขอเบิกปุ๋ย</label>
+          <input type="email" [(ngModel)]="draftEmail" class="form-control" placeholder="เช่น admin@buriramsugar.com">
+        </div>
+
+        <div class="form-group">
+          <label>เบอร์โทรศัพท์ (ไม่บังคับ)</label>
+          <input type="tel" [(ngModel)]="draftPhone" class="form-control" placeholder="เช่น 081-234-5678">
+        </div>
+
+        <div class="form-group">
+          <label>เปลี่ยนรหัสผ่านใหม่ (เว้นว่างหากไม่เปลี่ยน)</label>
+          <input type="password" autocomplete="new-password" [(ngModel)]="draftPassword" class="form-control"
+            placeholder="กรอกรหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)">
+        </div>
+
+        <div class="form-group">
+          <label>โซนที่รับผิดชอบ (รับกระดิ่งและอีเมลเฉพาะโซนที่เลือก)</label>
+          <div class="zone-picker">
+            <button type="button" class="zone-chip-btn" [class.active]="draftSelectedZones.length === 0" (click)="clearZones('draft')">
+              ทุกโซน (ทั้งหมด)
+            </button>
+            <button
+              type="button"
+              class="zone-chip-btn"
+              *ngFor="let z of availableZones()"
+              [class.active]="draftSelectedZones.includes(z)"
+              (click)="toggleZone('draft', z)"
+            >
+              โซน {{ z }}
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>การแจ้งเตือนทางอีเมลรายบุคคล</label>
+          <div class="modal-toggle-row" style="margin-bottom: 8px;">
+            <label class="switch">
+              <input type="checkbox" [(ngModel)]="draftReceiveEmail">
+              <span class="slider"></span>
+            </label>
+            <span class="status-text" [class.active]="draftReceiveEmail">
+              {{ draftReceiveEmail ? 'เปิดรับอีเมลแจ้งเตือนคำขอเบิกปุ๋ย' : 'ปิดรับอีเมลแจ้งเตือน (รับเฉพาะกระดิ่งหน้าเว็บ)' }}
+            </span>
+          </div>
+          <div class="modal-toggle-row" *ngIf="draftReceiveEmail">
+            <label class="switch">
+              <input type="checkbox" [(ngModel)]="draftUrgentOnly">
+              <span class="slider"></span>
+            </label>
+            <span class="status-text" [class.active]="draftUrgentOnly">
+              {{ draftUrgentOnly ? 'ส่งเมลเฉพาะเคสเร่งด่วน (Urgent Only)' : 'ส่งเมลทุกคำขอในโซนที่รับผิดชอบ' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="form-group" *ngIf="!isSelfUser(u)">
           <label>สถานะบัญชี</label>
           <div class="modal-toggle-row">
             <label class="switch">
@@ -115,7 +190,7 @@
         </div>
 
         <div class="modal-actions">
-          <button class="btn-outline" (click)="closeEdit()">ยกเลิก</button>
+          <button class="btn-outline-clean" (click)="closeEdit()">ยกเลิก</button>
           <button class="btn-primary-solid" (click)="requestSave()">บันทึก</button>
         </div>
       </ng-container>
@@ -124,13 +199,16 @@
         <div class="modal-header">
           <h3>ยืนยันการเปลี่ยนแปลง</h3>
         </div>
-        <p class="modal-subject">คุณกำลังจะเปลี่ยนแปลงบัญชี <strong>{{ u.Username }}</strong> ดังนี้:</p>
+        <p class="modal-subject">ยืนยันบันทึกการแก้ไขบัญชี <strong>{{ u.Username }}</strong> ใช่หรือไม่?</p>
         <ul class="confirm-list">
-          <li *ngIf="draftRoleId() !== u.RoleID">บทบาท: <strong>{{ u.RoleName }}</strong> → <strong>{{ draftRoleName }}</strong></li>
-          <li *ngIf="draftIsActive() !== u.IsActive">สถานะ: <strong>{{ u.IsActive ? 'ใช้งานได้' : 'ปิดใช้งาน' }}</strong> → <strong>{{ draftIsActive() ? 'ใช้งานได้' : 'ปิดใช้งาน' }}</strong></li>
+          <li *ngIf="draftFullName.trim() !== (u.FullName || '')">ชื่อ-นามสกุล: <strong>{{ draftFullName.trim() }}</strong></li>
+          <li *ngIf="draftEmail.trim() !== (u.Email || '')">อีเมล: <strong>{{ draftEmail.trim() || '-' }}</strong></li>
+          <li>โซนที่รับผิดชอบ: <strong>{{ draftSelectedZones.length ? 'โซน ' + draftSelectedZones.join(', ') : 'ทุกโซน' }}</strong></li>
+          <li>รับแจ้งเตือนอีเมล: <strong>{{ draftReceiveEmail ? (draftUrgentOnly ? 'เปิด (เฉพาะเร่งด่วน)' : 'เปิด (ทุกคำขอ)') : 'ปิดรับเมล' }}</strong></li>
+          <li *ngIf="draftPassword.length > 0">รหัสผ่าน: <strong>เปลี่ยนรหัสผ่านใหม่</strong></li>
         </ul>
         <div class="modal-actions">
-          <button class="btn-outline" [disabled]="savingUserId() === u.UserID" (click)="confirmStep.set(false)">ย้อนกลับ</button>
+          <button class="btn-outline-clean" [disabled]="savingUserId() === u.UserID" (click)="confirmStep.set(false)">ย้อนกลับ</button>
           <button class="btn-primary-solid" [disabled]="savingUserId() === u.UserID" (click)="confirmSave()">
             {{ savingUserId() === u.UserID ? 'กำลังบันทึก...' : 'ยืนยัน' }}
           </button>
@@ -139,170 +217,105 @@
     </div>
   </div>
 
-  <!-- Register BRR Farmer CitizenID modal -->
-  <div class="modal-backdrop" *ngIf="showFarmerRegModal()" (click)="closeFarmerRegModal()">
-    <div class="modal-panel" style="max-width: 480px;" (click)="$event.stopPropagation()">
+  <!-- Create internal admin modal -->
+  <div class="modal-backdrop" *ngIf="showCreateModal()" (click)="closeCreateModal()">
+    <div class="modal-panel" style="max-width: 500px; max-height: 90vh; overflow-y: auto;" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3>🪪 ลงทะเบียนบัญชีชาวไร่ BRR</h3>
-        <button class="modal-close" (click)="closeFarmerRegModal()">✕</button>
+        <h3>เพิ่มผู้ดูแลระบบ (Admin)</h3>
+        <button class="modal-close" (click)="closeCreateModal()">✕</button>
       </div>
-      <p class="modal-subject">ผูกเลขบัตรประชาชน 13 หลักกับรหัสโควตา ระบบจะสร้างชื่อผู้ใช้ (บัตรประชาชน) และรหัสผ่าน (เลขท้าย 5 ตัว) อัตโนมัติ</p>
+      <p class="modal-subject">สร้างบัญชีผู้ดูแลระบบพร้อมกำหนดโซนรับผิดชอบและการรับแจ้งเตือนอีเมล</p>
 
-      <div class="form-group">
-        <label>รหัสโควตาเกษตรกร BRR *</label>
-        <div style="display: flex; gap: 8px;">
-          <input type="text" [(ngModel)]="regQuotaCode" class="form-control" placeholder="เช่น 0000057245 หรือ 57245" (keyup.enter)="lookupQuotaForReg()">
-          <button type="button" class="edit-button" (click)="lookupQuotaForReg()" [disabled]="regLookingUp()" style="white-space: nowrap;">
-            {{ regLookingUp() ? 'ค้นหา...' : '🔍 ค้นหา' }}
+      <form autocomplete="off" (ngSubmit)="submitCreateUser()">
+        <div class="form-group">
+          <label>ชื่อผู้ใช้ (Username) *</label>
+          <input type="text" name="scms_new_admin_user" autocomplete="one-time-code" [(ngModel)]="newUsername"
+            class="form-control" placeholder="เช่น admin_zone10 หรือ somchai">
+        </div>
+
+        <div class="form-group">
+          <label>ชื่อ-นามสกุล *</label>
+          <input type="text" name="scms_new_admin_fullname" autocomplete="off" [(ngModel)]="newFullName"
+            class="form-control" placeholder="เช่น นายสมชาย ใจดี">
+        </div>
+
+        <div class="form-group">
+          <label>รหัสผ่าน *</label>
+          <input type="password" name="scms_new_admin_pass" autocomplete="new-password" [(ngModel)]="newPassword"
+            class="form-control" placeholder="ตั้งรหัสผ่านอย่างน้อย 4 ตัวอักษร">
+        </div>
+
+        <div class="form-group">
+          <label>อีเมลสำหรับรับแจ้งเตือน</label>
+          <input type="email" name="scms_new_admin_email" autocomplete="off" [(ngModel)]="newEmail"
+            class="form-control" placeholder="เช่น zone10@buriramsugar.com">
+        </div>
+
+        <div class="form-group">
+          <label>เบอร์โทรศัพท์ (ไม่บังคับ)</label>
+          <input type="tel" name="scms_new_admin_phone" autocomplete="off" [(ngModel)]="newPhone"
+            class="form-control" placeholder="เช่น 081-234-5678">
+        </div>
+
+        <div class="form-group">
+          <label>โซนที่รับผิดชอบ</label>
+          <div class="zone-picker">
+            <button type="button" class="zone-chip-btn" [class.active]="newSelectedZones.length === 0" (click)="clearZones('new')">
+              ทุกโซน (ทั้งหมด)
+            </button>
+            <button
+              type="button"
+              class="zone-chip-btn"
+              *ngFor="let z of availableZones()"
+              [class.active]="newSelectedZones.includes(z)"
+              (click)="toggleZone('new', z)"
+            >
+              โซน {{ z }}
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>การแจ้งเตือนทางอีเมล</label>
+          <div class="modal-toggle-row" style="margin-bottom: 8px;">
+            <label class="switch">
+              <input type="checkbox" name="scms_new_recv_email" [(ngModel)]="newReceiveEmail">
+              <span class="slider"></span>
+            </label>
+            <span class="status-text" [class.active]="newReceiveEmail">
+              {{ newReceiveEmail ? 'เปิดรับอีเมลแจ้งเตือน' : 'ปิดรับอีเมลแจ้งเตือน' }}
+            </span>
+          </div>
+          <div class="modal-toggle-row" *ngIf="newReceiveEmail">
+            <label class="switch">
+              <input type="checkbox" name="scms_new_urgent_only" [(ngModel)]="newUrgentOnly">
+              <span class="slider"></span>
+            </label>
+            <span class="status-text" [class.active]="newUrgentOnly">
+              {{ newUrgentOnly ? 'ส่งเมลเฉพาะเคสเร่งด่วน' : 'ส่งเมลทุกคำขอในโซนที่รับผิดชอบ' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="user-mgmt-message error" *ngIf="createError()">{{ createError() }}</div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-outline-clean" (click)="closeCreateModal()" [disabled]="creatingUser()">ยกเลิก</button>
+          <button type="submit" class="btn-primary-solid"
+            [disabled]="creatingUser() || !newUsername.trim() || !newFullName.trim() || newPassword.length < 4">
+            {{ creatingUser() ? 'กำลังบันทึก...' : 'สร้างบัญชีผู้ใช้งาน' }}
           </button>
         </div>
-        <small *ngIf="regFoundFarmer() as rf" style="color: #15803d; display: block; margin-top: 4px; font-weight: 600;">
-          ✓ พบเกษตรกร: {{ rf.FullName }} (โซน {{ rf.ZoneCode || '-' }})
-        </small>
-      </div>
-
-      <div class="form-group">
-        <label>ชื่อ-นามสกุลเกษตรกร</label>
-        <input type="text" [(ngModel)]="regFullName" class="form-control" placeholder="ระบุชื่อ-นามสกุล (กรอกอัตโนมัติเมื่อค้นพบโควตา)">
-      </div>
-
-      <div class="form-group">
-        <label>เลขประจำตัวประชาชน 13 หลัก *</label>
-        <input type="text" inputmode="numeric" maxlength="17" [(ngModel)]="regCitizenId" class="form-control" placeholder="กรอกเลข 13 หลัก เช่น 1310100123452">
-        <small style="color: #64748b; display: block; margin-top: 4px;">
-          กรอกแล้ว {{ cleanRegCitizenDigits.length }} / 13 หลัก
-        </small>
-      </div>
-
-      <div class="form-group">
-        <label>เบอร์โทรศัพท์ (ไม่บังคับ)</label>
-        <input type="tel" [(ngModel)]="regPhone" class="form-control" placeholder="เช่น 081-234-5678">
-      </div>
-
-      <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 10px 14px; font-size: 0.86rem; color: #166534; margin-bottom: 12px;">
-        <div><strong>ชื่อผู้ใช้ (Username):</strong> <code style="font-size: 0.92rem;">{{ cleanRegCitizenDigits.length === 13 ? cleanRegCitizenDigits : 'รอระบุ 13 หลัก' }}</code></div>
-        <div style="margin-top: 4px;"><strong>รหัสผ่าน (เลขท้าย 5 ตัว):</strong> <code style="font-size: 0.92rem; background: #dcfce7; padding: 1px 6px; border-radius: 4px;">{{ regPreviewPassword }}</code></div>
-      </div>
-
-      <div class="user-mgmt-message error" *ngIf="regError()">{{ regError() }}</div>
-
-      <div class="modal-actions">
-        <button class="btn-outline" (click)="closeFarmerRegModal()" [disabled]="regSaving()">ยกเลิก</button>
-        <button class="btn-primary-solid" (click)="submitFarmerRegistration()" [disabled]="regSaving() || cleanRegCitizenDigits.length !== 13 || !regQuotaCode.trim()">
-          {{ regSaving() ? 'กำลังบันทึก...' : '💾 บันทึกและเปิดบัญชี' }}
-        </button>
-      </div>
+      </form>
     </div>
   </div>
 
   <!-- Toast notifications -->
   <div class="toast-stack">
-    <div class="toast" *ngFor="let t of toasts()" [class.success]="t.type === 'success'" [class.error]="t.type === 'error'">
-      <span class="toast-icon">{{ t.type === 'success' ? '✅' : '⚠️' }}</span>
+    <div class="toast" *ngFor="let t of toasts()" [class.success]="t.type === 'success'"
+      [class.error]="t.type === 'error'">
       <span class="toast-text">{{ t.text }}</span>
       <button class="toast-close" (click)="dismissToast(t.id)">✕</button>
-    </div>
-  </div>
-
-  <div class="settings-grid">
-    <!-- Profile Settings -->
-    <div class="settings-card glass-panel">
-      <div class="card-header">
-        <h2>👤 ข้อมูลส่วนตัว</h2>
-        <p>รายละเอียดบัญชีผู้ใช้งานระบบ</p>
-      </div>
-      <div class="form-group">
-        <label>ชื่อ-นามสกุล</label>
-        <input type="text" [(ngModel)]="settings.profile.name" class="form-control">
-      </div>
-      <div class="form-group">
-        <label>อีเมล</label>
-        <input type="email" [(ngModel)]="settings.profile.email" class="form-control">
-      </div>
-      <div class="form-group">
-        <label>เบอร์โทรศัพท์</label>
-        <input type="tel" [(ngModel)]="settings.profile.phone" class="form-control">
-      </div>
-      <div class="form-group">
-        <label>บทบาท (Role)</label>
-        <input type="text" [(ngModel)]="settings.profile.role" class="form-control" disabled>
-      </div>
-    </div>
-
-    <!-- Notification Settings -->
-    <div class="settings-card glass-panel">
-      <div class="card-header">
-        <h2>🔔 การแจ้งเตือน</h2>
-        <p>เลือกช่องทางการรับข้อมูลข่าวสาร</p>
-      </div>
-      <div class="toggle-list">
-        <div class="toggle-item">
-          <div class="toggle-info">
-            <strong>แจ้งเตือนผ่าน Email</strong>
-            <span>รับรายงานและสรุปข้อมูลรายสัปดาห์</span>
-          </div>
-          <label class="switch">
-            <input type="checkbox" [(ngModel)]="settings.notifications.email">
-            <span class="slider"></span>
-          </label>
-        </div>
-        <div class="toggle-item">
-          <div class="toggle-info">
-            <strong>แจ้งเตือนผ่าน SMS</strong>
-            <span>รับแจ้งเตือนด่วนทางโทรศัพท์</span>
-          </div>
-          <label class="switch">
-            <input type="checkbox" [(ngModel)]="settings.notifications.sms">
-            <span class="slider"></span>
-          </label>
-        </div>
-        <div class="toggle-item">
-          <div class="toggle-info">
-            <strong>แจ้งเตือนในระบบ (System)</strong>
-            <span>แสดงกระดิ่งแจ้งเตือนบนหน้าจอระบบ</span>
-          </div>
-          <label class="switch">
-            <input type="checkbox" [(ngModel)]="settings.notifications.system">
-            <span class="slider"></span>
-          </label>
-        </div>
-        <hr class="divider">
-        <div class="toggle-item">
-          <div class="toggle-info">
-            <strong>เตือนคิวเก็บเกี่ยว (Harvesting)</strong>
-            <span>เมื่อใกล้ถึงวันนัดหมายตัดอ้อยเข้าโรงงาน</span>
-          </div>
-          <label class="switch">
-            <input type="checkbox" [(ngModel)]="settings.notifications.harvesting_alerts">
-            <span class="slider"></span>
-          </label>
-        </div>
-      </div>
-    </div>
-
-    <!-- System Preferences -->
-    <div class="settings-card glass-panel">
-      <div class="card-header">
-        <h2>🎨 การแสดงผล (Preferences)</h2>
-        <p>ปรับแต่งหน้าตาและการใช้งาน</p>
-      </div>
-      <div class="form-group">
-        <label>ภาษา (Language)</label>
-        <select [(ngModel)]="settings.preferences.language" class="form-control">
-          <option value="th">ภาษาไทย (Thai)</option>
-          <option value="en">English (US)</option>
-        </select>
-      </div>
-      <div class="toggle-item" style="margin-top: 1.5rem;">
-        <div class="toggle-info">
-          <strong>Compact Mode</strong>
-          <span>ลดขนาดช่องว่างของตารางให้เล็กลง</span>
-        </div>
-        <label class="switch">
-          <input type="checkbox" [(ngModel)]="settings.preferences.compactMode">
-          <span class="slider"></span>
-        </label>
-      </div>
     </div>
   </div>
 </div>

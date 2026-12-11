@@ -38,6 +38,8 @@ export class PlotService {
 
   latestSatelliteLayer(): Promise<{
     tileUrl: string;
+    underlayUrl?: string | null;
+    tileLayers?: { url: string; bounds?: [[number, number], [number, number]] | null; sceneId?: string }[];
     latestDate?: string | null;
     platform?: string;
     cloudCoverPct?: number | null;

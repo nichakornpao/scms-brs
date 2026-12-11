@@ -21,15 +21,15 @@
     gap: 20px;
 
     .icon-box {
-      width: 64px;
-      height: 64px;
+      width: 58px;
+      height: 58px;
       background: var(--gradient-primary);
+      color: #ffffff;
       border-radius: 16px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 32px;
-      box-shadow: 0 8px 16px rgba(29, 78, 216, 0.25);
+      box-shadow: 0 8px 16px rgba(20, 83, 45, 0.22);
     }
 
     h1 {
@@ -564,5 +564,102 @@
       border-radius: 50%;
       box-shadow: 0 2px 4px rgba(0,0,0,0.2);
     }
+  }
+}
+
+
+.smtp-pill {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #fefce8;
+  color: #854d0e;
+  border: 1px solid #fde68a;
+
+  &.ready {
+    background: #f0fdf4;
+    color: #166534;
+    border-color: #bbf7d0;
+  }
+}
+
+.zone-assign-pill {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+
+  &.all {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border-color: #bfdbfe;
+  }
+}
+
+.email-toggle-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .email-mode-note {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.76rem;
+    line-height: 1.25;
+
+    strong { color: #0f172a; }
+    span { color: #64748b; }
+  }
+}
+
+.zone-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+
+  .zone-chip-btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover {
+      border-color: #15803d;
+      color: #15803d;
+    }
+
+    &.active {
+      background: #14532d;
+      border-color: #14532d;
+      color: #ffffff;
+    }
+  }
+}
+
+.btn-outline-clean {
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #f1f5f9;
   }
 }

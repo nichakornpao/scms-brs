@@ -407,6 +407,11 @@
           />
         </div>
 
+        <div class="req-toast-banner" *ngIf="reqToast()">
+          <span>{{ reqToast() }}</span>
+          <button type="button" (click)="reqToast.set(null)">ปิด</button>
+        </div>
+
         <div class="loading" *ngIf="isLoadingHistory()">กำลังโหลดประวัติการวิเคราะห์ดิน...</div>
 
         <div class="history-bulk-bar" *ngIf="!isLoadingHistory() && filteredHistory().length">
@@ -505,9 +510,57 @@
               </ul>
             </div>
 
+            <div class="farmer-req-status" *ngIf="getRequisitionForHistory(h) as req" [attr.data-status]="req.Status">
+              <div class="frs-top">
+                <div class="frs-badges">
+                  <span class="frs-pill" [attr.data-status]="req.Status">
+                    {{
+                      req.Status === 'PICKED_UP'
+                        ? 'เข้ารับปุ๋ยเรียบร้อยแล้ว'
+                        : (req.Status === 'APPROVED'
+                          ? 'อนุมัติเบิกปุ๋ยแล้ว (รอเข้ารับ)'
+                          : (req.Status === 'REJECTED' ? 'ไม่อนุมัติคำขอ' : 'รอเจ้าหน้าที่พิจารณา'))
+                    }}
+                  </span>
+                  <span class="frs-urgent" *ngIf="req.IsUrgent">เร่งด่วน</span>
+                  <span class="frs-zone" *ngIf="req.ZoneCode">โซน {{ req.ZoneCode }}</span>
+                </div>
+                <div class="frs-actions" *ngIf="req.Status === 'PENDING'">
+                  <button type="button" class="btn-frs-edit" (click)="openRequisitionModal(h, req)">
+                    แก้ไขคำขอ
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-frs-cancel"
+                    [disabled]="cancellingReqId() === +req.RequisitionID"
+                    (click)="cancelRequisition(req)"
+                  >
+                    {{ cancellingReqId() === +req.RequisitionID ? 'กำลังยกเลิก...' : 'ยกเลิกคำขอ' }}
+                  </button>
+                </div>
+              </div>
+              <div class="frs-items" *ngIf="req.Items?.length">
+                <strong>รายการที่ขอเบิก:</strong>
+                <ng-container *ngFor="let it of req.Items; let last = last">
+                  {{ it.name }} ({{ it.qty }} {{ it.unit }})<ng-container *ngIf="!last">, </ng-container>
+                </ng-container>
+              </div>
+              <div class="frs-reply" *ngIf="req.AdminNote">
+                <strong>ข้อความจากเจ้าหน้าที่:</strong> {{ req.AdminNote }}
+              </div>
+            </div>
+
             <div class="history-foot">
               <span class="history-source" *ngIf="h.SoilSource">แหล่งข้อมูล: {{ h.SoilSource }}</span>
               <div class="history-foot-actions">
+                <button
+                  type="button"
+                  class="btn-history-request"
+                  *ngIf="getRequisitionForHistory(h)?.Status !== 'PENDING'"
+                  (click)="openRequisitionModal(h)"
+                >
+                  {{ getRequisitionForHistory(h) ? 'ส่งคำขอเบิกใหม่' : 'ส่งคำขอเบิกปุ๋ย' }}
+                </button>
                 <button type="button" class="btn-history-print" (click)="printHistoryItem(h)">
                   พิมพ์ / PDF
                 </button>
@@ -572,6 +625,98 @@
       <button class="btn btn-primary" *ngIf="currentStep() === 4" (click)="goToSelectPlots()">
         เริ่มประเมินแปลงใหม่
       </button>
+    </div>
+  </div>
+
+  <!-- Editable Fertilizer / Material Requisition Modal -->
+  <div class="req-modal-backdrop" *ngIf="reqModalOpen()" (click)="closeRequisitionModal()">
+    <div class="req-modal" (click)="$event.stopPropagation()">
+      <div class="req-modal-head">
+        <div>
+          <h3>{{ reqEditingId() ? 'แก้ไขคำขอเบิกปุ๋ย / วัสดุปรับปรุงดิน' : 'ส่งคำขอเบิกปุ๋ย / วัสดุปรับปรุงดิน' }}</h3>
+          <p *ngIf="reqTargetHistory() as h">
+            แปลง {{ h.PlotCode }} · ต.{{ h.Subdistrict || '-' }} อ.{{ h.District || '-' }} · {{ h.AreaRai | number:'1.0-2' }} ไร่
+          </p>
+        </div>
+        <button type="button" class="btn-close-x" (click)="closeRequisitionModal()">✕</button>
+      </div>
+
+      <div class="req-modal-body">
+        <div class="req-draft-hint">
+          ระบบดึงรายการแนะนำจากผลตรวจดินมาให้เบื้องต้น คุณสามารถแก้ไขจำนวน ลบรายการที่ไม่ต้องการ หรือเพิ่มรายการเองก่อนส่งให้เจ้าหน้าที่ประจำโซนพิจารณาได้ครับ
+        </div>
+
+        <div class="draft-items-list">
+          <div class="draft-item-row" *ngFor="let item of reqDraftItems; let i = index">
+            <div class="draft-row-top">
+              <input
+                type="text"
+                class="draft-input name"
+                [(ngModel)]="item.name"
+                [name]="'reqName_' + i"
+                placeholder="ชื่อปุ๋ยหรือวัสดุ เช่น ปุ๋ยเคมี 16-20-0, ปูนขาว..."
+              />
+              <button type="button" class="btn-del-row" (click)="removeDraftItemRow(i)">ลบ</button>
+            </div>
+            <div class="draft-row-sub">
+              <input
+                type="text"
+                class="draft-input qty"
+                [(ngModel)]="item.qty"
+                [name]="'reqQty_' + i"
+                placeholder="จำนวน"
+              />
+              <input
+                type="text"
+                class="draft-input unit"
+                [(ngModel)]="item.unit"
+                [name]="'reqUnit_' + i"
+                placeholder="หน่วย (กระสอบ/กก./ตัน)"
+              />
+              <input
+                type="text"
+                class="draft-input note"
+                [(ngModel)]="item.note"
+                [name]="'reqNote_' + i"
+                placeholder="หมายเหตุรายการ (ไม่บังคับ)"
+              />
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-add-draft-row" (click)="addDraftItemRow()">
+          + เพิ่มรายการปุ๋ย / วัสดุ
+        </button>
+
+        <div class="draft-field">
+          <label>ข้อความเพิ่มเติมถึงเจ้าหน้าที่ (ไม่บังคับ)</label>
+          <textarea
+            rows="2"
+            [(ngModel)]="reqDraftNote"
+            name="reqDraftNote"
+            placeholder="เช่น สะดวกเข้ารับปุ๋ยวันศุกร์นี้ หรือให้รถส่งพร้อมรอบถัดไป"
+          ></textarea>
+        </div>
+
+        <label class="urgent-check-row">
+          <input type="checkbox" [(ngModel)]="reqDraftUrgent" name="reqDraftUrgent" />
+          <div>
+            <strong>แจ้งเป็นคำขอเร่งด่วน (Urgent)</strong>
+            <span>เน้นแจ้งเตือนด่วนที่กระดิ่งหน้าเว็บและส่งอีเมลแจ้งเจ้าหน้าที่ประจำโซนทันที</span>
+          </div>
+        </label>
+
+        <div class="error-box" *ngIf="reqError()">{{ reqError() }}</div>
+      </div>
+
+      <div class="req-modal-foot">
+        <button type="button" class="btn-modal-cancel" [disabled]="reqSubmitting()" (click)="closeRequisitionModal()">
+          ยกเลิก
+        </button>
+        <button type="button" class="btn-modal-submit" [disabled]="reqSubmitting()" (click)="submitRequisition()">
+          {{ reqSubmitting() ? 'กำลังส่งคำขอ...' : (reqEditingId() ? 'บันทึกการแก้ไขคำขอ' : 'ยืนยันส่งคำขอให้เจ้าหน้าที่') }}
+        </button>
+      </div>
     </div>
   </div>
 </div>
